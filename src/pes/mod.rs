@@ -1,5 +1,6 @@
-use ark_bls12_381::Fq12 as Gt;
 use rand::Rng;
+
+use crate::curve::Gt;
 
 pub trait IBEScheme {
     type MPK;
@@ -30,9 +31,15 @@ pub trait HIBEScheme {
 
     fn keygen(&self, rng: impl Rng, msk: &Self::MSK, identity: Vec<String>) -> Self::USK;
 
-    fn encrypt(&self, rng: impl Rng, msg: &Gt, mpk: &Self::MPK, identity: Vec<String>) -> Self::CT;
+    fn encrypt(
+        &self,
+        rng: impl Rng,
+        msg: &ark_bls12_381::Fq12,
+        mpk: &Self::MPK,
+        identity: Vec<String>,
+    ) -> Self::CT;
 
-    fn decrypt(&self, usk: &Self::USK, ct: &Self::CT) -> Option<Gt>;
+    fn decrypt(&self, usk: &Self::USK, ct: &Self::CT) -> Option<ark_bls12_381::Fq12>;
 
     fn delegate(
         &self,

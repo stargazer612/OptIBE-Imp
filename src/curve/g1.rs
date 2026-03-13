@@ -10,7 +10,7 @@ use rand::Rng;
 
 pub use ark_bls12_381::G1Affine;
 
-#[derive(Default, Copy, Clone)]
+#[derive(Default, Copy, Clone, PartialEq)]
 pub struct G1(pub ark_bls12_381::G1Projective);
 
 impl G1 {

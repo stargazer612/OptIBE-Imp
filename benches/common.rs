@@ -1,4 +1,4 @@
-use ark_bls12_381::Fq12 as Gt;
+use ark_bls12_381::Fq12;
 use ark_ff::UniformRand;
 
 use rand::{Rng, thread_rng};
@@ -8,6 +8,7 @@ use std::time::Instant;
 
 use std::hint::black_box as blb;
 
+use ibe_schemes::curve::*;
 use ibe_schemes::pes::{HIBEScheme, IBEScheme};
 
 fn rand_string(len: usize) -> String {
@@ -177,7 +178,7 @@ pub fn bench_hibe_scheme_encrypt<T: HIBEScheme>(
                 let (_, mpk) = scheme.setup(&mut rng);
 
                 let ids = (0..n).map(|_| rand_hierarchy(d, size)).collect::<Vec<_>>();
-                let ks = (0..n).map(|_| Gt::rand(&mut rng)).collect::<Vec<_>>();
+                let ks = (0..n).map(|_| Fq12::rand(&mut rng)).collect::<Vec<_>>();
 
                 let start = Instant::now();
                 let res = ids
@@ -214,7 +215,7 @@ pub fn bench_hibe_scheme_decrypt<T: HIBEScheme>(
                     .iter()
                     .map(|i| scheme.keygen(&mut rng, &msk, i.clone()))
                     .collect::<Vec<_>>();
-                let ks = ids.iter().map(|_| Gt::rand(&mut rng)).collect::<Vec<_>>();
+                let ks = ids.iter().map(|_| Fq12::rand(&mut rng)).collect::<Vec<_>>();
                 let cts = ids
                     .iter()
                     .zip(ks)

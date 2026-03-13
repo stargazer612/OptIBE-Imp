@@ -1,10 +1,8 @@
-use ark_bls12_381::{Bls12_381, Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
-use ark_ec::PrimeGroup;
-use ark_ec::pairing::Pairing;
-use ark_ff::{PrimeField, UniformRand};
 use ark_std::rand::Rng;
 
-use crate::{gt_gen::gt_gen, hash_to_g1, pes::IBEScheme, scalar_mul::*};
+use super::IBEScheme;
+
+use crate::curve::*;
 
 pub struct MSK {
     pub alpha: Fr,
@@ -50,7 +48,7 @@ impl IBEScheme for BF {
         let msk = MSK { alpha };
 
         let mpk = MPK {
-            a: k_ary_gt(gt_gen(), alpha.into_bigint()),
+            a: Gt::generator().pow(alpha),
         };
 
         (msk, mpk)
@@ -67,7 +65,7 @@ impl IBEScheme for BF {
 
         USK {
             identity: identity,
-            r: k_ary_g2(g2, r.into_bigint()),
+            r: g2 * r,
             k,
         }
     }
@@ -80,8 +78,8 @@ impl IBEScheme for BF {
 
         CT {
             identity: identity,
-            msg: k_ary_gt(mpk.a, s.into_bigint()) * msg,
-            s: k_ary_g2(g2, s.into_bigint()),
+            msg: mpk.a.pow(s) * *msg,
+            s: g2 * s,
             c: bid * s,
         }
     }
@@ -91,7 +89,7 @@ impl IBEScheme for BF {
             return None;
         }
 
-        let result = Bls12_381::multi_pairing([usk.k, -ct.c], [ct.s, usk.r]).0;
+        let result = multi_pairing(&[usk.k, -ct.c], &[ct.s, usk.r]);
         Some(ct.msg / result)
     }
 }

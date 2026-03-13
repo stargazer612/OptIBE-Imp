@@ -2,9 +2,9 @@ use ark_bls12_381::Bls12_381;
 use ark_ec::pairing::Pairing;
 
 pub use ark_bls12_381::Fr;
+pub use ark_ff::{Field, PrimeField, UniformRand};
 
 mod g1;
-
 pub use g1::*;
 
 mod g2;
@@ -42,7 +42,7 @@ pub fn hash_to_fr(id: &str) -> Fr {
     hasher.hash_to_field::<1>(id.as_bytes())[0]
 }
 
-pub fn hash_to_g1(id: &str) -> G1Affine {
+pub fn hash_to_g1(id: &str) -> G1 {
     let domain = IDENT_DOMAIN.as_bytes();
     let g_mapper = MapToCurveBasedHasher::<
         Projective<G1Config>,
@@ -52,5 +52,6 @@ pub fn hash_to_g1(id: &str) -> G1Affine {
     .unwrap();
     let mut input = Vec::new();
     input.extend_from_slice(&blake3_hash_bytes(id.as_bytes()));
-    g_mapper.hash(input.as_slice()).unwrap()
+    let g = g_mapper.hash(input.as_slice()).unwrap();
+    G1(g.into())
 }

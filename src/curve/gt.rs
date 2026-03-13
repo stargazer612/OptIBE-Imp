@@ -7,7 +7,7 @@ use ark_ff::{One, Zero};
 
 use rand::Rng;
 
-#[derive(Default, Copy, Clone)]
+#[derive(Default, Copy, Clone, PartialEq)]
 pub struct Gt(pub ark_bls12_381::Fq12);
 
 impl Gt {
