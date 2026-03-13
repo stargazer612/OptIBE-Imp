@@ -51,7 +51,7 @@ impl IBEScheme for BB {
         let b_1 = Fr::rand(&mut rng);
         let msk = MSK { alpha, b_0, b_1 };
 
-        let bs = G1::batch_mul(G1::generator(), &[b_0, b_1]);
+        let bs = G1::batch_lift(&[b_0, b_1]);
 
         let mpk = MPK {
             a: Gt::lift(alpha),
@@ -66,10 +66,7 @@ impl IBEScheme for BB {
         let r = Fr::rand(&mut rng);
         let xid = hash_to_fr(&identity);
 
-        let ps = G2::batch_mul(
-            G2::generator(),
-            &[r, msk.alpha + r * (msk.b_0 + xid * msk.b_1)],
-        );
+        let ps = G2::batch_lift(&[r, msk.alpha + r * (msk.b_0 + xid * msk.b_1)]);
 
         USK {
             identity: identity,

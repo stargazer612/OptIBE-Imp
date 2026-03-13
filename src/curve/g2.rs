@@ -29,8 +29,8 @@ impl G2 {
         G2::generator() * x
     }
 
-    pub fn batch_mul(base: G2, scalars: &[Fr]) -> Vec<G2> {
-        let res = base.0.batch_mul(scalars);
+    pub fn batch_lift(scalars: &[Fr]) -> Vec<G2> {
+        let res = ark_bls12_381::G2Projective::generator().batch_mul(scalars);
         res.iter().map(|&g| G2(g.into())).collect()
     }
 
@@ -42,6 +42,11 @@ impl G2 {
         let bases = bases.iter().map(|g| g.0.into_affine()).collect::<Vec<_>>();
         let res: ark_bls12_381::G2Projective = VariableBaseMSM::msm(&bases, scalars).unwrap();
         G2(res)
+    }
+
+    pub fn batch_mul(base: G2, scalars: &[Fr]) -> Vec<G2> {
+        let res = base.0.batch_mul(scalars);
+        res.iter().map(|&g| G2(g.into())).collect()
     }
 }
 
