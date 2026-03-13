@@ -3,6 +3,7 @@ pub mod affine_mac_levels1;
 pub mod affine_mac_levels2;
 pub mod bit_utils;
 pub mod blake3;
+pub mod curve;
 pub mod field_utils;
 pub mod group_functions;
 pub mod gt_gen;
