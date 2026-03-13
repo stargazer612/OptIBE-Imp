@@ -4,6 +4,8 @@ use ark_ec::pairing::Pairing;
 pub use ark_bls12_381::Fr;
 pub use ark_ff::{Field, PrimeField, UniformRand};
 
+pub use ark_std::rand::Rng;
+
 mod g1;
 pub use g1::*;
 

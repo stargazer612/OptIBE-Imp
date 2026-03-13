@@ -1,5 +1,3 @@
-use ark_std::rand::Rng;
-
 use super::IBEScheme;
 
 use crate::curve::*;
