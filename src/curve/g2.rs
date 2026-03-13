@@ -29,10 +29,6 @@ impl G2 {
     pub fn rand<T: Rng>(rng: &mut T) -> G2 {
         G2(ark_bls12_381::G2Projective::rand(rng))
     }
-
-    pub fn hash(_id: &str) -> G2Affine {
-        todo!("Implement me")
-    }
 }
 
 impl Add<G2> for G2 {

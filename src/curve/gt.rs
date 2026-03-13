@@ -20,7 +20,7 @@ impl Gt {
     }
 
     pub fn generator() -> Gt {
-        todo!("Implement me")
+        super::pairing(&super::G1::generator(), &super::G2::generator())
     }
 
     pub fn rand<T: Rng>(rng: &mut T) -> Gt {
