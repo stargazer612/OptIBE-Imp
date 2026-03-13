@@ -45,39 +45,31 @@ impl IBEScheme for BF {
         let alpha = Fr::rand(&mut rng);
         let msk = MSK { alpha };
 
-        let mpk = MPK {
-            a: Gt::generator().pow(alpha),
-        };
+        let mpk = MPK { a: Gt::lift(alpha) };
 
         (msk, mpk)
     }
 
     fn keygen(&self, mut rng: impl Rng, msk: &MSK, identity: String) -> USK {
-        let g1 = G1::generator();
-        let g2 = G2::generator();
         let r = Fr::rand(&mut rng);
         let bid = hash_to_g1(&identity);
-
-        // Unexpectedly, a VariableBaseMSM here is slightly slower than the naive computation
-        let k = g1 * msk.alpha + bid * r;
+        let k = G1::msm(&[G1::generator(), bid], &[msk.alpha, r]);
 
         USK {
             identity: identity,
-            r: g2 * r,
+            r: G2::lift(r),
             k,
         }
     }
 
     fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: String) -> CT {
-        let g2 = G2::generator();
-
         let s = Fr::rand(&mut rng);
         let bid = hash_to_g1(&identity);
 
         CT {
             identity: identity,
             msg: mpk.a.pow(s) * *msg,
-            s: g2 * s,
+            s: G2::lift(s),
             c: bid * s,
         }
     }
