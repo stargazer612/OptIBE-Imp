@@ -3,12 +3,14 @@ use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use ark_bls12_381;
 use ark_bls12_381::Fr;
+use ark_ec::AdditiveGroup;
 use ark_ec::CurveGroup;
 use ark_ec::PrimeGroup;
 use ark_ec::ScalarMul;
 use ark_ec::VariableBaseMSM;
-use ark_ff::UniformRand;
 use ark_ff::Zero;
+use ark_ff::{BigInt, BigInteger};
+use ark_ff::{PrimeField, UniformRand};
 
 use rand::Rng;
 
@@ -143,7 +145,7 @@ impl Mul<Fr> for G2 {
     type Output = G2;
 
     fn mul(self, other: Fr) -> G2 {
-        G2(self.0 * other)
+        k_ary(self, other.into_bigint())
     }
 }
 
@@ -151,7 +153,7 @@ impl Mul<Fr> for &G2 {
     type Output = G2;
 
     fn mul(self, other: Fr) -> G2 {
-        G2(self.0 * other)
+        k_ary(*self, other.into_bigint())
     }
 }
 
@@ -159,19 +161,19 @@ impl Mul<&Fr> for &G2 {
     type Output = G2;
 
     fn mul(self, other: &Fr) -> G2 {
-        G2(self.0 * other)
+        k_ary(*self, other.into_bigint())
     }
 }
 
 impl MulAssign<Fr> for G2 {
     fn mul_assign(&mut self, other: Fr) {
-        self.0 = self.0 * other;
+        self.0 = k_ary(*self, other.into_bigint()).0;
     }
 }
 
 impl MulAssign<&Fr> for G2 {
     fn mul_assign(&mut self, other: &Fr) {
-        self.0 = self.0 * other;
+        self.0 = k_ary(*self, other.into_bigint()).0;
     }
 }
 
@@ -179,4 +181,35 @@ impl<'a> Sum<&'a G2> for G2 {
     fn sum<I: Iterator<Item = &'a G2>>(i: I) -> G2 {
         i.fold(G2::zero(), |x, &y| x + y)
     }
+}
+
+impl G2 {
+    fn double(&mut self) -> G2 {
+        G2(self.0.double())
+    }
+}
+
+fn k_ary(x: G2, s: BigInt<4>) -> G2 {
+    let bytes = s.to_bytes_be();
+    let mut nibbles = Vec::with_capacity(64);
+    for b in bytes {
+        nibbles.push((b >> 4) & 0xF);
+        nibbles.push(b & 0xF);
+    }
+
+    // Precompute
+    let mut lut = Vec::with_capacity(16);
+    lut.push(G2::zero());
+    lut.push(x);
+    for i in 2..16 {
+        lut.push(lut[i - 1] + x);
+    }
+
+    // Exponentiation
+    let mut res: G2 = lut[nibbles[0] as usize];
+    for n in nibbles[1..64].iter() {
+        res = res.double().double().double().double();
+        res += lut[*n as usize];
+    }
+    res
 }

@@ -3,6 +3,7 @@ use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssi
 use ark_bls12_381;
 use ark_bls12_381::{Fq2, Fq6, Fq12, Fr};
 use ark_ff::MontFp;
+use ark_ff::{BigInt, BigInteger};
 use ark_ff::{Field, PrimeField, UniformRand};
 use ark_ff::{One, Zero};
 
@@ -86,7 +87,7 @@ impl Gt {
     }
 
     pub fn pow(&self, exp: Fr) -> Gt {
-        Gt(self.0.pow(exp.into_bigint()))
+        k_ary(*self, exp.into_bigint())
     }
 }
 
@@ -248,4 +249,35 @@ impl DivAssign<&Gt> for Gt {
     fn div_assign(&mut self, other: &Gt) {
         self.0 = self.0 / other.0;
     }
+}
+
+impl Gt {
+    fn square(&mut self) -> Gt {
+        Gt(self.0.square())
+    }
+}
+
+fn k_ary(x: Gt, s: BigInt<4>) -> Gt {
+    let bytes = s.to_bytes_be();
+    let mut nibbles = Vec::with_capacity(64);
+    for b in bytes {
+        nibbles.push((b >> 4) & 0xF);
+        nibbles.push(b & 0xF);
+    }
+
+    // Precompute
+    let mut lut = Vec::with_capacity(16);
+    lut.push(Gt::one());
+    lut.push(x);
+    for i in 2..16 {
+        lut.push(lut[i - 1] * x);
+    }
+
+    // Exponentiation
+    let mut res: Gt = lut[nibbles[0] as usize];
+    for n in nibbles[1..64].iter() {
+        res = res.square().square().square().square();
+        res *= lut[*n as usize];
+    }
+    res
 }
