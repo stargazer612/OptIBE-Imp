@@ -51,42 +51,42 @@ impl IBEScheme for BB {
         let b_1 = Fr::rand(&mut rng);
         let msk = MSK { alpha, b_0, b_1 };
 
-        let g1 = G1::generator();
+        let bs = G1::batch_mul(G1::generator(), &[b_0, b_1]);
 
         let mpk = MPK {
-            a: Gt::generator().pow(alpha),
-            b_0: g1 * b_0,
-            b_1: g1 * b_1,
+            a: Gt::lift(alpha),
+            b_0: bs[0],
+            b_1: bs[1],
         };
 
         (msk, mpk)
     }
 
     fn keygen(&self, mut rng: impl Rng, msk: &MSK, identity: String) -> USK {
-        let g2 = G2::generator();
         let r = Fr::rand(&mut rng);
         let xid = hash_to_fr(&identity);
 
+        let ps = G2::batch_mul(
+            G2::generator(),
+            &[r, msk.alpha + r * (msk.b_0 + xid * msk.b_1)],
+        );
+
         USK {
             identity: identity,
-            r: g2 * r,
-            k: g2 * (msk.alpha + r * (msk.b_0 + xid * msk.b_1)),
+            r: ps[0],
+            k: ps[1],
         }
     }
 
     fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: String) -> CT {
-        let g1 = G1::generator();
-
         let s = Fr::rand(&mut rng);
         let xid = hash_to_fr(&identity);
-
-        // Unexpectedly, a VariableBaseMSM here is slightly slower than the naive computation
-        let c = mpk.b_0 * s + mpk.b_1 * (s * xid);
+        let c = G1::msm(&[mpk.b_0, mpk.b_1], &[s, s * xid]);
 
         CT {
             identity: identity,
             msg: mpk.a.pow(s) * *msg,
-            s: g1 * s,
+            s: G1::lift(s),
             c,
         }
     }
