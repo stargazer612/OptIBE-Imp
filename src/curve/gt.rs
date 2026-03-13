@@ -23,6 +23,10 @@ impl Gt {
         super::pairing(&super::G1::generator(), &super::G2::generator())
     }
 
+    pub fn lift(x: Fr) -> Gt {
+        Self::generator().pow(x)
+    }
+
     pub fn rand<T: Rng>(rng: &mut T) -> Gt {
         Gt(ark_bls12_381::Fq12::rand(rng))
     }
