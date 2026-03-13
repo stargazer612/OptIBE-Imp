@@ -1,7 +1,7 @@
 use ark_bls12_381::{Bls12_381, G1Projective as G1, G2Projective as G2};
 use ark_ec::{PrimeGroup, pairing::Pairing};
 
-use ibe_schemes::gt_gen::gt_gen;
+use ibe_schemes::curve::Gt;
 
 use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 
@@ -20,7 +20,7 @@ pub fn bench_pairing(c: &mut Criterion) {
 }
 
 pub fn bench_gt_gen(c: &mut Criterion) {
-    c.bench_function("gt_gen", |b| b.iter(|| gt_gen()));
+    c.bench_function("Gt::generator()", |b| b.iter(|| Gt::generator()));
 }
 
 criterion_group!(benches, bench_pairing, bench_gt_gen,);

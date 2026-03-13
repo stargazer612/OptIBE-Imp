@@ -62,7 +62,7 @@ name = "scalar_mul"
 harness = false
 
 [[bench]]
-name = "gt_gen"
+name = "arkworks_wrapper"
 harness = false
 
 [lib]
