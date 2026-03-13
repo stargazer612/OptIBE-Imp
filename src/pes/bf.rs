@@ -3,24 +3,24 @@ use super::IBEScheme;
 use crate::curve::*;
 
 pub struct MSK {
-    pub alpha: Fr,
+    alpha: Fr,
 }
 
 pub struct MPK {
-    pub a: Gt,
+    a: Gt,
 }
 
 pub struct USK {
     pub identity: String,
-    pub r: G2,
-    pub k: G1,
+    r: G2,
+    k: G1,
 }
 
 pub struct CT {
     pub identity: String,
-    pub msg: Gt,
-    pub s: G2,
-    pub c: G1,
+    msg: Gt,
+    s: G2,
+    c: G1,
 }
 
 pub struct BF {}
