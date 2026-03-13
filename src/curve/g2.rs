@@ -2,7 +2,10 @@ use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use ark_bls12_381;
 use ark_bls12_381::Fr;
+use ark_ec::CurveGroup;
 use ark_ec::PrimeGroup;
+use ark_ec::ScalarMul;
+use ark_ec::VariableBaseMSM;
 use ark_ff::UniformRand;
 use ark_ff::Zero;
 
@@ -26,8 +29,19 @@ impl G2 {
         G2::generator() * x
     }
 
+    pub fn batch_mul(base: G2, scalars: &[Fr]) -> Vec<G2> {
+        let res = base.0.batch_mul(scalars);
+        res.iter().map(|&g| G2(g.into())).collect()
+    }
+
     pub fn rand<T: Rng>(rng: &mut T) -> G2 {
         G2(ark_bls12_381::G2Projective::rand(rng))
+    }
+
+    pub fn msm(bases: &[G2], scalars: &[Fr]) -> G2 {
+        let bases = bases.iter().map(|g| g.0.into_affine()).collect::<Vec<_>>();
+        let res: ark_bls12_381::G2Projective = VariableBaseMSM::msm(&bases, scalars).unwrap();
+        G2(res)
     }
 }
 
