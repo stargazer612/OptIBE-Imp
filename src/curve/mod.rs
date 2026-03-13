@@ -2,7 +2,7 @@ use ark_bls12_381::Bls12_381;
 use ark_ec::pairing::Pairing;
 
 pub use ark_bls12_381::Fr;
-pub use ark_ff::{Field, PrimeField, UniformRand};
+pub use ark_ff::{Field, One, PrimeField, UniformRand, Zero};
 
 pub use ark_std::rand::Rng;
 
@@ -15,7 +15,7 @@ pub use g2::*;
 mod gt;
 pub use gt::*;
 
-pub fn pairing(g1: &G1, g2: &G2) -> Gt {
+pub fn pairing(g1: G1, g2: G2) -> Gt {
     Gt(Bls12_381::pairing(g1.0, g2.0).0)
 }
 

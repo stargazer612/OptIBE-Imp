@@ -1,6 +1,3 @@
-use ark_bls12_381::Fq12;
-use ark_ff::UniformRand;
-
 use rand::thread_rng;
 
 use ibe_schemes::curve::*;
@@ -44,10 +41,10 @@ fn parse_identity(id: &str) -> Vec<String> {
 
 fn run_hibe_scheme<T: HIBEScheme>(
     scheme: T,
-    msg_in: Fq12,
+    msg_in: Gt,
     user_identity: &str,
     ct_identity: &str,
-) -> Option<Fq12> {
+) -> Option<Gt> {
     let mut rng = thread_rng();
 
     let ct_identity = parse_identity(ct_identity);
@@ -63,7 +60,7 @@ fn run_hibe_scheme<T: HIBEScheme>(
 
 pub fn test_hibe_decrypt_ok<T: HIBEScheme>(scheme: T, user_identity: &str, ct_identity: &str) {
     let mut rng = thread_rng();
-    let msg_in = Fq12::rand(&mut rng);
+    let msg_in = Gt::rand(&mut rng);
 
     let msg_out = run_hibe_scheme(scheme, msg_in, user_identity, ct_identity);
     assert!(msg_out.is_some_and(|msg| msg == msg_in));
@@ -71,7 +68,7 @@ pub fn test_hibe_decrypt_ok<T: HIBEScheme>(scheme: T, user_identity: &str, ct_id
 
 pub fn test_hibe_decrypt_fail<T: HIBEScheme>(scheme: T, user_identity: &str, ct_identity: &str) {
     let mut rng = thread_rng();
-    let msg_in = Fq12::rand(&mut rng);
+    let msg_in = Gt::rand(&mut rng);
 
     let msg_out = run_hibe_scheme(scheme, msg_in, user_identity, ct_identity);
     assert!(msg_out.is_none());
@@ -84,7 +81,7 @@ pub fn test_hibe_delegate_ok<T: HIBEScheme>(
     identity_extension: &str,
 ) {
     let mut rng = thread_rng();
-    let msg_in = Fq12::rand(&mut rng);
+    let msg_in = Gt::rand(&mut rng);
 
     let user_identity = parse_identity(user_identity);
     let ct_identity = parse_identity(ct_identity);
@@ -117,7 +114,7 @@ pub fn test_hibe_delegate_fail<T: HIBEScheme>(
     identity_extension: &str,
 ) {
     let mut rng = thread_rng();
-    let msg_in = Fq12::rand(&mut rng);
+    let msg_in = Gt::rand(&mut rng);
 
     let user_identity = parse_identity(user_identity);
     let ct_identity = parse_identity(ct_identity);

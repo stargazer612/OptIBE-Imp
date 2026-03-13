@@ -1,3 +1,4 @@
+use std::iter::Sum;
 use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use ark_bls12_381;
@@ -171,5 +172,11 @@ impl MulAssign<Fr> for G2 {
 impl MulAssign<&Fr> for G2 {
     fn mul_assign(&mut self, other: &Fr) {
         self.0 = self.0 * other;
+    }
+}
+
+impl<'a> Sum<&'a G2> for G2 {
+    fn sum<I: Iterator<Item = &'a G2>>(i: I) -> G2 {
+        i.fold(G2::zero(), |x, &y| x + y)
     }
 }

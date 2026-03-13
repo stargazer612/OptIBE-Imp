@@ -1,10 +1,6 @@
-use ark_bls12_381::{Bls12_381, Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
-use ark_ec::PrimeGroup;
-use ark_ec::pairing::Pairing;
-use ark_ff::{Field, PrimeField, UniformRand, Zero};
-use ark_std::rand::Rng;
+use super::HIBEScheme;
 
-use crate::{hash_to_fr, pes::HIBEScheme};
+use crate::curve::*;
 
 pub struct MSK {
     pub alpha: Fr,
@@ -67,7 +63,7 @@ impl HIBEScheme for LW {
         let g2 = G2::generator();
 
         let mpk = MPK {
-            a: Bls12_381::pairing(g1 * alpha, g2).0,
+            a: Gt::lift(alpha),
             b_g1: g1 * b,
             b_g2: g2 * b,
             b_0_g1: g1 * b_0,
@@ -87,7 +83,7 @@ impl HIBEScheme for LW {
         let rs = sample_fr(&mut rng, n_k);
         let lambdas = share_secret(&mut rng, msk.alpha, n_k);
 
-        let k = rs.iter().map(|r| g2 * r).collect();
+        let k = rs.iter().map(|&r| g2 * r).collect();
 
         let mut k_1 = Vec::with_capacity(n_k);
         for i in 0..n_k {
@@ -118,7 +114,7 @@ impl HIBEScheme for LW {
         let s = Fr::rand(&mut rng);
         let ss = sample_fr(&mut rng, n_c);
 
-        let c_i_alt = ss.iter().map(|s| g1 * s).collect();
+        let c_i_alt = ss.iter().map(|&s| g1 * s).collect();
 
         let mut c_i = Vec::with_capacity(n_c);
         for i in 0..n_c {
@@ -128,7 +124,7 @@ impl HIBEScheme for LW {
 
         CT {
             identity: identity.clone(),
-            msg: mpk.a.pow(s.into_bigint()) * msg,
+            msg: mpk.a.pow(s) * *msg,
             c: g1 * s,
             c_i,
             c_i_alt,
@@ -166,11 +162,11 @@ impl HIBEScheme for LW {
         }
 
         let sum: G2 = usk.k_1.iter().sum();
-        let mut result = Bls12_381::pairing(ct.c, sum).0;
+        let mut result = pairing(ct.c, sum);
 
         for i in 0..n_k {
-            result *= Bls12_381::pairing(-ct.c_i[i], usk.k[i]).0;
-            result *= Bls12_381::pairing(ct.c_i_alt[i], usk.k_2[i]).0;
+            result *= pairing(-ct.c_i[i], usk.k[i]);
+            result *= pairing(ct.c_i_alt[i], usk.k_2[i]);
         }
 
         Some(ct.msg / result)

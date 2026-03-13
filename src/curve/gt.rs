@@ -20,7 +20,7 @@ impl Gt {
     }
 
     pub fn generator() -> Gt {
-        super::pairing(&super::G1::generator(), &super::G2::generator())
+        super::pairing(super::G1::generator(), super::G2::generator())
     }
 
     pub fn lift(x: Fr) -> Gt {
