@@ -11,7 +11,7 @@ use rand::Rng;
 pub use ark_bls12_381::G1Affine;
 
 #[derive(Default, Copy, Clone)]
-pub struct G1(ark_bls12_381::G1Projective);
+pub struct G1(pub ark_bls12_381::G1Projective);
 
 impl G1 {
     pub fn zero() -> G1 {
@@ -20,6 +20,10 @@ impl G1 {
 
     pub fn generator() -> G1 {
         G1(ark_bls12_381::G1Projective::generator())
+    }
+
+    pub fn lift(x: Fr) -> G1 {
+        G1::generator() * x
     }
 
     pub fn rand<T: Rng>(rng: &mut T) -> G1 {

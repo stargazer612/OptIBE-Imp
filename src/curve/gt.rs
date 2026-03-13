@@ -8,7 +8,7 @@ use ark_ff::{One, Zero};
 use rand::Rng;
 
 #[derive(Default, Copy, Clone)]
-pub struct Gt(ark_bls12_381::Fq12);
+pub struct Gt(pub ark_bls12_381::Fq12);
 
 impl Gt {
     pub fn zero() -> Gt {
