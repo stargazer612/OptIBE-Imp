@@ -2,6 +2,7 @@ use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use ark_bls12_381;
 use ark_bls12_381::Fr;
+use ark_ec::AdditiveGroup;
 use ark_ec::CurveGroup;
 use ark_ec::PrimeGroup;
 use ark_ec::ScalarMul;
@@ -48,6 +49,26 @@ impl G1 {
         let res = base.0.batch_mul(scalars);
         res.iter().map(|&g| G1(g.into())).collect()
     }
+
+    pub fn into_affine(&self) -> G1Affine {
+        self.0.into_affine()
+    }
+
+    pub fn double(&self) -> G1 {
+        G1(self.0.double())
+    }
+}
+
+impl From<G1Affine> for G1 {
+    fn from(other: G1Affine) -> G1 {
+        G1(other.into())
+    }
+}
+
+impl From<&G1Affine> for G1 {
+    fn from(other: &G1Affine) -> G1 {
+        G1((*other).into())
+    }
 }
 
 impl Add<G1> for G1 {
@@ -74,6 +95,38 @@ impl Add<&G1> for &G1 {
     }
 }
 
+impl Add<G1Affine> for G1 {
+    type Output = G1;
+
+    fn add(self, other: G1Affine) -> G1 {
+        G1(self.0 + other)
+    }
+}
+
+impl Add<&G1Affine> for G1 {
+    type Output = G1;
+
+    fn add(self, other: &G1Affine) -> G1 {
+        G1(self.0 + other)
+    }
+}
+
+impl Add<G1Affine> for &G1 {
+    type Output = G1;
+
+    fn add(self, other: G1Affine) -> G1 {
+        G1(self.0 + other)
+    }
+}
+
+impl Add<&G1Affine> for &G1 {
+    type Output = G1;
+
+    fn add(self, other: &G1Affine) -> G1 {
+        G1(self.0 + other)
+    }
+}
+
 impl AddAssign<G1> for G1 {
     fn add_assign(&mut self, other: G1) {
         self.0 = self.0 + other.0;
@@ -83,6 +136,18 @@ impl AddAssign<G1> for G1 {
 impl AddAssign<&G1> for G1 {
     fn add_assign(&mut self, other: &G1) {
         self.0 = self.0 + other.0;
+    }
+}
+
+impl AddAssign<G1Affine> for G1 {
+    fn add_assign(&mut self, other: G1Affine) {
+        self.0 = self.0 + other;
+    }
+}
+
+impl AddAssign<&G1Affine> for G1 {
+    fn add_assign(&mut self, other: &G1Affine) {
+        self.0 = self.0 + other;
     }
 }
 
@@ -110,6 +175,30 @@ impl Sub<&G1> for &G1 {
     }
 }
 
+impl Sub<G1Affine> for G1 {
+    type Output = G1;
+
+    fn sub(self, other: G1Affine) -> G1 {
+        G1(self.0 - other)
+    }
+}
+
+impl Sub<&G1Affine> for G1 {
+    type Output = G1;
+
+    fn sub(self, other: &G1Affine) -> G1 {
+        G1(self.0 - other)
+    }
+}
+
+impl Sub<&G1Affine> for &G1 {
+    type Output = G1;
+
+    fn sub(self, other: &G1Affine) -> G1 {
+        G1(self.0 - other)
+    }
+}
+
 impl SubAssign<G1> for G1 {
     fn sub_assign(&mut self, other: G1) {
         self.0 = self.0 - other.0;
@@ -119,6 +208,18 @@ impl SubAssign<G1> for G1 {
 impl SubAssign<&G1> for G1 {
     fn sub_assign(&mut self, other: &G1) {
         self.0 = self.0 - other.0;
+    }
+}
+
+impl SubAssign<G1Affine> for G1 {
+    fn sub_assign(&mut self, other: G1Affine) {
+        self.0 = self.0 - other;
+    }
+}
+
+impl SubAssign<&G1Affine> for G1 {
+    fn sub_assign(&mut self, other: &G1Affine) {
+        self.0 = self.0 - other;
     }
 }
 

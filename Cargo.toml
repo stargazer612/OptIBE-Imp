@@ -61,6 +61,22 @@ harness = false
 name = "arkworks_wrapper"
 harness = false
 
+[[bench]]
+name = "fr"
+harness = false
+
+[[bench]]
+name = "g1"
+harness = false
+
+[[bench]]
+name = "g2"
+harness = false
+
+[[bench]]
+name = "gt"
+harness = false
+
 [lib]
 bench = false
 doctest = false

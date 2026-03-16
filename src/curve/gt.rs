@@ -89,6 +89,10 @@ impl Gt {
     pub fn pow(&self, exp: Fr) -> Gt {
         k_ary(*self, exp.into_bigint())
     }
+
+    pub fn square(&self) -> Gt {
+        Gt(self.0.square())
+    }
 }
 
 impl Add<Gt> for Gt {
@@ -248,12 +252,6 @@ impl DivAssign<Gt> for Gt {
 impl DivAssign<&Gt> for Gt {
     fn div_assign(&mut self, other: &Gt) {
         self.0 = self.0 / other.0;
-    }
-}
-
-impl Gt {
-    fn square(&mut self) -> Gt {
-        Gt(self.0.square())
     }
 }
 

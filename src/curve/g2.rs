@@ -51,6 +51,26 @@ impl G2 {
         let res = base.0.batch_mul(scalars);
         res.iter().map(|&g| G2(g.into())).collect()
     }
+
+    pub fn into_affine(&self) -> G2Affine {
+        self.0.into_affine()
+    }
+
+    pub fn double(&self) -> G2 {
+        G2(self.0.double())
+    }
+}
+
+impl From<G2Affine> for G2 {
+    fn from(other: G2Affine) -> G2 {
+        G2(other.into())
+    }
+}
+
+impl From<&G2Affine> for G2 {
+    fn from(other: &G2Affine) -> G2 {
+        G2((*other).into())
+    }
 }
 
 impl Add<G2> for G2 {
@@ -77,6 +97,38 @@ impl Add<&G2> for &G2 {
     }
 }
 
+impl Add<G2Affine> for G2 {
+    type Output = G2;
+
+    fn add(self, other: G2Affine) -> G2 {
+        G2(self.0 + other)
+    }
+}
+
+impl Add<&G2Affine> for G2 {
+    type Output = G2;
+
+    fn add(self, other: &G2Affine) -> G2 {
+        G2(self.0 + other)
+    }
+}
+
+impl Add<G2Affine> for &G2 {
+    type Output = G2;
+
+    fn add(self, other: G2Affine) -> G2 {
+        G2(self.0 + other)
+    }
+}
+
+impl Add<&G2Affine> for &G2 {
+    type Output = G2;
+
+    fn add(self, other: &G2Affine) -> G2 {
+        G2(self.0 + other)
+    }
+}
+
 impl AddAssign<G2> for G2 {
     fn add_assign(&mut self, other: G2) {
         self.0 = self.0 + other.0;
@@ -86,6 +138,18 @@ impl AddAssign<G2> for G2 {
 impl AddAssign<&G2> for G2 {
     fn add_assign(&mut self, other: &G2) {
         self.0 = self.0 + other.0;
+    }
+}
+
+impl AddAssign<G2Affine> for G2 {
+    fn add_assign(&mut self, other: G2Affine) {
+        self.0 = self.0 + other;
+    }
+}
+
+impl AddAssign<&G2Affine> for G2 {
+    fn add_assign(&mut self, other: &G2Affine) {
+        self.0 = self.0 + other;
     }
 }
 
@@ -113,6 +177,30 @@ impl Sub<&G2> for &G2 {
     }
 }
 
+impl Sub<G2Affine> for G2 {
+    type Output = G2;
+
+    fn sub(self, other: G2Affine) -> G2 {
+        G2(self.0 - other)
+    }
+}
+
+impl Sub<&G2Affine> for G2 {
+    type Output = G2;
+
+    fn sub(self, other: &G2Affine) -> G2 {
+        G2(self.0 - other)
+    }
+}
+
+impl Sub<&G2Affine> for &G2 {
+    type Output = G2;
+
+    fn sub(self, other: &G2Affine) -> G2 {
+        G2(self.0 - other)
+    }
+}
+
 impl SubAssign<G2> for G2 {
     fn sub_assign(&mut self, other: G2) {
         self.0 = self.0 - other.0;
@@ -122,6 +210,18 @@ impl SubAssign<G2> for G2 {
 impl SubAssign<&G2> for G2 {
     fn sub_assign(&mut self, other: &G2) {
         self.0 = self.0 - other.0;
+    }
+}
+
+impl SubAssign<G2Affine> for G2 {
+    fn sub_assign(&mut self, other: G2Affine) {
+        self.0 = self.0 - other;
+    }
+}
+
+impl SubAssign<&G2Affine> for G2 {
+    fn sub_assign(&mut self, other: &G2Affine) {
+        self.0 = self.0 - other;
     }
 }
 
@@ -180,12 +280,6 @@ impl MulAssign<&Fr> for G2 {
 impl<'a> Sum<&'a G2> for G2 {
     fn sum<I: Iterator<Item = &'a G2>>(i: I) -> G2 {
         i.fold(G2::zero(), |x, &y| x + y)
-    }
-}
-
-impl G2 {
-    fn double(&mut self) -> G2 {
-        G2(self.0.double())
     }
 }
 
