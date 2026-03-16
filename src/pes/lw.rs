@@ -3,35 +3,35 @@ use super::HIBEScheme;
 use crate::curve::*;
 
 pub struct MSK {
-    pub alpha: Fr,
-    pub b: Fr,
-    pub b_0: Fr,
-    pub b_1: Fr,
+    alpha: Fr,
+    b: Fr,
+    b_0: Fr,
+    b_1: Fr,
 }
 
 pub struct MPK {
-    pub a: Gt,
-    pub b_g1: G1,
-    pub b_g2: G2,
-    pub b_0_g1: G1,
-    pub b_0_g2: G2,
-    pub b_1_g1: G1,
-    pub b_1_g2: G2,
+    a: Gt,
+    b_g1: G1,
+    b_g2: G2,
+    b_0_g1: G1,
+    b_0_g2: G2,
+    b_1_g1: G1,
+    b_1_g2: G2,
 }
 
 pub struct USK {
     pub identity: Vec<String>,
-    pub k: Vec<G2>,
-    pub k_1: Vec<G2>,
-    pub k_2: Vec<G2>,
+    k: Vec<G2>,
+    k_1: Vec<G2>,
+    k_2: Vec<G2>,
 }
 
 pub struct CT {
     pub identity: Vec<String>,
-    pub msg: Gt,
-    pub c: G1,
-    pub c_i: Vec<G1>,
-    pub c_i_alt: Vec<G1>,
+    msg: Gt,
+    c: G1,
+    c_i: Vec<G1>,
+    c_i_alt: Vec<G1>,
 }
 
 pub struct LW {}
