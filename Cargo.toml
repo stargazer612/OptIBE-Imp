@@ -58,7 +58,19 @@ name = "ibkem2"
 harness = false
 
 [[bench]]
-name = "hiberla_dec"
+name = "affine_mac_levels1"
+harness = false
+
+[[bench]]
+name = "affine_mac_levels2"
+harness = false
+
+[[bench]]
+name = "hibkem1"
+harness = false
+
+[[bench]]
+name = "hibkem2"
 harness = false
 
 [lib]
