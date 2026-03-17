@@ -24,8 +24,8 @@ function parseline(line)
 end
 
 
-function collect_perf_data!(res, trgt, name)
-    cmd = `cargo bench --bench $trgt $name -- --output-format=bencher`
+function collect_perf_data!(res, name)
+    cmd = `cargo bench --bench arkworks_original $name -- --output-format=bencher`
     out = read(cmd, String)
     for line in split(out, '\n')
         tmp = parseline(line)
@@ -96,15 +96,15 @@ function main()
 
     perf_data = Dict()
     if RERUN_BENCHMARKS
-        collect_perf_data!(perf_data, "g1", "add")
-        collect_perf_data!(perf_data, "g1", "scalar_mul")
-        collect_perf_data!(perf_data, "g1", "msm")
-        collect_perf_data!(perf_data, "g1", "batch_mul")
+        collect_perf_data!(perf_data, "g1_add")
+        collect_perf_data!(perf_data, "g1_scalar_mul")
+        collect_perf_data!(perf_data, "g1_msm")
+        collect_perf_data!(perf_data, "g1_batch_mul")
         
-        collect_perf_data!(perf_data, "g2", "add")
-        collect_perf_data!(perf_data, "g2", "scalar_mul")
-        collect_perf_data!(perf_data, "g2", "msm")
-        collect_perf_data!(perf_data, "g2", "batch_mul")
+        collect_perf_data!(perf_data, "g2_add")
+        collect_perf_data!(perf_data, "g2_scalar_mul")
+        collect_perf_data!(perf_data, "g2_msm")
+        collect_perf_data!(perf_data, "g2_batch_mul")
     else
         file = CSV.File("./eval/calibration.csv")
         for line in file
