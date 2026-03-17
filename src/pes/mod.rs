@@ -44,6 +44,7 @@ pub trait HIBEScheme {
     ) -> Self::USK;
 }
 
+pub mod a_lostw;
 pub mod bb;
 pub mod bf;
 pub mod hiberla_dec;
