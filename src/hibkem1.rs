@@ -60,7 +60,7 @@ impl HIBKEM1 {
     pub fn setup(&self) -> (HIBKEM1PublicKey, HIBKEM1DelegationKey, HIBKEM1SecretKey) {
         let sk_mac = self.mac.gen_mac();
 
-        let a_matrix = random_matrix(2 * self.k, self.k); 
+        let a_matrix = random_matrix(2 * self.k, self.k);
 
         let mut y_matrices = Vec::with_capacity(self.max_levels);
         let mut z_g1 = Vec::with_capacity(self.max_levels);
@@ -87,7 +87,7 @@ impl HIBKEM1 {
                     let x_t = matrix_transpose(&sk_mac.x_matrices[i - 1][j - 1][b]);
                     let y_t = matrix_transpose(&y_matrix);
                     let y_x = matrix_concat(&y_t, &x_t);
-                    
+
                     let z_matrix = matrix_multiply(&y_x, &a_matrix);
                     z_b.push(matrix_lift_g1(&z_matrix));
 

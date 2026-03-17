@@ -87,7 +87,7 @@ impl AffineMacLevels2 {
 
                 let x_i_j_b = &sk_mac.x_matrices[i - 1][j - 1][b];
 
-                let x_t = matrix_vector_mul(x_i_j_b, &t_fields[i-1]);
+                let x_t = matrix_vector_mul(x_i_j_b, &t_fields[i - 1]);
 
                 u = vector_add(&u, &x_t);
             }
@@ -136,7 +136,7 @@ impl AffineMacLevels2 {
                 let b = bit_at(bit_in_msg, &m[msg_idx]);
 
                 let x_i_j_b = &sk_mac.x_matrices[i - 1][j - 1][b];
-                let x_t = matrix_vector_mul(x_i_j_b, &tag.t_fields[i-1]);
+                let x_t = matrix_vector_mul(x_i_j_b, &tag.t_fields[i - 1]);
                 u_expected = vector_add(&u_expected, &x_t);
             }
         }
