@@ -31,8 +31,7 @@ impl G1 {
     }
 
     pub fn batch_lift(scalars: &[Fr]) -> Vec<G1> {
-        let res = ark_bls12_381::G1Projective::generator().batch_mul(scalars);
-        res.iter().map(|&g| G1(g.into())).collect()
+        G1::batch_mul(G1::generator(), scalars)
     }
 
     pub fn rand<T: Rng>(rng: &mut T) -> G1 {
@@ -40,14 +39,30 @@ impl G1 {
     }
 
     pub fn msm(bases: &[G1], scalars: &[Fr]) -> G1 {
-        let bases = bases.iter().map(|g| g.0.into_affine()).collect::<Vec<_>>();
-        let res: ark_bls12_381::G1Projective = VariableBaseMSM::msm(&bases, scalars).unwrap();
-        G1(res)
+        debug_assert!(
+            bases.len() == scalars.len(),
+            "MSM must have equal number of bases and scalars"
+        );
+        if scalars.len() >= super::G1_MSM_THRESHOLD {
+            let bases = bases.iter().map(|g| g.0.into_affine()).collect::<Vec<_>>();
+            let res: ark_bls12_381::G1Projective = VariableBaseMSM::msm(&bases, scalars).unwrap();
+            G1(res)
+        } else {
+            let mut res = G1::zero();
+            for (b, s) in bases.iter().zip(scalars) {
+                res += b * s;
+            }
+            res
+        }
     }
 
     pub fn batch_mul(base: G1, scalars: &[Fr]) -> Vec<G1> {
-        let res = base.0.batch_mul(scalars);
-        res.iter().map(|&g| G1(g.into())).collect()
+        if scalars.len() >= super::G1_BATCH_MUL_THRESHOLD {
+            let res = base.0.batch_mul(scalars);
+            res.iter().map(|&g| G1(g.into())).collect()
+        } else {
+            scalars.iter().map(|&s| base * s).collect()
+        }
     }
 
     pub fn into_affine(&self) -> G1Affine {
