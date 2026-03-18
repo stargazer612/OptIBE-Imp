@@ -1,4 +1,5 @@
 use super::HIBEScheme;
+use super::utils::*;
 
 use crate::curve::*;
 
@@ -149,16 +150,6 @@ impl HIBEScheme for ALOSTW {
         let result = multi_pairing(&g1s, &g2s);
         Some(ct.msg / result)
     }
-}
-
-fn sample_fr(mut rng: impl Rng, n: usize) -> Vec<Fr> {
-    (0..n).map(|_| Fr::rand(&mut rng)).collect()
-}
-
-fn can_decrypt(key: &Vec<String>, ct: &Vec<String>) -> bool {
-    let is_shorter = key.len() <= ct.len();
-    let prefix_matches = key.iter().zip(ct.iter()).all(|(x, y)| x == y);
-    is_shorter && prefix_matches
 }
 
 fn hash_common_var(arg: &str, idx: usize) -> G1 {

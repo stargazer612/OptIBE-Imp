@@ -1,4 +1,5 @@
 use super::HIBEScheme;
+use super::utils::*;
 
 use crate::curve::*;
 
@@ -61,7 +62,7 @@ impl HIBEScheme for HiberlaDec {
         let n_k = identity.len();
         assert!(n_k > 0);
 
-        let m_k = ceil_div(n_k, self.l);
+        let m_k = n_k.div_ceil(self.l);
         let rs = sample_fr(&mut rng, m_k);
 
         let mut k_1 = G1::generator() * msk.alpha;
@@ -108,7 +109,7 @@ impl HIBEScheme for HiberlaDec {
         let n_k = usk.identity.len();
         assert!(n_k > 0);
 
-        let m_k = ceil_div(n_k, self.l);
+        let m_k = n_k.div_ceil(self.l);
 
         let rs = sample_fr(&mut rng, m_k + 1);
 
@@ -267,18 +268,6 @@ impl HIBEScheme for HiberlaDec {
     }
 }
 
-fn sample_fr(mut rng: impl Rng, n: usize) -> Vec<Fr> {
-    let mut result = Vec::with_capacity(n);
-    for _ in 0..n {
-        result.push(Fr::rand(&mut rng));
-    }
-    result
-}
-
-fn ceil_div(x: usize, y: usize) -> usize {
-    (x + y - 1) / y
-}
-
 fn hash_common_var(i: usize, j: usize) -> G1 {
     const DOMAIN_SEP: &str = "$";
     let mut hash_arg = String::new();
@@ -286,10 +275,4 @@ fn hash_common_var(i: usize, j: usize) -> G1 {
     hash_arg += &DOMAIN_SEP;
     hash_arg += &i.to_string();
     hash_to_g1(&hash_arg)
-}
-
-fn can_decrypt(key: &Vec<String>, ct: &Vec<String>) -> bool {
-    let not_longer = key.len() <= ct.len();
-    let prefix_matches = key.iter().zip(ct.iter()).all(|(x, y)| x == y);
-    not_longer && prefix_matches
 }
