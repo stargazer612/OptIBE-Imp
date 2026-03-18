@@ -1,30 +1,26 @@
-use ark_bls12_381::{Bls12_381, Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
-use ark_ec::PrimeGroup;
-use ark_ec::pairing::Pairing;
-use ark_ff::{Field, PrimeField, UniformRand};
-use ark_std::rand::Rng;
+use super::IBEScheme;
 
-use crate::{hash_to_g1, pes::IBEScheme};
+use crate::curve::*;
 
 pub struct MSK {
-    pub alpha: Fr,
+    alpha: Fr,
 }
 
 pub struct MPK {
-    pub a: Gt,
+    a: Gt,
 }
 
 pub struct USK {
     pub identity: String,
-    pub r: G2,
-    pub k: G1,
+    r: G2,
+    k: G1,
 }
 
 pub struct CT {
     pub identity: String,
-    pub msg: Gt,
-    pub s: G2,
-    pub c: G1,
+    msg: Gt,
+    s: G2,
+    c: G1,
 }
 
 pub struct BF {}
@@ -49,39 +45,31 @@ impl IBEScheme for BF {
         let alpha = Fr::rand(&mut rng);
         let msk = MSK { alpha };
 
-        let g1 = G1::generator();
-        let g2 = G2::generator();
-
-        let mpk = MPK {
-            a: Bls12_381::pairing(g1 * alpha, g2).0,
-        };
+        let mpk = MPK { a: Gt::lift(alpha) };
 
         (msk, mpk)
     }
 
     fn keygen(&self, mut rng: impl Rng, msk: &MSK, identity: String) -> USK {
-        let g1 = G1::generator();
-        let g2 = G2::generator();
         let r = Fr::rand(&mut rng);
         let bid = hash_to_g1(&identity);
+        let k = G1::msm(&[G1::generator(), bid], &[msk.alpha, r]);
 
         USK {
-            identity: identity.clone(),
-            r: g2 * r,
-            k: g1 * msk.alpha + bid * r,
+            identity: identity,
+            r: G2::lift(r),
+            k,
         }
     }
 
     fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: String) -> CT {
-        let g2 = G2::generator();
-
         let s = Fr::rand(&mut rng);
         let bid = hash_to_g1(&identity);
 
         CT {
-            identity: identity.clone(),
-            msg: mpk.a.pow(s.into_bigint()) * msg,
-            s: g2 * s,
+            identity: identity,
+            msg: mpk.a.pow(s) * *msg,
+            s: G2::lift(s),
             c: bid * s,
         }
     }
@@ -91,7 +79,7 @@ impl IBEScheme for BF {
             return None;
         }
 
-        let result = Bls12_381::pairing(usk.k, ct.s).0 * Bls12_381::pairing(-ct.c, usk.r).0;
+        let result = multi_pairing(&[usk.k, -ct.c], &[ct.s, usk.r]);
         Some(ct.msg / result)
     }
 }

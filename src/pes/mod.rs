@@ -1,5 +1,6 @@
-use ark_bls12_381::Fq12 as Gt;
 use rand::Rng;
+
+use crate::curve::Gt;
 
 pub trait IBEScheme {
     type MPK;

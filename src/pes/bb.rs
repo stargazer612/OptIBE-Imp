@@ -1,38 +1,30 @@
-use ark_bls12_381::{Bls12_381, Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
-use ark_ec::PrimeGroup;
-use ark_ec::pairing::Pairing;
-use ark_ff::{Field, PrimeField, UniformRand};
-use ark_std::rand::Rng;
-
 use super::IBEScheme;
 
-use crate::hash_to_fr;
+use crate::curve::*;
 
 pub struct MSK {
-    pub alpha: Fr,
-    pub b_0: Fr,
-    pub b_1: Fr,
+    alpha: Fr,
+    b_0: Fr,
+    b_1: Fr,
 }
 
 pub struct MPK {
-    pub a: Gt,
-    pub b_0_g1: G1,
-    pub b_0_g2: G2,
-    pub b_1_g1: G1,
-    pub b_1_g2: G2,
+    a: Gt,
+    b_0: G1,
+    b_1: G1,
 }
 
 pub struct USK {
     pub identity: String,
-    pub r: G2,
-    pub k: G2,
+    r: G2,
+    k: G2,
 }
 
 pub struct CT {
     pub identity: String,
-    pub msg: Gt,
-    pub s: G1,
-    pub c: G1,
+    msg: Gt,
+    s: G1,
+    c: G1,
 }
 
 pub struct BB {}
@@ -59,43 +51,40 @@ impl IBEScheme for BB {
         let b_1 = Fr::rand(&mut rng);
         let msk = MSK { alpha, b_0, b_1 };
 
-        let g1 = G1::generator();
-        let g2 = G2::generator();
+        let bs = G1::batch_lift(&[b_0, b_1]);
 
         let mpk = MPK {
-            a: Bls12_381::pairing(g1 * alpha, g2).0,
-            b_0_g1: g1 * b_0,
-            b_0_g2: g2 * b_0,
-            b_1_g1: g1 * b_1,
-            b_1_g2: g2 * b_1,
+            a: Gt::lift(alpha),
+            b_0: bs[0],
+            b_1: bs[1],
         };
 
         (msk, mpk)
     }
 
     fn keygen(&self, mut rng: impl Rng, msk: &MSK, identity: String) -> USK {
-        let g2 = G2::generator();
         let r = Fr::rand(&mut rng);
         let xid = hash_to_fr(&identity);
 
+        let ps = G2::batch_lift(&[r, msk.alpha + r * (msk.b_0 + xid * msk.b_1)]);
+
         USK {
-            identity: identity.clone(),
-            r: g2 * r,
-            k: g2 * (msk.alpha + r * (msk.b_0 + xid * msk.b_1)),
+            identity: identity,
+            r: ps[0],
+            k: ps[1],
         }
     }
 
     fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: String) -> CT {
-        let g1 = G1::generator();
-
         let s = Fr::rand(&mut rng);
         let xid = hash_to_fr(&identity);
+        let c = G1::msm(&[mpk.b_0, mpk.b_1], &[s, s * xid]);
 
         CT {
-            identity: identity.clone(),
-            msg: mpk.a.pow(s.into_bigint()) * msg,
-            s: g1 * s,
-            c: mpk.b_0_g1 * s + mpk.b_1_g1 * (s * xid),
+            identity: identity,
+            msg: mpk.a.pow(s) * *msg,
+            s: G1::lift(s),
+            c,
         }
     }
 
@@ -104,7 +93,7 @@ impl IBEScheme for BB {
             return None;
         }
 
-        let result = Bls12_381::pairing(ct.s, usk.k).0 * Bls12_381::pairing(-ct.c, usk.r).0;
+        let result = multi_pairing(&[ct.s, -ct.c], &[usk.k, usk.r]);
         Some(ct.msg / result)
     }
 }

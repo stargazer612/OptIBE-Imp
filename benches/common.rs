@@ -1,13 +1,11 @@
-use ark_bls12_381::Fq12 as Gt;
-use ark_ff::UniformRand;
-
-use rand::{Rng, thread_rng};
+use rand::thread_rng;
 
 use criterion::{BenchmarkId, Criterion};
 use std::time::Instant;
 
 use std::hint::black_box as blb;
 
+use ibe_schemes::curve::*;
 use ibe_schemes::pes::{HIBEScheme, IBEScheme};
 
 fn rand_string(len: usize) -> String {

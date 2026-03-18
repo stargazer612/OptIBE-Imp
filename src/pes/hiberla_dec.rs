@@ -1,11 +1,6 @@
-use ark_bls12_381::{Bls12_381, Fq12 as Gt, Fr, G1Affine, G1Projective as G1, G2Projective as G2};
-use ark_ec::pairing::Pairing;
-use ark_ec::{PrimeGroup, VariableBaseMSM};
-use ark_ff::{Field, PrimeField, UniformRand, Zero};
-use ark_std::rand::Rng;
+use super::HIBEScheme;
 
-use crate::pes::HIBEScheme;
-use crate::{hash_to_fr, hash_to_g1};
+use crate::curve::*;
 
 pub struct MSK {
     pub alpha: Fr,
@@ -58,12 +53,7 @@ impl HIBEScheme for HiberlaDec {
         let alpha = Fr::rand(&mut rng);
         let msk = MSK { alpha };
 
-        let g1 = G1::generator();
-        let g2 = G2::generator();
-
-        let mpk = MPK {
-            a: Bls12_381::pairing(g1 * alpha, g2).0,
-        };
+        let mpk = MPK { a: Gt::lift(alpha) };
         (msk, mpk)
     }
 
@@ -80,7 +70,7 @@ impl HIBEScheme for HiberlaDec {
             let xid = hash_to_fr(&identity[i]);
             let b_i_0 = hash_common_var(i, 0);
             let b_i_1 = hash_common_var(i, 1);
-            let tmp: G1 = VariableBaseMSM::msm(&[b_i_0, b_i_1], &[r, r * xid]).unwrap();
+            let tmp = G1::msm(&[b_i_0, b_i_1], &[r, r * xid]);
             k_1 += tmp;
         }
 
@@ -97,7 +87,7 @@ impl HIBEScheme for HiberlaDec {
             i += 1;
         }
 
-        let k_check = rs.iter().map(|r| G2::generator() * r).collect();
+        let k_check = rs.iter().map(|&r| G2::generator() * r).collect();
 
         USK {
             identity: identity.clone(),
@@ -133,7 +123,7 @@ impl HIBEScheme for HiberlaDec {
                 let b_i_0 = hash_common_var(i, 0);
                 let b_i_1 = hash_common_var(i, 1);
                 let r = rs[self.iota(i)];
-                let tmp: G1 = VariableBaseMSM::msm(&[b_i_0, b_i_1], &[r, r * xid]).unwrap();
+                let tmp = G1::msm(&[b_i_0, b_i_1], &[r, r * xid]);
                 new_k_1 += tmp;
             }
 
@@ -173,7 +163,7 @@ impl HIBEScheme for HiberlaDec {
                 let b_i_0 = hash_common_var(i, 0);
                 let b_i_1 = hash_common_var(i, 1);
                 let r = rs[self.iota(i)];
-                let tmp: G1 = VariableBaseMSM::msm(&[b_i_0, b_i_1], &[r, r * xid]).unwrap();
+                let tmp = G1::msm(&[b_i_0, b_i_1], &[r, r * xid]);
                 new_k_1 += tmp;
             }
 
@@ -217,13 +207,13 @@ impl HIBEScheme for HiberlaDec {
             let xid = hash_to_fr(&identity[i]);
             let b_i_0 = hash_common_var(i, 0);
             let b_i_1 = hash_common_var(i, 1);
-            let tmp: G1 = VariableBaseMSM::msm(&[b_i_0, b_i_1], &[s, s * xid]).unwrap();
+            let tmp = G1::msm(&[b_i_0, b_i_1], &[s, s * xid]);
             c_i.push(tmp);
         }
 
         CT {
             identity: identity.clone(),
-            msg: mpk.a.pow(s.into_bigint()) * msg,
+            msg: mpk.a.pow(s) * *msg,
             c: G2::generator() * s,
             c_i,
         }
@@ -237,7 +227,7 @@ impl HIBEScheme for HiberlaDec {
             return None;
         }
 
-        let mut result = Bls12_381::pairing(usk.k_1, ct.c).0;
+        let mut result = pairing(usk.k_1, ct.c);
 
         // We exploit the facts that
         // 1) e(x, y1) * e(x, y2) = e(x, y1 + y2), and
@@ -259,7 +249,7 @@ impl HIBEScheme for HiberlaDec {
                 let idx = i * self.l + j;
                 c += ct.c_i[idx];
             }
-            result *= Bls12_381::pairing(-c, k).0;
+            result *= pairing(-c, k);
         }
 
         // Process the last "partially filled" (or empty) partition with only `n_last` items
@@ -270,7 +260,7 @@ impl HIBEScheme for HiberlaDec {
             c += ct.c_i[m_k * self.l + j];
         }
         if n_last != 0 {
-            result *= Bls12_381::pairing(-c, k).0;
+            result *= pairing(-c, *k);
         }
 
         Some(ct.msg / result)
@@ -289,7 +279,7 @@ fn ceil_div(x: usize, y: usize) -> usize {
     (x + y - 1) / y
 }
 
-fn hash_common_var(i: usize, j: usize) -> G1Affine {
+fn hash_common_var(i: usize, j: usize) -> G1 {
     const DOMAIN_SEP: &str = "$";
     let mut hash_arg = String::new();
     hash_arg += &j.to_string();
