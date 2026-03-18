@@ -1,12 +1,8 @@
 use std::cmp::min;
 
-use ark_bls12_381::{Bls12_381, Fq12 as Gt, Fr, G1Affine, G1Projective as G1, G2Projective as G2};
-use ark_ec::PrimeGroup;
-use ark_ec::pairing::Pairing;
-use ark_ff::{Field, PrimeField, UniformRand};
-use ark_std::rand::Rng;
+use super::HIBEScheme;
 
-use crate::{hash_to_fr, hash_to_g1, pes::HIBEScheme};
+use crate::curve::*;
 
 pub struct MSK {
     pub alpha: Fr,
@@ -54,12 +50,7 @@ impl HIBEScheme for HiberlaEnc {
         let alpha = Fr::rand(&mut rng);
         let msk = MSK { alpha };
 
-        let g1 = G1::generator();
-        let g2 = G2::generator();
-
-        let mpk = MPK {
-            a: Bls12_381::pairing(g1 * alpha, g2).0,
-        };
+        let mpk = MPK { a: Gt::lift(alpha) };
         (msk, mpk)
     }
 
@@ -91,7 +82,7 @@ impl HIBEScheme for HiberlaEnc {
             k_2.push(b_i * r);
         }
 
-        let k_check = rs.iter().map(|r| G2::generator() * r).collect();
+        let k_check = rs.iter().map(|&r| G2::generator() * r).collect();
 
         USK {
             identity: identity.clone(),
@@ -122,7 +113,7 @@ impl HIBEScheme for HiberlaEnc {
 
         CT {
             identity: identity.clone(),
-            msg: mpk.a.pow(s.into_bigint()) * msg,
+            msg: mpk.a.pow(s) * *msg,
             c: G2::generator() * s,
             c_i,
         }
@@ -270,9 +261,9 @@ impl HIBEScheme for HiberlaEnc {
             }
         }
 
-        let mut result = Bls12_381::pairing(k_prime_1, ct.c).0;
+        let mut result = pairing(k_prime_1, ct.c);
         for l in 0..m_k {
-            result *= Bls12_381::pairing(-ct.c_i[l], usk.k_check[l]).0;
+            result *= pairing(-ct.c_i[l], usk.k_check[l]);
         }
         Some(ct.msg / result)
     }
@@ -290,7 +281,7 @@ fn ceil_div(x: usize, y: usize) -> usize {
     (x + y - 1) / y
 }
 
-fn hash_common_var(i: usize, j: usize) -> G1Affine {
+fn hash_common_var(i: usize, j: usize) -> G1 {
     const DOMAIN_SEP: &str = "$";
     let mut hash_arg = String::new();
     hash_arg += &j.to_string();

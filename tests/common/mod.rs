@@ -1,9 +1,7 @@
-use ark_bls12_381::Fq12 as Gt;
-use ark_ff::UniformRand;
-
-use ibe_schemes::pes::{HIBEScheme, IBEScheme};
-
 use rand::thread_rng;
+
+use ibe_schemes::curve::*;
+use ibe_schemes::pes::{HIBEScheme, IBEScheme};
 
 fn run_ibe_scheme<T: IBEScheme>(
     scheme: T,

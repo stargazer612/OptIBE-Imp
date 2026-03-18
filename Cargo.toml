@@ -71,6 +71,16 @@ harness = false
 
 [[bench]]
 name = "hibkem2"
+# Benchmark for `arkworks-0.5.0` as is
+# (used as reference and baseline to establish "thresholds" for MSMs)
+[[bench]]
+name = "arkworks_original"
+harness = false
+
+# Benchmark for arkworks wrapper (`curve/mod.rs`)
+# (used internally in the (H)IBE schemes in this project)
+[[bench]]
+name = "arkworks_wrapper"
 harness = false
 
 [lib]
