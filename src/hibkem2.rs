@@ -30,7 +30,6 @@ pub struct HIBKEM2UserSecretKey {
     pub v_g2: Vec<G2>,
 }
 
-
 pub struct HIBKEM2Ciphertext {
     pub c0_g1: Vec<G1>,
     pub c1_g1: Vec<Vec<G1>>,
@@ -56,7 +55,7 @@ impl HIBKEM2 {
     pub fn setup(&self) -> (HIBKEM2PublicKey, HIBKEM2DelegationKey, HIBKEM2SecretKey) {
         let sk_mac = self.mac.gen_mac();
 
-        let a_matrix = random_matrix(2 * self.k, self.k); 
+        let a_matrix = random_matrix(2 * self.k, self.k);
 
         let mut y_matrices = Vec::with_capacity(self.max_levels);
         let mut z_g1 = Vec::with_capacity(self.max_levels);
@@ -83,7 +82,7 @@ impl HIBKEM2 {
                     let x_t = matrix_transpose(&sk_mac.x_matrices[i - 1][j - 1][b]);
                     let y_t = matrix_transpose(&y_matrix);
                     let y_x = matrix_concat(&y_t, &x_t);
-                    
+
                     let z_matrix = matrix_multiply(&y_x, &a_matrix);
                     z_b.push(matrix_lift_g1(&z_matrix));
 
@@ -130,11 +129,7 @@ impl HIBKEM2 {
         (pk, dk, sk)
     }
 
-    pub fn extract(
-        &self,
-        sk: &HIBKEM2SecretKey,
-        id: &[Vec<u8>],
-    ) -> HIBKEM2UserSecretKey {
+    pub fn extract(&self, sk: &HIBKEM2SecretKey, id: &[Vec<u8>]) -> HIBKEM2UserSecretKey {
         let p = id.len();
         assert!(p > 0 && p <= self.max_levels);
 
@@ -153,7 +148,7 @@ impl HIBKEM2 {
 
                 let y_i_j_b = &sk.y_matrices[i - 1][j - 1][b];
 
-                let y_t = matrix_vector_mul(y_i_j_b, &t_fields[i-1]);
+                let y_t = matrix_vector_mul(y_i_j_b, &t_fields[i - 1]);
 
                 v = vector_add(&v, &y_t);
             }
@@ -171,11 +166,9 @@ impl HIBKEM2 {
         id_prefix: &[Vec<u8>],
         id_next: Vec<u8>,
     ) -> HIBKEM2UserSecretKey {
-
         let p = id_prefix.len();
         assert!(p > 0 && p < self.max_levels);
         assert_eq!(usk.t_g2.len(), p);
-
 
         let mut s_primes: Vec<Vector> = Vec::with_capacity(p + 1);
         let mut t_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p + 1);
@@ -183,7 +176,7 @@ impl HIBKEM2 {
         for i in 1..=p {
             let s_prime_i = random_vector(self.k);
             let bs = group2_matrix_vector_mul_msm(&dk.b_g2, &s_prime_i);
-            let t_prime_i = vector_add_g2(&usk.t_g2[i-1], &bs);
+            let t_prime_i = vector_add_g2(&usk.t_g2[i - 1], &bs);
             t_prime_g2.push(t_prime_i);
             s_primes.push(s_prime_i);
         }
@@ -206,7 +199,7 @@ impl HIBKEM2 {
                 let b = bit_at(bit_idx, &id_prime[msg_idx]);
 
                 let d_cap_g2 = &dk.d_g2[i - 1][j - 1][b];
-                let d_cap_s_prime = group2_matrix_vector_mul_msm(&d_cap_g2, &s_primes[i-1]);
+                let d_cap_s_prime = group2_matrix_vector_mul_msm(&d_cap_g2, &s_primes[i - 1]);
                 u_prime_g2 = vector_add_g2(&u_prime_g2, &d_cap_s_prime);
             }
         }
@@ -221,7 +214,7 @@ impl HIBKEM2 {
                 let b = bit_at(bit_idx, &id_prime[msg_idx]);
 
                 let e_cap_g2 = &dk.e_g2[i - 1][j - 1][b];
-                let e_cap_s_prime = group2_matrix_vector_mul_msm(&e_cap_g2, &s_primes[i-1]);
+                let e_cap_s_prime = group2_matrix_vector_mul_msm(&e_cap_g2, &s_primes[i - 1]);
                 v_prime_g2 = vector_add_g2(&v_prime_g2, &e_cap_s_prime);
             }
         }
@@ -259,7 +252,7 @@ impl HIBKEM2 {
             let c1_g1_i = group_matrix_vector_mul_msm(&z_i_sum, &r);
             c1_g1.push(c1_g1_i);
         }
-        
+
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
         let k_t = pairing(&k_g1, &G2::generator());
 
@@ -270,7 +263,7 @@ impl HIBKEM2 {
 
     pub fn decrypt(&self, usk: &HIBKEM2UserSecretKey, ct: &HIBKEM2Ciphertext) -> GTElement {
         let p = usk.t_g2.len();
-        
+
         let mut v_u_g2 = usk.v_g2.clone();
         v_u_g2.extend_from_slice(&usk.u_g2);
 

@@ -57,6 +57,22 @@ harness = false
 name = "ibkem2"
 harness = false
 
+[[bench]]
+name = "affine_mac_levels1"
+harness = false
+
+[[bench]]
+name = "affine_mac_levels2"
+harness = false
+
+[[bench]]
+name = "hibkem1"
+harness = false
+
+[[bench]]
+name = "hibkem2"
+harness = false
+
 # Benchmark for `arkworks-0.5.0` as is
 # (used as reference and baseline to establish "thresholds" for MSMs)
 [[bench]]
