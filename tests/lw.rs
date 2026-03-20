@@ -74,3 +74,36 @@ fn lw_delegate_hierarchy_wrong_extension_fail() {
     let scheme = LW::new();
     test_hibe_delegate_fail(scheme, "A.B.C", "A.B.C.D", "E");
 }
+
+#[test]
+fn lw_multi_delegate_minimal_ok() {
+    let scheme = LW::new();
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A.B",
+        "A.B.C.D",
+        vec![String::from("C"), String::from("D")],
+    );
+}
+
+#[test]
+fn lw_multi_delegate_root_ok() {
+    let scheme = LW::new();
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A",
+        "A.B.C.D",
+        vec![String::from("B"), String::from("C")],
+    );
+}
+
+#[test]
+fn lw_multi_delegate_superior_ok() {
+    let scheme = LW::new();
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A.B",
+        "A.B.C.D.E.F.G",
+        vec![String::from("C"), String::from("D")],
+    );
+}

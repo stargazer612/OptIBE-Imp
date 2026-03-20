@@ -233,3 +233,75 @@ fn hiberla_enc_delegate_hierarchy_wrong_extension_fail() {
     let scheme = HiberlaEnc::new(PARTITION_SIZE);
     test_hibe_delegate_fail(scheme, "A.B.C", "A.B.C.D", "E");
 }
+
+#[test]
+fn hiberla_enc_multi_delegate_single_partition_space_left_ok() {
+    const PARTITION_SIZE: usize = 8;
+    let scheme = HiberlaEnc::new(PARTITION_SIZE);
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A.B",
+        "A.B.C.D",
+        vec![String::from("C"), String::from("D")],
+    );
+}
+
+#[test]
+fn hiberla_enc_multi_delegate_single_partition_fully_filled_ok() {
+    const PARTITION_SIZE: usize = 4;
+    let scheme = HiberlaEnc::new(PARTITION_SIZE);
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A.B",
+        "A.B.C.D",
+        vec![String::from("C"), String::from("D")],
+    );
+}
+
+#[test]
+fn hiberla_enc_multi_delegate_single_partition_overflow_ok() {
+    const PARTITION_SIZE: usize = 3;
+    let scheme = HiberlaEnc::new(PARTITION_SIZE);
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A.B",
+        "A.B.C.D",
+        vec![String::from("C"), String::from("D")],
+    );
+}
+
+#[test]
+fn hiberla_enc_multi_delegate_multi_partition_space_left_ok() {
+    const PARTITION_SIZE: usize = 4;
+    let scheme = HiberlaEnc::new(PARTITION_SIZE);
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A.B.C.D.E",
+        "A.B.C.D.E.F.G",
+        vec![String::from("F"), String::from("G")],
+    );
+}
+
+#[test]
+fn hiberla_enc_multi_delegate_multi_partition_fully_filled_ok() {
+    const PARTITION_SIZE: usize = 4;
+    let scheme = HiberlaEnc::new(PARTITION_SIZE);
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A.B.C.D.E.F",
+        "A.B.C.D.E.F.G.H",
+        vec![String::from("G"), String::from("H")],
+    );
+}
+
+#[test]
+fn hiberla_enc_multi_delegate_multi_partition_overflow_ok() {
+    const PARTITION_SIZE: usize = 3;
+    let scheme = HiberlaEnc::new(PARTITION_SIZE);
+    test_hibe_multi_delegate_ok(
+        scheme,
+        "A.B.C.D.E.F.G.H",
+        "A.B.C.D.E.F.G.H.I.J",
+        vec![String::from("I"), String::from("J")],
+    );
+}
