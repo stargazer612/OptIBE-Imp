@@ -60,6 +60,13 @@ fn gctc_superior_multi_partition_ok() {
 }
 
 #[test]
+fn gctc_superior_multi_level_multi_partition_ok() {
+    const PARTITION_SIZE: usize = 2;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_decrypt_ok(scheme, "A.B", "A.B.C.D");
+}
+
+#[test]
 fn gctc_root_single_partition_ok() {
     const PARTITION_SIZE: usize = 3;
     let scheme = GCTC::new(PARTITION_SIZE);
@@ -169,4 +176,60 @@ fn gctc_delegate_hierarchy_mismatch_fail() {
     const PARTITION_SIZE: usize = 4;
     let scheme = GCTC::new(PARTITION_SIZE);
     test_hibe_delegate_fail(scheme, "A.b.C", "A.B.C.D", "D");
+}
+
+#[test]
+fn gctc_delegate_single_partition_space_left_superior_ok() {
+    const PARTITION_SIZE: usize = 6;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_delegate_ok(scheme, "A.B.C", "A.B.C.D.E.F", "D");
+}
+
+#[test]
+fn gctc_delegate_single_partition_fully_filled_superior_ok() {
+    const PARTITION_SIZE: usize = 4;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_delegate_ok(scheme, "A.B.C", "A.B.C.D.E", "D");
+}
+
+#[test]
+fn gctc_delegate_multi_partition_space_left_superior_ok() {
+    const PARTITION_SIZE: usize = 3;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_delegate_ok(scheme, "A.B.C.D", "A.B.C.D.E.F.G", "E");
+}
+
+#[test]
+fn gctc_delegate_multi_partition_fully_filled_superior_ok() {
+    const PARTITION_SIZE: usize = 2;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_delegate_ok(scheme, "A.B.C", "A.B.C.D.E.F.G.H.I.J.K.L.M.N.O", "D");
+}
+
+#[test]
+fn gctc_delegate_single_partition_new_partition_superior_ok() {
+    const PARTITION_SIZE: usize = 2;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_delegate_ok(scheme, "A.B", "A.B.C.D", "C");
+}
+
+#[test]
+fn gctc_delegate_multi_partition_new_partition_superior_ok() {
+    const PARTITION_SIZE: usize = 3;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_delegate_ok(scheme, "A.B.C.D.E.F", "A.B.C.D.E.F.G.H", "G");
+}
+
+#[test]
+fn gctc_delegate_hierarchy_mismatch_superior_fail() {
+    const PARTITION_SIZE: usize = 4;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_delegate_fail(scheme, "A.b.C", "A.B.C.D.E", "D");
+}
+
+#[test]
+fn gctc_delegate_hierarchy_wrong_extension_fail() {
+    const PARTITION_SIZE: usize = 4;
+    let scheme = GCTC::new(PARTITION_SIZE);
+    test_hibe_delegate_fail(scheme, "A.B.C", "A.B.C.D", "E");
 }

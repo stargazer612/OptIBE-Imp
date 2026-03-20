@@ -68,3 +68,9 @@ fn lw_delegate_hierarchy_mismatch_fail() {
     let scheme = LW::new();
     test_hibe_delegate_fail(scheme, "A.b.C", "A.B.C.D", "D");
 }
+
+#[test]
+fn lw_delegate_hierarchy_wrong_extension_fail() {
+    let scheme = LW::new();
+    test_hibe_delegate_fail(scheme, "A.B.C", "A.B.C.D", "E");
+}
