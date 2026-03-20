@@ -42,6 +42,10 @@ name = "a_lostw"
 harness = false
 
 [[bench]]
+name = "gctc"
+harness = false
+
+[[bench]]
 name = "hiberla_dec"
 harness = false
 
