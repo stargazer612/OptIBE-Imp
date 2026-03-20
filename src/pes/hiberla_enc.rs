@@ -42,7 +42,7 @@ impl HIBEScheme for HiberlaEnc {
     type CT = CT;
 
     fn name(&self) -> String {
-        String::from("hiberla_enc")
+        format!("hiberla_enc(l={})", self.l)
     }
 
     fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {

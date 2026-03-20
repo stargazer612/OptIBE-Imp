@@ -47,7 +47,7 @@ impl HIBEScheme for HiberlaDec {
     type CT = CT;
 
     fn name(&self) -> String {
-        String::from("hiberla_dec")
+        format!("hiberla_dec(l={})", self.l)
     }
 
     fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {
