@@ -131,9 +131,9 @@ impl HIBEScheme for HiberlaDec {
             // skip first entry which we used above
             let mut new_k_2_0: Vec<G1> = usk.k_2_0.clone().into_iter().skip(1).collect();
             let mut new_k_2_1: Vec<G1> = usk.k_2_1.clone().into_iter().skip(1).collect();
-            let mut i = n_k + 2;
+            let mut i = n_k + 1;
             for k in 0..new_k_2_0.len() {
-                let r = rs[m_k];
+                let r = rs[m_k - 1];
                 let b_i_0 = hash_common_var(i, 0);
                 new_k_2_0[k] += b_i_0 * r;
 

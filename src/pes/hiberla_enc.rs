@@ -152,10 +152,10 @@ impl HIBEScheme for HiberlaEnc {
 
             // skip the first entry which we used above
             let mut new_k_2: Vec<G1> = usk.k_2.clone().into_iter().skip(1).collect();
-            let mut i = n_k + 2;
+            let mut i = n_k + 1;
             for k in 0..new_k_2.len() {
                 let b_i = hash_common_var(1, i);
-                let r = rs[m_k];
+                let r = rs[m_k - 1];
                 new_k_2[k] += b_i * r;
                 i += 1;
             }
@@ -190,8 +190,8 @@ impl HIBEScheme for HiberlaEnc {
             let cap = self.l * (m_k + 1) - (n_k + 2) + 1;
             let mut new_k_2 = Vec::with_capacity(cap);
             let r = rs[m_k];
-            for i in n_k + 2..self.l * (m_k + 1) {
-                let b_i = hash_common_var(i, 0);
+            for i in n_k + 1..self.l * (m_k + 1) {
+                let b_i = hash_common_var(1, i);
                 new_k_2.push(b_i * r);
             }
 
