@@ -26,7 +26,7 @@ fn affine_mac_levels2_single_level_fail() {
     let tag = mac.tag(&sk, &messages);
 
     let wrong_messages = vec![generate_random_message_bits(identity_len)];
-    let check = mac.verify(&sk, &wrong_messages, &tag); 
+    let check = mac.verify(&sk, &wrong_messages, &tag);
     assert!(!check);
 }
 
@@ -58,10 +58,10 @@ fn affine_mac_levels2_max_depth_fail() {
     let sk = mac.gen_mac();
 
     let messages = vec![
-        generate_random_message_bits(identity_len), 
-        generate_random_message_bits(identity_len), 
         generate_random_message_bits(identity_len),
-        generate_random_message_bits(identity_len)
+        generate_random_message_bits(identity_len),
+        generate_random_message_bits(identity_len),
+        generate_random_message_bits(identity_len),
     ];
 
     mac.tag(&sk, &messages);
@@ -75,7 +75,10 @@ fn affine_mac_levels2_hierarchy_mismatch_fail() {
     let mac = AffineMacLevels2::new(k, max_levels, identity_len);
     let sk = mac.gen_mac();
 
-    let messages = vec![generate_random_message_bits(identity_len), generate_random_message_bits(identity_len)];
+    let messages = vec![
+        generate_random_message_bits(identity_len),
+        generate_random_message_bits(identity_len),
+    ];
     let tag = mac.tag(&sk, &messages);
 
     let wrong_messages = vec![messages[0].clone()];
@@ -112,7 +115,7 @@ fn affine_mac_levels2_prefix_mismatch_ok() {
     let messages_3 = vec![id1.clone(), id2.clone(), id3.clone()];
 
     let tag_2 = mac.tag(&sk, &messages_2);
-    
+
     assert!(!mac.verify(&sk, &messages_3, &tag_2));
 }
 
