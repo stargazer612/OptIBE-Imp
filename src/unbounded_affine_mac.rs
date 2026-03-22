@@ -7,7 +7,7 @@ use ark_bls12_381::G2Projective as G2;
 use ark_ec::PrimeGroup;
 use ark_ff::One;
 
-pub struct SecretKey {
+pub struct UnboundedAffineMACSecretKey {
     pub b: Matrix<FieldElement>,          
     pub b_tilde: Matrix<FieldElement>,    
     pub x_matrices: Vec<Vec<Matrix<FieldElement>>>, 
@@ -15,7 +15,7 @@ pub struct SecretKey {
     pub x_prime: Vector, 
 }
 
-pub struct Tag {
+pub struct UnboundedAffineMACTag {
     pub t_g2: Vec<Vec<G2>>,        
     pub t_tilde_g2: Vec<Vec<G2>>,  
     pub u_g2: Vec<Vec<G2>>,        
@@ -34,7 +34,7 @@ impl UnboundedAffineMAC {
         Self { k, gamma }
     }
 
-    pub fn gen_mac(&self) -> SecretKey {
+    pub fn gen_mac(&self) -> UnboundedAffineMACSecretKey {
         let b = random_matrix(3 * self.k, self.k);
         let b_tilde = random_matrix(2 * self.k, self.k);
 
@@ -55,7 +55,7 @@ impl UnboundedAffineMAC {
 
         let x_prime = random_vector(self.k);
 
-        SecretKey {
+        UnboundedAffineMACSecretKey {
             b,
             b_tilde,
             x_matrices,
@@ -74,7 +74,7 @@ impl UnboundedAffineMAC {
         blake3_hash_to_bits(&prefix, self.gamma).to_bytes()
     }
 
-    pub fn tag(&self, sk: &SecretKey, m: &[Vec<u8>]) -> Tag {
+    pub fn tag(&self, sk: &UnboundedAffineMACSecretKey, m: &[Vec<u8>]) -> UnboundedAffineMACTag {
         let p = m.len();
 
         let mut t_g2 = Vec::with_capacity(p);
@@ -123,7 +123,7 @@ impl UnboundedAffineMAC {
 
         let u_tilde_g2 = vector_lift_g2(&u_tilde);
 
-        Tag {
+        UnboundedAffineMACTag {
             t_g2,
             t_tilde_g2,
             u_g2,
@@ -133,7 +133,7 @@ impl UnboundedAffineMAC {
         }
     }
 
-    pub fn verify(&self, sk: &SecretKey, m: &[Vec<u8>], tag: &Tag) -> bool {
+    pub fn verify(&self, sk: &UnboundedAffineMACSecretKey, m: &[Vec<u8>], tag: &UnboundedAffineMACTag) -> bool {
         let p = m.len();
 
         if tag.t_g2.len() != p || tag.u_g2.len() != p {

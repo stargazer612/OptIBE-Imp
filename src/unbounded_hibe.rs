@@ -1,4 +1,4 @@
-use crate::unbounded_affine_mac::{UnboundedAffineMAC, SecretKey, Tag};
+use crate::unbounded_affine_mac::{UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag};
 use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, pairing};
@@ -25,7 +25,7 @@ pub struct HIBEDelegationKey {
 }
 
 pub struct HIBESecretKey {
-    pub sk_mac: SecretKey,
+    pub sk_mac: UnboundedAffineMACSecretKey,
     pub y_matrices: Vec<Vec<Matrix<FieldElement>>>,
     pub y_tilde: Vec<Matrix<FieldElement>>,
     pub y_prime: Vector,
@@ -163,7 +163,7 @@ impl UnboundedHIBE {
 
     pub fn extract(&self, sk: &HIBESecretKey, id: &[Vec<u8>]) -> HIBEUserSecretKey {
         let p = id.len();
-        let tag: Tag = self.mac.tag(&sk.sk_mac, id);
+        let tag: UnboundedAffineMACTag = self.mac.tag(&sk.sk_mac, id);
         
         let t_g2 = tag.t_g2;
         let t_tilde_g2 = tag.t_tilde_g2;
