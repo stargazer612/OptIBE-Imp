@@ -15,6 +15,7 @@ pub mod pes;
 pub mod qanizk;
 pub mod types;
 pub mod unbounded_affine_mac;
+pub mod unbounded_hibe;
 
 pub use affine_mac::*;
 pub use affine_mac_levels1::*;
@@ -31,3 +32,4 @@ pub use ibkem2::*;
 pub use qanizk::*;
 pub use types::*;
 pub use unbounded_affine_mac::*;
+pub use unbounded_hibe::*;

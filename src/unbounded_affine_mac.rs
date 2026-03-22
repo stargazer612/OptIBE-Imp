@@ -11,8 +11,7 @@ pub struct SecretKey {
     pub b: Matrix<FieldElement>,          
     pub b_tilde: Matrix<FieldElement>,    
     pub x_matrices: Vec<Vec<Matrix<FieldElement>>>, 
-    pub x_tilde1: Matrix<FieldElement>,             
-    pub x_tilde2: Matrix<FieldElement>,             
+    pub x_tilde: Vec<Matrix<FieldElement>>,
     pub x_prime: Vector, 
 }
 
@@ -21,6 +20,8 @@ pub struct Tag {
     pub t_tilde_g2: Vec<Vec<G2>>,  
     pub u_g2: Vec<Vec<G2>>,        
     pub u_tilde_g2: Vec<G2>,       
+    pub t_fields: Vec<Vector>,
+    pub t_tilde_fields: Vec<Vector>,
 }
 
 pub struct UnboundedAffineMAC {
@@ -48,6 +49,9 @@ impl UnboundedAffineMAC {
 
         let x_tilde1 = random_matrix(self.k, 2 * self.k);
         let x_tilde2 = random_matrix(self.k, 2 * self.k);
+        let mut x_tilde = Vec::with_capacity(2);
+        x_tilde.push(x_tilde1);
+        x_tilde.push(x_tilde2);
 
         let x_prime = random_vector(self.k);
 
@@ -55,8 +59,7 @@ impl UnboundedAffineMAC {
             b,
             b_tilde,
             x_matrices,
-            x_tilde1,
-            x_tilde2,
+            x_tilde,
             x_prime,
         }
     }
@@ -78,12 +81,14 @@ impl UnboundedAffineMAC {
         let mut t_tilde_g2 = Vec::with_capacity(p);
         let mut u_g2 = Vec::with_capacity(p);
 
+        let mut t_fields: Vec<Vector> = Vec::with_capacity(p);
         let mut t_tilde_fields: Vec<Vector> = Vec::with_capacity(p);
 
         for i in 0..p {
             let s_i = random_vector(self.k);
             let t_i = matrix_vector_mul(&sk.b, &s_i);
-
+            t_fields.push(t_i.clone());
+            
             let s_tilde_i = random_vector(self.k);
             let t_tilde_i = matrix_vector_mul(&sk.b_tilde, &s_tilde_i);
 
@@ -101,7 +106,7 @@ impl UnboundedAffineMAC {
                 u_i = vector_add(&u_i, &x_t);
             }
 
-            let x_tilde = matrix_vector_mul(&sk.x_tilde1, &t_tilde_i);
+            let x_tilde = matrix_vector_mul(&sk.x_tilde[0], &t_tilde_i);
             u_i = vector_add(&u_i, &x_tilde);
 
             t_g2.push(vector_lift_g2(&t_i));
@@ -112,7 +117,7 @@ impl UnboundedAffineMAC {
         let mut u_tilde = sk.x_prime.clone();
 
         for i in 0..p {
-            let tmp = matrix_vector_mul(&sk.x_tilde2, &t_tilde_fields[i]);
+            let tmp = matrix_vector_mul(&sk.x_tilde[1], &t_tilde_fields[i]);
             u_tilde = vector_add(&u_tilde, &tmp);
         }
 
@@ -123,6 +128,8 @@ impl UnboundedAffineMAC {
             t_tilde_g2,
             u_g2,
             u_tilde_g2,
+            t_fields,
+            t_tilde_fields,
         }
     }
 
@@ -154,8 +161,8 @@ impl UnboundedAffineMAC {
                 h0_i = vector_add(&h0_i, &xt_hi);
             }
 
-            let x1_term = matrix_transpose_vector_mul(&sk.x_tilde1, &h_i);
-            let x2_term = matrix_transpose_vector_mul(&sk.x_tilde2, &h_tilde);
+            let x1_term = matrix_transpose_vector_mul(&sk.x_tilde[0], &h_i);
+            let x2_term = matrix_transpose_vector_mul(&sk.x_tilde[1], &h_tilde);
 
             let h0_tilde_i = vector_add(&x1_term, &x2_term);
 
