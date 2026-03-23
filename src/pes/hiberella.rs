@@ -35,6 +35,7 @@ pub struct Hiberella {
 impl Hiberella {
     pub fn new(l_k: usize, l_c: usize) -> Hiberella {
         assert!(l_k % l_c == 0);
+        // println!("Hiberella(l_k={}, l_c={})\n", l_k, l_c);
         Self { l_k, l_c }
     }
 }
@@ -60,6 +61,8 @@ impl HIBEScheme for Hiberella {
     fn keygen(&self, mut rng: impl Rng, msk: &MSK, identity: Vec<String>) -> USK {
         let n_k = identity.len();
         assert!(n_k > 0);
+
+        // println!("usk.id: {}", identity.clone().join("."));
 
         let m_k = n_k.div_ceil(self.l_k);
         let rs = sample_fr(&mut rng, m_k);
@@ -129,6 +132,8 @@ impl HIBEScheme for Hiberella {
         let n_c = identity.len();
         assert!(n_c > 0);
 
+        // println!("ct.id: {}", identity.clone().join("."));
+
         let m_c = n_c.div_ceil(self.l_c);
 
         let s = Fr::rand(&mut rng);
@@ -148,6 +153,7 @@ impl HIBEScheme for Hiberella {
             c_l.push(acc * s);
             // println!(")");
         }
+        // println!();
 
         CT {
             identity,
@@ -167,8 +173,12 @@ impl HIBEScheme for Hiberella {
             return None;
         }
 
+        // println!("usk.id: {}", usk.identity.clone().join("."));
+        // println!("ct.id: {}", ct.identity.clone().join("."));
+
         let m_hat_k = n_k.div_ceil(self.l_c);
         let n_k_prime = min(n_c, self.l_c * m_hat_k);
+        // println!("n_k_prime = {}", n_k_prime);
         let diff = n_k_prime - n_k;
 
         let mut k_prime_1 = usk.k_1;
@@ -176,6 +186,7 @@ impl HIBEScheme for Hiberella {
             // we need to do ad-hoc delegation
             let mut j = 0;
             for i in n_k..n_k + diff {
+                // println!("  extending: {}", ct.identity[i]);
                 let xid = hash_to_fr(&ct.identity[i]);
                 k_prime_1 += usk.k_2_i[j] * xid;
                 j += 1;
@@ -186,20 +197,28 @@ impl HIBEScheme for Hiberella {
         let mut g1s: Vec<G1> = Vec::with_capacity(cap);
         let mut g2s: Vec<G2> = Vec::with_capacity(cap);
 
+        // println!("k_1*s");
         g1s.push(k_prime_1);
         g2s.push(ct.c_check);
 
-        for (i, (l, h)) in chunks(n_c.div_ceil(self.l_c), self.l_c) {
+        let mut k = 0;
+        for i in 0..usk.k_check.len() {
             // print!("r_{}*(", i);
             let r = usk.k_check[i];
+
+            let num_rel_cs = n_k_prime.div_ceil(self.l_c);
+            let num_cs = num_rel_cs.div_ceil(usk.k_check.len());
+            let limit = min(n_k_prime, k + num_cs);
+
             let mut c = G1::zero();
-            for j in l..h {
-                if j > l {
+            for j in k..limit {
+                if j > 0 {
                     // print!(" + ");
                 }
                 c += ct.c_l[j];
                 // print!("c_{}", j);
             }
+            k += num_cs;
             // println!(")");
             g1s.push(-c);
             g2s.push(r);
