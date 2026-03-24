@@ -376,28 +376,160 @@ impl HIBEScheme for Hiberella {
         g1s.push(k_prime_1);
         g2s.push(ct.c_check);
 
-        let mut k = 0;
-        for i in 0..usk.k_check.len() {
-            print!("r_{}*(", i);
+        // for (i, (l, h)) in chunks(n_k_prime, self.l_k / self.l_c) {
+        //     print!("r_{}*(", i);
+        //     let r = usk.k_check[i];
+        //
+        //     let mut c = G1::zero();
+        //     for j in l..h {
+        //  	if j > l {
+        //  	    print!(" + ");
+        //  	}
+        //  	c += ct.c_l[j];
+        //  	print!("c_{}", j);
+        //     }
+        //
+        //     println!(")");
+        //     g1s.push(-c);
+        //     g2s.push(r);
+        // }
+
+        // is this a "chunks" operation?
+        // let mut offset = 0;
+        // for i in 0..usk.k_check.len() - 1 {
+        //     print!("r_{}*(", i);
+        //     let r = usk.k_check[i];
+        //
+        //     let mut c = G1::zero();
+        //     for j in offset..offset + self.l_k {
+        // 	if j > offset {
+        // 	    print!(" + ");
+        // 	}
+        // 	c += ct.c_l[j];
+        // 	print!("c_{}", j);
+        //     }
+        //     offset += self.l_k;
+        //
+        //     println!(")");
+        //     g1s.push(-c);
+        //     g2s.push(r);
+        // }
+        //
+        // let num_processed = (usk.k_check.len() - 1) * self.l_k;
+        // println!("num_processed = {}", num_processed);
+        // let num_total = n_k_prime;
+        // println!("total = {}", num_total);
+        // let diff = num_total - num_processed;
+        // println!("diff = {}", diff);
+        //
+        // let r = usk.k_check[usk.k_check.len() - 1];
+        // print!("r_{}*(", usk.k_check.len() - 1);
+        //
+        // let mut c = G1::zero();
+        // let limit = offset+diff;
+        // for j in offset..limit {
+        //     if j > offset {
+        // 	print!(" + ");
+        //     }
+        //     c += ct.c_l[j];
+        //     print!("c_{}", j);
+        // }
+        // println!(")");
+        // g1s.push(-c);
+        // g2s.push(r);
+
+        //let mut k = 0;
+        //let num_rel_cs = n_k_prime.div_ceil(self.l_c);
+        //println!("num_rel_cs = {}", num_rel_cs);
+
+        //let num_cs = num_rel_cs.div_ceil(usk.k_check.len());
+        //let cs_per_batch = self.l_k / self.l_c;
+        //println!("cs_per_batch = {}", cs_per_batch);
+        // let num_cs = num_rel_cs self.l_k;
+        // println!("num_cs = {}", num_cs);
+
+        let l_k = self.l_k;
+        let l_c = self.l_c;
+        let n_k_prime = n_k_prime;
+
+        let size_full_key_partition = l_k;
+        let num_full_key_partitions = n_k_prime / size_full_key_partition; // floor via integer division
+        let size_incomplete_key_partition =
+            n_k_prime - num_full_key_partitions * size_full_key_partition;
+        let has_incomplete_key_partition = size_incomplete_key_partition != 0;
+
+        let size_full_ct_partition = l_c;
+        let num_full_ct_partitions_in_last_key_partition =
+            size_incomplete_key_partition / size_full_ct_partition; // floor via integer division
+        let size_incomplete_ct_partition = size_incomplete_key_partition
+            - num_full_ct_partitions_in_last_key_partition * size_full_ct_partition;
+        let has_incomplete_ct_partition = size_incomplete_ct_partition != 0;
+
+        let mut c_offset = 0;
+        for i in 0..num_full_key_partitions {
             let r = usk.k_check[i];
 
-            let num_rel_cs = n_k_prime.div_ceil(self.l_c);
-            let num_cs = num_rel_cs.div_ceil(usk.k_check.len());
-            let limit = min(n_k_prime, k + num_cs);
-
+            // each full key partition can only contain full ct partitions as well
+            // a full key partition is associated with `l_k` IDs
+            // a full ct partition is associated with `l_c` IDs
+            // => we need `l_k`/`l_c` ct partitions per key partition to match up the IDs
+            let batch_size = l_k / l_c;
             let mut c = G1::zero();
-            for j in k..limit {
-                if j > 0 {
-                    print!(" + ");
-                }
-                c += ct.c_l[j];
-                print!("c_{}", j);
+            for _ in 0..batch_size {
+                c += ct.c_l[c_offset];
+                c_offset += 1;
             }
-            k += num_cs;
-            println!(")");
+
             g1s.push(-c);
             g2s.push(r);
         }
+
+        if has_incomplete_key_partition {
+            let r = *usk.k_check.last().unwrap();
+
+            // the last key partition is associated with `size_incomplete_key_partition` IDs
+            // they are spread across some full ct partitions
+            let mut c = G1::zero();
+            for _ in 0..num_full_ct_partitions_in_last_key_partition {
+                c += ct.c_l[c_offset];
+                c_offset += 1;
+            }
+
+            if has_incomplete_ct_partition {
+                // and possibly one incomplete ct partition
+                c += ct.c_l[c_offset];
+            } else {
+                // all full ct partitions in last incomplete key partition have been processed already => done!
+            }
+
+            g1s.push(-c);
+            g2s.push(r);
+        } else {
+            // all full key partitions have been processed already => done!
+        }
+
+        // // iterating through all rs in the usk
+        // for i in 0..usk.k_check.len() {
+        //
+        //     let limit = min(n_k_prime, k + cs_per_batch);
+        //     println!("limit = {}", limit);
+        //
+        //     print!("r_{}*(", i);
+        //     let r = usk.k_check[i];
+        //
+        //     let mut c = G1::zero();
+        //     for j in k..limit {
+        //         if j > 0 {
+        //             print!(" + ");
+        //         }
+        //         c += ct.c_l[j];
+        //         print!("c_{}", j);
+        //     }
+        //     k += cs_per_batch;
+        //     println!(")");
+        //     g1s.push(-c);
+        //     g2s.push(r);
+        // }
 
         let result = multi_pairing(&g1s, &g2s);
         Some(ct.msg / result)
