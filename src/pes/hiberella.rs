@@ -152,6 +152,8 @@ impl HIBEScheme for Hiberella {
         let mut new_identity = usk.identity.clone();
         new_identity.push(identity_extension.clone());
 
+        println!("new_identity = {:?}", new_identity);
+
         let same_primary_bucket = n_k + 1 <= l_k * m_k;
         let same_secondary_bucket = n_k + 1 <= l_c * n_k.div_ceil(l_c);
 
@@ -161,6 +163,9 @@ impl HIBEScheme for Hiberella {
             let mut new_k_1 = usk.k_1 + usk.k_2_i[0] * xid;
             if !same_secondary_bucket {
                 new_k_1 += usk.k_3_l[0];
+                println!("same primary bucket but new secondary bucket");
+            } else {
+                println!("same primary and secondary bucket");
             }
             println!("new_k_1 = k_1 + ...");
             for (i, (l, h)) in chunks(n_k + 1, self.l_k) {
@@ -195,7 +200,7 @@ impl HIBEScheme for Hiberella {
                 let b_i = hash_common_var(1, i);
                 let r = rs[m_k - 1];
                 new_k_2_i[k] += b_i * r;
-                println!("k_(2,{}) += r'_{}*b_{}", k, m_k - 1, i);
+                println!("k_(2,{}) += r'_{}*b_{}", i, m_k - 1, i);
                 i += 1;
             }
 
@@ -211,7 +216,7 @@ impl HIBEScheme for Hiberella {
                 let b_prime_l = hash_b_prime(offset);
                 let r = rs[m_k - 1];
                 new_k_3_l[k] += b_prime_l * r;
-                println!("k_(3,{}) += r'_{}*b'_{}", k, m_k - 1, offset);
+                println!("k_(3,{}) += r'_{}*b'_{}", offset, m_k - 1, offset);
                 offset += 1;
             }
 
@@ -227,10 +232,11 @@ impl HIBEScheme for Hiberella {
                 identity: new_identity.clone(),
                 k_1: new_k_1,
                 k_2_i: new_k_2_i,
-                k_3_l: Vec::new(),
+                k_3_l: new_k_3_l,
                 k_check: new_k_check,
             }
         } else {
+            println!("new primary bucket");
             let rs = sample_fr(&mut rng, m_k + 1);
             let mut new_k_1 = usk.k_1;
             println!("new_k_1 = k_1");
