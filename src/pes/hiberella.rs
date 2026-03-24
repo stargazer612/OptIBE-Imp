@@ -233,13 +233,19 @@ impl HIBEScheme for Hiberella {
         } else {
             let rs = sample_fr(&mut rng, m_k + 1);
             let mut new_k_1 = usk.k_1;
+            println!("new_k_1 = k_1");
             for (i, (l, h)) in chunks(n_k + 1, self.l_k) {
                 // let mut b_prime_l: G1 = hash_common_var(2, i).into();
                 let mut sum = G1::zero();
 
+                print!(" + r'_{}*(", i);
                 for j in 0..(h - l).div_ceil(self.l_c) {
                     let idx = l / self.l_c + j;
                     let b_prime_l = hash_b_prime(idx);
+                    if j > 0 {
+                        print!(" + ");
+                    }
+                    print!("b'_{}", idx);
                     sum += b_prime_l;
                 }
 
@@ -248,17 +254,33 @@ impl HIBEScheme for Hiberella {
                 for j in l..h {
                     let xid = hash_to_fr(&new_identity[j]);
                     let b_i = hash_common_var(1, j);
+                    print!(" + b_{}*x_{}", j, new_identity[j]);
                     sum += b_i * xid;
                 }
                 new_k_1 += sum * r;
+                print!(")");
             }
+            println!();
 
             let cap = self.l_k * (m_k + 1) - (n_k + 2) + 1;
             let mut new_k_2_i = Vec::with_capacity(cap);
             let r = rs[m_k];
             for i in n_k + 1..self.l_k * (m_k + 1) {
                 let b_i = hash_common_var(1, i);
+                println!("k_(2,{}) += r'_{}*b_{}", i, m_k, i);
                 new_k_2_i.push(b_i * r);
+            }
+
+            let m_hat_k = (n_k + 1).div_ceil(l_c);
+            let cap = l_k * (m_k + 1) / l_c - m_hat_k;
+            let mut new_k_3_l = Vec::with_capacity(cap);
+            let r = rs[m_k];
+            let mut offset = m_hat_k;
+            for _ in 0..cap {
+                let b_prime_l = hash_b_prime(offset);
+                new_k_3_l.push(b_prime_l * r);
+                println!("k_(3,{}) += r'_{}*b'_{}", offset, m_k, offset);
+                offset += 1;
             }
 
             let g2 = G2::generator();
@@ -269,11 +291,13 @@ impl HIBEScheme for Hiberella {
             }
             new_k_check.push(g2 * rs[m_k]);
 
+            println!();
+
             USK {
                 identity: new_identity.clone(),
                 k_1: new_k_1,
                 k_2_i: new_k_2_i,
-                k_3_l: Vec::new(),
+                k_3_l: new_k_3_l,
                 k_check: new_k_check,
             }
         }
