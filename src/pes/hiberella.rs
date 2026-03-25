@@ -117,72 +117,71 @@ impl HIBEScheme for Hiberella {
         let n_k = usk.identity.len();
         assert!(n_k > 0);
 
-        let l_k = self.l_k;
-        let l_c = self.l_c;
-        let m_k = n_k.div_ceil(l_k);
-
         let mut new_identity = usk.identity.clone();
         new_identity.push(identity_extension.clone());
 
+        let xids = new_identity
+            .iter()
+            .map(|id| hash_to_fr(id))
+            .collect::<Vec<_>>();
+
+        let l_k = self.l_k;
+        let l_c = self.l_c;
+        let m_k = n_k.div_ceil(l_k);
         let same_primary_bucket = n_k + 1 <= l_k * m_k;
         let same_secondary_bucket = n_k + 1 <= l_c * n_k.div_ceil(l_c);
 
         if same_primary_bucket {
-            let rs = sample_fr(&mut rng, m_k + 1); // TODO: sample one element less in this branch
-            let xid = hash_to_fr(&identity_extension);
-            let mut new_k_1 = usk.k_1 + usk.k_2_i[0] * xid;
+            let m_k = (n_k + 1).div_ceil(l_k);
+            let num_bs = l_k * m_k;
+            let num_b_primes = (m_k * l_k) / l_c;
+
+            let rs = sample_fr(&mut rng, m_k);
+            let bs = (0..num_bs).map(|i| hash_b(i)).collect::<Vec<_>>();
+            let b_primes = (0..num_b_primes)
+                .map(|i| hash_b_prime(i))
+                .collect::<Vec<_>>();
+
+            let mut new_k_1 = usk.k_1 + usk.k_2_i[0] * xids[n_k];
+            let mut sums = Vec::with_capacity(m_k);
+            for (_, (l, h)) in chunks(n_k + 1, l_k) {
+                let mut sum = G1::zero();
+                for j in 0..(h - l).div_ceil(l_c) {
+                    sum += b_primes[l / l_c + j];
+                }
+                sum += G1::msm(&bs[l..h], &xids[l..h]);
+                sums.push(sum);
+            }
+            new_k_1 += G1::msm(&sums, &rs);
             if !same_secondary_bucket {
                 new_k_1 += usk.k_3_l[0];
+            }
+
+            let r = rs[m_k - 1];
+            let new_k_2_i = bs[n_k + 1..]
+                .iter()
+                .zip(usk.k_2_i[1..].iter())
+                .map(|(b, k)| k + b * r)
+                .collect::<Vec<_>>();
+
+            let (offset_k_3_l, offset_b_primes) = if same_secondary_bucket {
+                (0, n_k.div_ceil(l_c))
             } else {
-            }
-            for (i, (l, h)) in chunks(n_k + 1, l_k) {
-                let r = rs[i];
-                let mut sum = G1::zero();
+                (1, n_k.div_ceil(l_c) + 1)
+            };
+            let new_k_3_l = b_primes[offset_b_primes..]
+                .iter()
+                .zip(usk.k_3_l[offset_k_3_l..].iter())
+                .map(|(b, k)| k + b * r)
+                .collect::<Vec<_>>();
 
-                for j in 0..(h - l).div_ceil(l_c) {
-                    let idx = l / l_c + j;
-                    let b_prime_l = hash_b_prime(idx);
-                    sum += b_prime_l;
-                }
-                for j in l..h {
-                    let xid = hash_to_fr(&new_identity[j]);
-                    let b_i = hash_b(j);
-                    sum += b_i * xid;
-                }
-                new_k_1 += sum * r;
-            }
-
-            // skip the first entry which we used above
-            let mut new_k_2_i: Vec<G1> = usk.k_2_i.clone().into_iter().skip(1).collect();
-            let mut i = n_k + 1;
-            for k in 0..new_k_2_i.len() {
-                let b_i = hash_b(i);
-                let r = rs[m_k - 1];
-                new_k_2_i[k] += b_i * r;
-                i += 1;
-            }
-
-            let n = if same_secondary_bucket { 0 } else { 1 };
-            let mut new_k_3_l: Vec<G1> = usk.k_3_l.clone().into_iter().skip(n).collect();
-
-            let m_hat_k = n_k.div_ceil(l_c);
-            let mut offset = m_hat_k;
-            if !same_secondary_bucket {
-                offset += 1;
-            }
-            for k in 0..new_k_3_l.len() {
-                let b_prime_l = hash_b_prime(offset);
-                let r = rs[m_k - 1];
-                new_k_3_l[k] += b_prime_l * r;
-                offset += 1;
-            }
-
-            let g2 = G2::generator();
-            let mut new_k_check = usk.k_check.clone();
-            for i in 0..m_k {
-                let r = rs[i];
-                new_k_check[i] = new_k_check[i] + g2 * r;
-            }
+            let rs_g2 = G2::batch_lift(&rs);
+            let new_k_check = usk
+                .k_check
+                .iter()
+                .enumerate()
+                .map(|(i, k)| k + rs_g2[i])
+                .collect::<Vec<_>>();
 
             USK {
                 identity: new_identity.clone(),
@@ -192,53 +191,44 @@ impl HIBEScheme for Hiberella {
                 k_check: new_k_check,
             }
         } else {
-            let rs = sample_fr(&mut rng, m_k + 1);
-            let mut new_k_1 = usk.k_1;
-            for (i, (l, h)) in chunks(n_k + 1, l_k) {
-                let mut sum = G1::zero();
-
-                for j in 0..(h - l).div_ceil(l_c) {
-                    let idx = l / l_c + j;
-                    let b_prime_l = hash_b_prime(idx);
-                    sum += b_prime_l;
-                }
-
-                let r = rs[i];
-                // TODO: maybe one could use MSM for the loop? A bit tricky, since size is not constant/known?
-                for j in l..h {
-                    let xid = hash_to_fr(&new_identity[j]);
-                    let b_i = hash_b(j);
-                    sum += b_i * xid;
-                }
-                new_k_1 += sum * r;
-            }
-
-            let cap = l_k * (m_k + 1) - (n_k + 2) + 1;
-            let mut new_k_2_i = Vec::with_capacity(cap);
-            let r = rs[m_k];
-            for i in n_k + 1..l_k * (m_k + 1) {
-                let b_i = hash_b(i);
-                new_k_2_i.push(b_i * r);
-            }
-
+            let m_k = (n_k + 1).div_ceil(l_k);
             let m_hat_k = (n_k + 1).div_ceil(l_c);
-            let cap = l_k * (m_k + 1) / l_c - m_hat_k;
-            let mut new_k_3_l = Vec::with_capacity(cap);
-            let r = rs[m_k];
-            let mut offset = m_hat_k;
-            for _ in 0..cap {
-                let b_prime_l = hash_b_prime(offset);
-                new_k_3_l.push(b_prime_l * r);
-                offset += 1;
-            }
 
-            let g2 = G2::generator();
-            let mut new_k_check = usk.k_check.clone();
-            for i in 0..m_k {
-                let r = rs[i];
-                new_k_check[i] = new_k_check[i] + g2 * r;
+            let num_bs = l_k * m_k;
+            let num_b_primes = (m_k * l_k) / l_c;
+
+            let rs = sample_fr(&mut rng, m_k);
+            let bs = (0..num_bs).map(|i| hash_b(i)).collect::<Vec<_>>();
+            let b_primes = (0..num_b_primes)
+                .map(|i| hash_b_prime(i))
+                .collect::<Vec<_>>();
+
+            let mut sums = Vec::with_capacity(m_k);
+            for (_, (l, h)) in chunks(n_k + 1, l_k) {
+                let mut sum = G1::zero();
+                for j in 0..(h - l).div_ceil(l_c) {
+                    sum += b_primes[l / l_c + j];
+                }
+                sum += G1::msm(&bs[l..h], &xids[l..h]);
+                sums.push(sum);
             }
-            new_k_check.push(g2 * rs[m_k]);
+            let new_k_1 = usk.k_1 + G1::msm(&sums, &rs);
+
+            let r = rs[m_k - 1];
+            let new_k_2_i = bs[n_k + 1..].iter().map(|b| b * r).collect::<Vec<_>>();
+            let new_k_3_l = b_primes[m_hat_k..]
+                .iter()
+                .map(|b| b * r)
+                .collect::<Vec<_>>();
+
+            let rs_g2 = G2::batch_lift(&rs);
+            let mut new_k_check = usk
+                .k_check
+                .iter()
+                .enumerate()
+                .map(|(i, k)| k + rs_g2[i])
+                .collect::<Vec<_>>();
+            new_k_check.push(rs_g2[m_k - 1]);
 
             USK {
                 identity: new_identity.clone(),
