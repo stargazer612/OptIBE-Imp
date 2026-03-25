@@ -218,18 +218,16 @@ impl HIBEScheme for LW {
         }
 
         let mut g1s: Vec<G1> = Vec::with_capacity(n_k + 1);
-        let mut g2s: Vec<G2> = Vec::with_capacity(n_k + 1);
-
         g1s.push(ct.c);
-        g2s.push(usk.k_1.iter().sum());
-
         for i in 0..n_k {
             g1s.push(-ct.c_i[i]);
-            g2s.push(usk.k[i]);
-
-            g1s.push(ct.c_i_alt[i]);
-            g2s.push(usk.k_2[i]);
         }
+        g1s.extend_from_slice(&ct.c_i_alt[0..n_k]);
+
+        let mut g2s: Vec<G2> = Vec::with_capacity(n_k + 1);
+        g2s.push(usk.k_1.iter().sum());
+        g2s.extend_from_slice(&usk.k[0..n_k]);
+        g2s.extend_from_slice(&usk.k_2[0..n_k]);
 
         let result = multi_pairing(&g1s, &g2s);
         Some(ct.msg / result)
