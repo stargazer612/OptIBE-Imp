@@ -29,8 +29,8 @@ pub struct CT {
 }
 
 pub struct Hiberella {
-    pub l_k: usize, // outer partition size
-    pub l_c: usize, // inner partition size
+    pub l_k: usize, // outer/key partition size
+    pub l_c: usize, // inner/ct partition size
 }
 
 impl Hiberella {
@@ -67,46 +67,36 @@ impl HIBEScheme for Hiberella {
         let l_k = self.l_k;
         let l_c = self.l_c;
         let m_k = n_k.div_ceil(l_k);
-        let rs = sample_fr(&mut rng, m_k);
+        let m_hat_k = n_k.div_ceil(l_c);
+        let num_bs = l_k * m_k;
+        let num_b_primes = (m_k * l_k) / l_c;
 
-        let mut k_1 = G1::lift(msk.alpha);
-        for (i, (l, h)) in chunks(n_k, l_k) {
-            let r = rs[i];
+        let rs = sample_fr(&mut rng, m_k);
+        let xids = identity.iter().map(|id| hash_to_fr(id)).collect::<Vec<_>>();
+        let bs = (0..num_bs).map(|i| hash_b(i)).collect::<Vec<_>>();
+        let b_primes = (0..num_b_primes)
+            .map(|i| hash_b_prime(i))
+            .collect::<Vec<_>>();
+
+        let mut sums = Vec::with_capacity(m_k);
+        for (_, (l, h)) in chunks(n_k, l_k) {
             let mut sum = G1::zero();
             for j in 0..(h - l).div_ceil(l_c) {
-                let idx = l / l_c + j;
-                let b_prime_l = hash_b_prime(idx);
-                sum += b_prime_l;
+                sum += b_primes[l / l_c + j];
             }
-            for j in l..h {
-                let b_i = hash_b(j);
-                let xid = hash_to_fr(&identity[j]);
-
-                sum += b_i * xid;
-            }
-            k_1 += sum * r;
+            sum += G1::msm(&bs[l..h], &xids[l..h]);
+            sums.push(sum);
         }
+        let k_1 = G1::lift(msk.alpha) + G1::msm(&sums, &rs);
 
-        let cap = l_k * m_k - n_k;
         let r = rs[m_k - 1];
-        let mut k_2_i = Vec::with_capacity(cap);
-
-        for i in n_k..l_k * m_k {
-            let b_i = hash_b(i);
-            k_2_i.push(b_i * r);
-        }
+        let k_2_i = bs[n_k..].iter().map(|b| b * r).collect::<Vec<_>>();
+        let k_3_l = b_primes[m_hat_k..]
+            .iter()
+            .map(|b| b * r)
+            .collect::<Vec<_>>();
 
         let k_check = G2::batch_lift(&rs);
-
-        let m_hat_k = n_k.div_ceil(l_c);
-        let cap = (m_k * l_k) / l_c - m_hat_k;
-        let r = rs[m_k - 1];
-        let mut k_3_l = Vec::with_capacity(cap);
-        let offset = m_hat_k;
-        for i in offset..offset + cap {
-            let b_prime_l = hash_b_prime(i);
-            k_3_l.push(b_prime_l * r);
-        }
 
         USK {
             identity,
