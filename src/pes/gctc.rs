@@ -1,3 +1,5 @@
+use std::cmp::min;
+
 use super::HIBEScheme;
 use super::utils::*;
 
@@ -277,60 +279,35 @@ impl HIBEScheme for GCTC {
 
         let n_c = ct.identity.len();
         let m_k = n_k.div_ceil(self.l);
-        let m_c = n_c.div_ceil(self.l);
 
         if !can_decrypt(&usk.identity, &ct.identity) {
             return None;
         }
 
-        // Delegation is only required if
-        // 1) n_c > n_k and
-        // 2) user identity has a partially filled partition (i.e. n_k % l != 0)
+        let n_k_prime = min(n_c, self.l * m_k);
         let mut k_2_l = usk.k_2_l.clone();
-        if n_k < n_c && n_k % self.l != 0 {
-            let x_k = n_k % self.l;
-            let x_c;
-            if m_c - m_k >= 1 {
-                // Example (l=3):
-                // user_id: A.B.C|D
-                // ct_id: A.B.C|D.E.F|G
-                // extension: A.B.C|D -> A.B.C|D.E.F
-                x_c = self.l;
-            } else if n_c % self.l == 0 {
-                // Example (l=3):
-                // user_id: A
-                // ct_id: A.B.C
-                // extension: A -> A.B.C
-                x_c = self.l;
-            } else {
-                // Example (l=3):
-                // user_id: A.B
-                // ct_id: A.B.C
-                // extension: A.B -> A.B.C
-                x_c = n_c % self.l;
-            }
-            let diff = x_c - x_k;
-            let mut j = 0;
-            for i in n_k..n_k + diff {
-                let xid = hash_to_fr(&ct.identity[i]);
-                k_2_l[m_k - 1] += usk.k_mod[j] * xid;
-                j += 1;
-            }
+        let diff = n_k_prime - n_k;
+        if diff > 0 {
+            // we need to do ad-hoc delegation
+            let xids = ct.identity[n_k..n_k + diff]
+                .iter()
+                .map(|id| hash_to_fr(id))
+                .collect::<Vec<_>>();
+            let k_mods = &usk.k_mod[0..diff];
+            k_2_l[m_k - 1] += G2::msm(&k_mods, &xids);
         }
 
         let mut g1s = Vec::with_capacity(2 * m_k + 1);
-        let mut g2s = Vec::with_capacity(2 * m_k + 1);
-
         g1s.push(ct.c_l_alt[0]);
-        g2s.push(usk.k_1);
-
         for l in 0..m_k {
             g1s.push(-ct.c_l[l]);
-            g2s.push(usk.k_l[l]);
-
-            g1s.push(ct.c_l_alt[l + 1]); // skip first entry which is already used above
-            g2s.push(k_2_l[l]);
         }
+        g1s.extend_from_slice(&ct.c_l_alt[1..m_k + 1]);
+
+        let mut g2s = Vec::with_capacity(2 * m_k + 1);
+        g2s.push(usk.k_1);
+        g2s.extend_from_slice(&usk.k_l[0..m_k]);
+        g2s.extend_from_slice(&k_2_l[0..m_k]);
 
         let result = multi_pairing(&g1s, &g2s);
         Some(ct.msg / result)
