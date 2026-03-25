@@ -314,12 +314,10 @@ impl HIBEScheme for Hiberella {
 
         let mut g1s: Vec<G1> = Vec::with_capacity(cap);
         g1s.push(k_1);
-        let mut offset = 0;
         for (_, (l, h)) in chunks(n_k_prime, l_k) {
             let mut c = G1::zero();
-            for _ in 0..(h - l).div_ceil(l_c) {
-                c += ct.c_l[offset];
-                offset += 1;
+            for j in 0..(h - l).div_ceil(l_c) {
+                c += ct.c_l[l / l_c + j];
             }
             g1s.push(-c);
         }
