@@ -73,7 +73,7 @@ impl HIBEScheme for ALOSTW {
         let n_c = identity.len();
         assert!(n_c > 0);
 
-        let s = sample_fr(&mut rng, 1)[0];
+        let s = Fr::rand(&mut rng);
         let c_i = identity
             .iter()
             .enumerate()
