@@ -81,6 +81,14 @@ harness = false
 name = "hibkem2"
 harness = false
 
+[[bench]]
+name = "unbounded_affine_mac"
+harness = false
+
+[[bench]]
+name = "unbounded_hibe"
+harness = false
+
 # Benchmark for `arkworks-0.5.0` as is
 # (used as reference and baseline to establish "thresholds" for MSMs)
 [[bench]]
