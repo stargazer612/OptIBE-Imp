@@ -260,12 +260,17 @@ impl HIBEScheme for Hiberella {
         let s = Fr::rand(&mut rng);
         let c_check = G2::lift(s);
 
+        let num_bs = n_c;
+        let num_b_primes = m_c;
         let xids = identity.iter().map(|id| hash_to_fr(id)).collect::<Vec<_>>();
+        let bs = (0..num_bs).map(|i| hash_b(i)).collect::<Vec<_>>();
+        let b_primes = (0..num_b_primes)
+            .map(|i| hash_b_prime(i))
+            .collect::<Vec<_>>();
 
         let mut c_l = Vec::with_capacity(m_c);
         for (i, (l, h)) in chunks(n_c, l_c) {
-            let bs = (l..h).map(|j| hash_b(j)).collect::<Vec<_>>();
-            let tmp = hash_b_prime(i) + G1::msm(&bs, &xids[l..h]);
+            let tmp = b_primes[i] + G1::msm(&bs[l..h], &xids[l..h]);
             c_l.push(tmp * s);
         }
 
