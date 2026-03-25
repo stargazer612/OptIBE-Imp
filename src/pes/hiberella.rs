@@ -293,79 +293,35 @@ impl HIBEScheme for Hiberella {
         let n_k_prime = min(n_c, l_c * m_hat_k);
 
         let diff = n_k_prime - n_k;
-        let mut k_prime_1 = usk.k_1;
-        if diff > 0 {
+        let k_1 = if diff > 0 {
             // we need to do ad-hoc delegation
-            let mut j = 0;
-            for i in n_k..n_k + diff {
-                let xid = hash_to_fr(&ct.identity[i]);
-                k_prime_1 += usk.k_2_i[j] * xid;
-                j += 1;
-            }
-        }
+            let k_2_s = &usk.k_2_i[..diff];
+            let xids = ct.identity[n_k..n_k + diff]
+                .iter()
+                .map(|id| hash_to_fr(id))
+                .collect::<Vec<_>>();
+            usk.k_1 + G1::msm(k_2_s, &xids)
+        } else {
+            usk.k_1
+        };
 
         let cap = usk.k_check.len() + 1;
+
         let mut g1s: Vec<G1> = Vec::with_capacity(cap);
+        g1s.push(k_1);
+        let mut offset = 0;
+        for (_, (l, h)) in chunks(n_k_prime, l_k) {
+            let mut c = G1::zero();
+            for _ in 0..(h - l).div_ceil(l_c) {
+                c += ct.c_l[offset];
+                offset += 1;
+            }
+            g1s.push(-c);
+        }
+
         let mut g2s: Vec<G2> = Vec::with_capacity(cap);
-
-        g1s.push(k_prime_1);
         g2s.push(ct.c_check);
-
-        let size_full_key_partition = l_k;
-        let num_full_key_partitions = n_k_prime / size_full_key_partition; // floor via integer division
-        let size_incomplete_key_partition =
-            n_k_prime - num_full_key_partitions * size_full_key_partition;
-        let has_incomplete_key_partition = size_incomplete_key_partition != 0;
-
-        let size_full_ct_partition = l_c;
-        let num_full_ct_partitions_in_last_key_partition =
-            size_incomplete_key_partition / size_full_ct_partition; // floor via integer division
-        let size_incomplete_ct_partition = size_incomplete_key_partition
-            - num_full_ct_partitions_in_last_key_partition * size_full_ct_partition;
-        let has_incomplete_ct_partition = size_incomplete_ct_partition != 0;
-
-        let mut c_offset = 0;
-        for i in 0..num_full_key_partitions {
-            let r = usk.k_check[i];
-
-            // each full key partition can only contain full ct partitions as well
-            // a full key partition is associated with `l_k` IDs
-            // a full ct partition is associated with `l_c` IDs
-            // => we need `l_k`/`l_c` ct partitions per key partition to match up the IDs
-            let batch_size = l_k / l_c;
-            let mut c = G1::zero();
-            for _ in 0..batch_size {
-                c += ct.c_l[c_offset];
-                c_offset += 1;
-            }
-
-            g1s.push(-c);
-            g2s.push(r);
-        }
-
-        if has_incomplete_key_partition {
-            let r = *usk.k_check.last().unwrap();
-
-            // the last key partition is associated with `size_incomplete_key_partition` IDs
-            // they are spread across some full ct partitions
-            let mut c = G1::zero();
-            for _ in 0..num_full_ct_partitions_in_last_key_partition {
-                c += ct.c_l[c_offset];
-                c_offset += 1;
-            }
-
-            if has_incomplete_ct_partition {
-                // and possibly one incomplete ct partition
-                c += ct.c_l[c_offset];
-            } else {
-                // all full ct partitions in last incomplete key partition have been processed already => done!
-            }
-
-            g1s.push(-c);
-            g2s.push(r);
-        } else {
-            // all full key partitions have been processed already => done!
-        }
+        g2s.extend_from_slice(&usk.k_check);
 
         let result = multi_pairing(&g1s, &g2s);
         Some(ct.msg / result)
