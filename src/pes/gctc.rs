@@ -21,7 +21,7 @@ pub struct USK {
     k_1: G2,
     k_2_l: Vec<G2>,
     k_l: Vec<G2>,
-    k_mod: Vec<G2>,
+    k_3_i: Vec<G2>,
 }
 
 pub struct CT {
@@ -104,20 +104,20 @@ impl HIBEScheme for GCTC {
         let k_2_l = G2::batch_lift(&k_2_l);
 
         let cap = self.l * m_k - n_k;
-        let mut k_mod = Vec::with_capacity(cap);
+        let mut k_3_i = Vec::with_capacity(cap);
         let r = rs[m_k - 1];
         for i in n_k..n_k + cap {
             let b = b_i[i % self.l];
-            k_mod.push(r * b);
+            k_3_i.push(r * b);
         }
-        let k_mod = G2::batch_lift(&k_mod);
+        let k_3_i = G2::batch_lift(&k_3_i);
 
         USK {
             identity,
             k_1,
             k_2_l,
             k_l,
-            k_mod,
+            k_3_i,
         }
     }
 
@@ -195,7 +195,7 @@ impl HIBEScheme for GCTC {
             }
 
             let xid = xids[n_k];
-            new_k_2_l[m_k - 1] += usk.k_mod[0] * xid;
+            new_k_2_l[m_k - 1] += usk.k_3_i[0] * xid;
             new_k_2_l[m_k - 1] += b_i[n_k % self.l] * xid * rs[m_k - 1];
 
             let mut new_k_l = usk.k_l.clone();
@@ -203,12 +203,12 @@ impl HIBEScheme for GCTC {
                 new_k_l[l] += G2::lift(rs[l]);
             }
 
-            let mut new_k_mod: Vec<G2> = usk.k_mod.clone().into_iter().skip(1).collect();
+            let mut new_k_3_i: Vec<G2> = usk.k_3_i.clone().into_iter().skip(1).collect();
             let r = rs[m_k - 1];
             let mut i = n_k + 1;
-            for j in 0..new_k_mod.len() {
+            for j in 0..new_k_3_i.len() {
                 let tmp = b_i[i % self.l] * r;
-                new_k_mod[j] += tmp;
+                new_k_3_i[j] += tmp;
                 i += 1;
             }
 
@@ -217,7 +217,7 @@ impl HIBEScheme for GCTC {
                 k_1: new_k_1,
                 k_2_l: new_k_2_l,
                 k_l: new_k_l,
-                k_mod: new_k_mod,
+                k_3_i: new_k_3_i,
             }
         } else {
             let mut b_prime_sum = G2::zero();
@@ -257,10 +257,10 @@ impl HIBEScheme for GCTC {
             new_k_l.push(G2::lift(rs[m_k]));
 
             let cap = self.l - 1;
-            let mut new_k_mod = Vec::with_capacity(cap);
+            let mut new_k_3_i = Vec::with_capacity(cap);
             let r = rs[m_k];
             for i in 1..self.l {
-                new_k_mod.push(b_i[i] * r);
+                new_k_3_i.push(b_i[i] * r);
             }
 
             USK {
@@ -268,7 +268,7 @@ impl HIBEScheme for GCTC {
                 k_1: new_k_1,
                 k_2_l: new_k_2_l,
                 k_l: new_k_l,
-                k_mod: new_k_mod,
+                k_3_i: new_k_3_i,
             }
         }
     }
@@ -293,8 +293,8 @@ impl HIBEScheme for GCTC {
                 .iter()
                 .map(|id| hash_to_fr(id))
                 .collect::<Vec<_>>();
-            let k_mods = &usk.k_mod[0..diff];
-            k_2_l[m_k - 1] += G2::msm(&k_mods, &xids);
+            let k_3s = &usk.k_3_i[0..diff];
+            k_2_l[m_k - 1] += G2::msm(&k_3s, &xids);
         }
 
         let mut g1s = Vec::with_capacity(2 * m_k + 1);
