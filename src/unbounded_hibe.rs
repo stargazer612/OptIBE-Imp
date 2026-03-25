@@ -1,9 +1,11 @@
-use crate::unbounded_affine_mac::{UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag};
 use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, pairing};
-use crate::types::*;
 use crate::hashing::*;
+use crate::types::*;
+use crate::unbounded_affine_mac::{
+    UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
+};
 use ark_bls12_381::{G1Projective as G1, G2Projective as G2};
 use ark_ec::PrimeGroup;
 use ark_ff::Zero;
@@ -32,11 +34,11 @@ pub struct HIBESecretKey {
 }
 
 pub struct HIBEUserSecretKey {
-    pub t_g2: Vec<Vec<G2>>,        
-    pub t_tilde_g2: Vec<Vec<G2>>,  
-    pub u_g2: Vec<Vec<G2>>,        
+    pub t_g2: Vec<Vec<G2>>,
+    pub t_tilde_g2: Vec<Vec<G2>>,
+    pub u_g2: Vec<Vec<G2>>,
     pub v_g2: Vec<Vec<G2>>,
-    pub u_tilde_g2: Vec<G2>,       
+    pub u_tilde_g2: Vec<G2>,
     pub v_tilde_g2: Vec<G2>,
 }
 
@@ -49,7 +51,7 @@ pub struct HIBECiphertext {
 
 pub struct UnboundedHIBE {
     pub k: usize,
-    pub gamma: usize,    
+    pub gamma: usize,
     pub mac: UnboundedAffineMAC,
 }
 
@@ -119,11 +121,11 @@ impl UnboundedHIBE {
         for delta in 0..2 {
             let y_tilde_matrix = random_matrix(self.k, 2 * self.k);
 
-            let x_tilde_t = matrix_transpose(&sk_mac.x_tilde[delta]); 
-            let y_tilde_t = matrix_transpose(&y_tilde_matrix);                
-            let y_x_tilde = matrix_concat(&y_tilde_t, &x_tilde_t);    
+            let x_tilde_t = matrix_transpose(&sk_mac.x_tilde[delta]);
+            let y_tilde_t = matrix_transpose(&y_tilde_matrix);
+            let y_x_tilde = matrix_concat(&y_tilde_t, &x_tilde_t);
 
-            let z_tilde = matrix_multiply(&y_x_tilde, &a_matrix); 
+            let z_tilde = matrix_multiply(&y_x_tilde, &a_matrix);
             z_tilde_g1.push(matrix_lift_g1(&z_tilde));
 
             let d_tilde = matrix_multiply(&sk_mac.x_tilde[delta], &sk_mac.b_tilde);
@@ -150,7 +152,14 @@ impl UnboundedHIBE {
             z_tilde_g1,
             z_prime_g1,
         };
-        let dk = HIBEDelegationKey { b_g2, b_tilde_g2, d_g2, e_g2, d_tilde_g2, e_tilde_g2 };
+        let dk = HIBEDelegationKey {
+            b_g2,
+            b_tilde_g2,
+            d_g2,
+            e_g2,
+            d_tilde_g2,
+            e_tilde_g2,
+        };
         let sk = HIBESecretKey {
             sk_mac,
             y_matrices,
@@ -164,7 +173,7 @@ impl UnboundedHIBE {
     pub fn extract(&self, sk: &HIBESecretKey, id: &[Vec<u8>]) -> HIBEUserSecretKey {
         let p = id.len();
         let tag: UnboundedAffineMACTag = self.mac.tag(&sk.sk_mac, id);
-        
+
         let t_g2 = tag.t_g2;
         let t_tilde_g2 = tag.t_tilde_g2;
         let u_g2 = tag.u_g2;
@@ -173,7 +182,7 @@ impl UnboundedHIBE {
         let t_tilde_fields = tag.t_tilde_fields;
 
         let mut v_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
-        let mut v_tilde = sk.y_prime.clone(); 
+        let mut v_tilde = sk.y_prime.clone();
 
         for i in 0..p {
             let hm_i = self.hash_prefix(id, i + 1);
@@ -197,10 +206,23 @@ impl UnboundedHIBE {
 
         let v_tilde_g2 = vector_lift_g2(&v_tilde);
 
-        HIBEUserSecretKey { t_g2, t_tilde_g2, u_g2, v_g2, u_tilde_g2, v_tilde_g2 }
+        HIBEUserSecretKey {
+            t_g2,
+            t_tilde_g2,
+            u_g2,
+            v_g2,
+            u_tilde_g2,
+            v_tilde_g2,
+        }
     }
 
-    pub fn delegate(&self, dk: &HIBEDelegationKey, usk: &HIBEUserSecretKey, id_prefix: &[Vec<u8>], id_next: Vec<u8>) -> HIBEUserSecretKey {
+    pub fn delegate(
+        &self,
+        dk: &HIBEDelegationKey,
+        usk: &HIBEUserSecretKey,
+        id_prefix: &[Vec<u8>],
+        id_next: Vec<u8>,
+    ) -> HIBEUserSecretKey {
         let p = id_prefix.len();
         assert_eq!(usk.t_g2.len(), p);
 
@@ -236,7 +258,12 @@ impl UnboundedHIBE {
         self.rerand_usk(dk, &id_prime, &usk_extended)
     }
 
-    pub fn rerand_usk(&self, dk: &HIBEDelegationKey, id: &[Vec<u8>], usk: &HIBEUserSecretKey) -> HIBEUserSecretKey {
+    pub fn rerand_usk(
+        &self,
+        dk: &HIBEDelegationKey,
+        id: &[Vec<u8>],
+        usk: &HIBEUserSecretKey,
+    ) -> HIBEUserSecretKey {
         let p = id.len();
 
         let mut t_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
@@ -315,8 +342,8 @@ impl UnboundedHIBE {
 
             let hm_i = self.hash_prefix(id, i + 1);
 
-            let rows = pk.z_g1[0][0].len();      
-            let cols = pk.z_g1[0][0][0].len();   
+            let rows = pk.z_g1[0][0].len();
+            let cols = pk.z_g1[0][0][0].len();
             let mut z_i_sum = matrix_zero::<G1>(rows, cols);
 
             for j in 0..self.gamma {
@@ -333,19 +360,23 @@ impl UnboundedHIBE {
 
             let c3_g1_i = vector_add_g1(&z_tilde1_r_i, &z_tilde2_r);
             c3_g1.push(c3_g1_i);
-
         }
 
         let k_t = pairing(&k_g1, &G2::generator());
 
-        let ct = HIBECiphertext { c1_g1, c2_g1, c3_g1, c4_g1};
+        let ct = HIBECiphertext {
+            c1_g1,
+            c2_g1,
+            c3_g1,
+            c4_g1,
+        };
 
         (k_t, ct)
     }
 
     pub fn decrypt(&self, usk: &HIBEUserSecretKey, ct: &HIBECiphertext) -> GTElement {
         let p = usk.t_g2.len();
-        
+
         assert_eq!(ct.c1_g1.len(), p);
         assert_eq!(ct.c2_g1.len(), p);
         assert_eq!(ct.c3_g1.len(), p);
@@ -371,7 +402,7 @@ impl UnboundedHIBE {
 
         let mut v_u_tilde_g2 = usk.v_tilde_g2.clone();
         v_u_tilde_g2.extend_from_slice(&usk.u_tilde_g2);
-        
+
         for l in 0..ct.c4_g1.len() {
             all_pairing.push((ct.c4_g1[l], v_u_tilde_g2[l]));
         }

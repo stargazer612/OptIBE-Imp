@@ -28,9 +28,7 @@ pub fn bench_unbounded_affine_mac_tag_depth1(c: &mut Criterion) {
     let mac = UnboundedAffineMAC::new(k, gamma);
     let sk = mac.gen_mac();
 
-    let messages = vec![
-        generate_random_message_bits(gamma),
-    ];
+    let messages = vec![generate_random_message_bits(gamma)];
 
     c.bench_function("unbounded_affine_mac_tag_depth1", |b| {
         b.iter(|| mac.tag(bb(&sk), bb(&messages)))
@@ -77,9 +75,7 @@ pub fn bench_unbounded_affine_mac_verify_depth1(c: &mut Criterion) {
     let mac = UnboundedAffineMAC::new(k, gamma);
     let sk = mac.gen_mac();
 
-    let messages = vec![
-        generate_random_message_bits(gamma),
-    ];
+    let messages = vec![generate_random_message_bits(gamma)];
     let tag = mac.tag(&sk, &messages);
 
     c.bench_function("unbounded_affine_mac_verify_depth1", |b| {

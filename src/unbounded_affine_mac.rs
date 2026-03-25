@@ -1,32 +1,32 @@
 use crate::bit_utils::bit_at;
 use crate::field_utils::*;
+use crate::group_functions::{multi_pairing, scalar_mul_g1};
 use crate::hashing::*;
-use crate::group_functions::{scalar_mul_g1, multi_pairing};
 use crate::types::*;
 use ark_bls12_381::G2Projective as G2;
 use ark_ec::PrimeGroup;
 use ark_ff::One;
 
 pub struct UnboundedAffineMACSecretKey {
-    pub b: Matrix<FieldElement>,          
-    pub b_tilde: Matrix<FieldElement>,    
-    pub x_matrices: Vec<Vec<Matrix<FieldElement>>>, 
+    pub b: Matrix<FieldElement>,
+    pub b_tilde: Matrix<FieldElement>,
+    pub x_matrices: Vec<Vec<Matrix<FieldElement>>>,
     pub x_tilde: Vec<Matrix<FieldElement>>,
-    pub x_prime: Vector, 
+    pub x_prime: Vector,
 }
 
 pub struct UnboundedAffineMACTag {
-    pub t_g2: Vec<Vec<G2>>,        
-    pub t_tilde_g2: Vec<Vec<G2>>,  
-    pub u_g2: Vec<Vec<G2>>,        
-    pub u_tilde_g2: Vec<G2>,       
+    pub t_g2: Vec<Vec<G2>>,
+    pub t_tilde_g2: Vec<Vec<G2>>,
+    pub u_g2: Vec<Vec<G2>>,
+    pub u_tilde_g2: Vec<G2>,
     pub t_fields: Vec<Vector>,
     pub t_tilde_fields: Vec<Vector>,
 }
 
 pub struct UnboundedAffineMAC {
     pub k: usize,
-    pub gamma: usize, 
+    pub gamma: usize,
 }
 
 impl UnboundedAffineMAC {
@@ -88,7 +88,7 @@ impl UnboundedAffineMAC {
             let s_i = random_vector(self.k);
             let t_i = matrix_vector_mul(&sk.b, &s_i);
             t_fields.push(t_i.clone());
-            
+
             let s_tilde_i = random_vector(self.k);
             let t_tilde_i = matrix_vector_mul(&sk.b_tilde, &s_tilde_i);
 
@@ -133,13 +133,18 @@ impl UnboundedAffineMAC {
         }
     }
 
-    pub fn verify(&self, sk: &UnboundedAffineMACSecretKey, m: &[Vec<u8>], tag: &UnboundedAffineMACTag) -> bool {
+    pub fn verify(
+        &self,
+        sk: &UnboundedAffineMACSecretKey,
+        m: &[Vec<u8>],
+        tag: &UnboundedAffineMACTag,
+    ) -> bool {
         let p = m.len();
 
         if tag.t_g2.len() != p || tag.u_g2.len() != p {
             return false;
         }
-                    
+
         let h_tilde = random_vector(self.k);
 
         let mut h_g1 = Vec::with_capacity(p);
@@ -155,7 +160,7 @@ impl UnboundedAffineMAC {
 
             for j in 0..self.gamma {
                 let bit = bit_at(j, &h_bits);
-                let x_j_b = &sk.x_matrices[j][bit]; 
+                let x_j_b = &sk.x_matrices[j][bit];
 
                 let xt_hi = matrix_transpose_vector_mul(x_j_b, &h_i);
                 h0_i = vector_add(&h0_i, &xt_hi);
@@ -169,7 +174,6 @@ impl UnboundedAffineMAC {
             h_g1.push(vector_lift_g1(&h_i));
             h0_g1.push(vector_lift_g1(&h0_i));
             h0_tilde_g1.push(vector_lift_g1(&h0_tilde_i));
-
         }
 
         let h_k_scalar = vector_dot_product(&sk.x_prime, &h_tilde);
@@ -180,13 +184,12 @@ impl UnboundedAffineMAC {
         let mut all_pairing = Vec::new();
 
         for i in 0..p {
-            
             // e(h_i, u_i)
             for (j, &h_elem) in h_g1[i].iter().enumerate() {
                 all_pairing.push((h_elem, tag.u_g2[i][j]));
             }
 
-            // -e(h0_i, t_i) 
+            // -e(h0_i, t_i)
             for (j, &h0_elem) in h0_g1[i].iter().enumerate() {
                 all_pairing.push((-h0_elem, tag.t_g2[i][j]));
             }
@@ -197,7 +200,7 @@ impl UnboundedAffineMAC {
             }
         }
 
-        // e(h_tilde, u_tilde)        
+        // e(h_tilde, u_tilde)
         for (j, &h_tilde_elem) in h_tilde_g1.iter().enumerate() {
             all_pairing.push((h_tilde_elem, tag.u_tilde_g2[j]));
         }

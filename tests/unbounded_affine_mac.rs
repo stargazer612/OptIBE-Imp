@@ -23,7 +23,7 @@ fn unbounded_affine_mac_correctness_ok() {
     let mut m = Vec::new();
 
     for _ in 0..p {
-        m.push(generate_random_message_bits(gamma)); 
+        m.push(generate_random_message_bits(gamma));
     }
     let tag = mac.tag(&sk, &m);
     assert!(mac.verify(&sk, &m, &tag));
