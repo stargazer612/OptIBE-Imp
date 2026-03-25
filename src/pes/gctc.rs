@@ -74,43 +74,51 @@ impl HIBEScheme for GCTC {
 
         let m_k = n_k.div_ceil(self.l);
 
-        let rs = sample_fr(&mut rng, m_k);
-
         let b = msk.b_i[0];
         let b_0 = msk.b_i[1];
         let b_i = &msk.b_i[2..];
 
+        // We collect all values in one big vector to have a single invocation of `G2::batch_lift`
+        let cap = 1 + m_k + m_k + (self.l * m_k - n_k);
+        let mut zps = Vec::with_capacity(cap);
+        // rs = zps[0 .. m_k-1]
+        zps.extend_from_slice(&sample_fr(&mut rng, m_k));
+
         let mut r_sum = Fr::zero();
-        for r in rs.iter() {
+        for r in zps[0..m_k].iter() {
             r_sum += r;
         }
-        let k_1 = G2::lift(msk.alpha + b * r_sum);
+
+        // zps[m_k] = k_1
+        zps.push(msk.alpha + b * r_sum);
 
         let xids = identity.iter().map(|id| hash_to_fr(id)).collect::<Vec<_>>();
 
-        let k_l = G2::batch_lift(&rs);
-
-        let mut k_2_l = Vec::with_capacity(m_k);
+        // zps[m_k + 1 .. 2*m_k] = k_2_l
         for (i, (l, h)) in chunks(n_k, self.l) {
-            let r = rs[i];
+            let r = zps[i];
             let mut sum = b_0;
             for j in l..h {
                 let xid = xids[j];
                 let b = b_i[j % self.l];
                 sum += b * xid;
             }
-            k_2_l.push(r * sum);
+            zps.push(r * sum);
         }
-        let k_2_l = G2::batch_lift(&k_2_l);
 
-        let cap = self.l * m_k - n_k;
-        let mut k_3_i = Vec::with_capacity(cap);
-        let r = rs[m_k - 1];
+        // zps[2*m_k + 1 .. ] = k_3_i
+        let r = zps[m_k - 1];
         for i in n_k..n_k + cap {
             let b = b_i[i % self.l];
-            k_3_i.push(r * b);
+            zps.push(r * b);
         }
-        let k_3_i = G2::batch_lift(&k_3_i);
+
+        let g2s = G2::batch_lift(&zps);
+
+        let k_l = Vec::from(&g2s[0..m_k]);
+        let k_1 = g2s[m_k];
+        let k_2_l = Vec::from(&g2s[m_k + 1..2 * m_k + 1]);
+        let k_3_i = Vec::from(&g2s[2 * m_k + 1..]);
 
         USK {
             identity,
