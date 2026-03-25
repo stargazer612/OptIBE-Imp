@@ -164,7 +164,7 @@ impl HIBEScheme for Hiberella {
             let mut new_k_2_i: Vec<G1> = usk.k_2_i.clone().into_iter().skip(1).collect();
             let mut i = n_k + 1;
             for k in 0..new_k_2_i.len() {
-                let b_i = hash_common_var(1, i);
+                let b_i = hash_b(i);
                 let r = rs[m_k - 1];
                 new_k_2_i[k] += b_i * r;
                 i += 1;
@@ -215,7 +215,7 @@ impl HIBEScheme for Hiberella {
                 // TODO: maybe one could use MSM for the loop? A bit tricky, since size is not constant/known?
                 for j in l..h {
                     let xid = hash_to_fr(&new_identity[j]);
-                    let b_i = hash_common_var(1, j);
+                    let b_i = hash_b(j);
                     sum += b_i * xid;
                 }
                 new_k_1 += sum * r;
@@ -225,7 +225,7 @@ impl HIBEScheme for Hiberella {
             let mut new_k_2_i = Vec::with_capacity(cap);
             let r = rs[m_k];
             for i in n_k + 1..self.l_k * (m_k + 1) {
-                let b_i = hash_common_var(1, i);
+                let b_i = hash_b(i);
                 new_k_2_i.push(b_i * r);
             }
 
