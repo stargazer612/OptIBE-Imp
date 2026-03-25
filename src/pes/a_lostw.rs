@@ -137,15 +137,14 @@ impl HIBEScheme for ALOSTW {
         }
 
         let mut g1s: Vec<G1> = Vec::with_capacity(n_k + 1);
-        let mut g2s: Vec<G2> = Vec::with_capacity(n_k + 1);
-
         g1s.push(usk.k);
-        g2s.push(ct.c);
-
         for i in 0..n_k {
             g1s.push(-ct.c_i[i]);
-            g2s.push(usk.k_i[i]);
         }
+
+        let mut g2s: Vec<G2> = Vec::with_capacity(n_k + 1);
+        g2s.push(ct.c);
+        g2s.extend_from_slice(&usk.k_i[0..n_k]);
 
         let result = multi_pairing(&g1s, &g2s);
         Some(ct.msg / result)
