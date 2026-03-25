@@ -140,13 +140,20 @@ impl HIBEScheme for GCTC {
         let b_0 = mpk.b_i_g1[1];
         let bs = &mpk.b_i_g1[2..];
 
+        let tmp = b * s;
         for (i, (l, h)) in chunks(n_c, self.l) {
-            let mut c = b_0;
+            let mut s_xids = Vec::with_capacity(self.l + 1);
+            let mut bs_unrolled = Vec::with_capacity(self.l + 1);
+
+            s_xids.push(ss[i]);
+            bs_unrolled.push(b_0);
+
             for j in l..h {
-                let xid = xids[j];
-                c += bs[j % self.l] * xid;
+                s_xids.push(xids[j] * ss[i]);
+                bs_unrolled.push(bs[j % self.l]);
             }
-            c_l.push(b * s + c * ss[i]);
+            let c = G1::msm(&bs_unrolled, &s_xids);
+            c_l.push(tmp + c);
         }
 
         CT {
