@@ -64,15 +64,17 @@ impl HIBEScheme for Hiberella {
         let n_k = identity.len();
         assert!(n_k > 0);
 
-        let m_k = n_k.div_ceil(self.l_k);
+        let l_k = self.l_k;
+        let l_c = self.l_c;
+        let m_k = n_k.div_ceil(l_k);
         let rs = sample_fr(&mut rng, m_k);
 
         let mut k_1 = G1::lift(msk.alpha);
-        for (i, (l, h)) in chunks(n_k, self.l_k) {
+        for (i, (l, h)) in chunks(n_k, l_k) {
             let r = rs[i];
             let mut sum = G1::zero();
-            for j in 0..(h - l).div_ceil(self.l_c) {
-                let idx = l / self.l_c + j;
+            for j in 0..(h - l).div_ceil(l_c) {
+                let idx = l / l_c + j;
                 let b_prime_l = hash_b_prime(idx);
                 sum += b_prime_l;
             }
@@ -85,19 +87,19 @@ impl HIBEScheme for Hiberella {
             k_1 += sum * r;
         }
 
-        let cap = self.l_k * m_k - n_k;
+        let cap = l_k * m_k - n_k;
         let r = rs[m_k - 1];
         let mut k_2_i = Vec::with_capacity(cap);
 
-        for i in n_k..self.l_k * m_k {
+        for i in n_k..l_k * m_k {
             let b_i = hash_b(i);
             k_2_i.push(b_i * r);
         }
 
         let k_check = G2::batch_lift(&rs);
 
-        let m_hat_k = n_k.div_ceil(self.l_c);
-        let cap = (m_k * self.l_k) / self.l_c - m_hat_k;
+        let m_hat_k = n_k.div_ceil(l_c);
+        let cap = (m_k * l_k) / l_c - m_hat_k;
         let r = rs[m_k - 1];
         let mut k_3_l = Vec::with_capacity(cap);
         let offset = m_hat_k;
@@ -125,9 +127,9 @@ impl HIBEScheme for Hiberella {
         let n_k = usk.identity.len();
         assert!(n_k > 0);
 
-        let m_k = n_k.div_ceil(self.l_k);
         let l_k = self.l_k;
         let l_c = self.l_c;
+        let m_k = n_k.div_ceil(l_k);
 
         let mut new_identity = usk.identity.clone();
         new_identity.push(identity_extension.clone());
@@ -143,12 +145,12 @@ impl HIBEScheme for Hiberella {
                 new_k_1 += usk.k_3_l[0];
             } else {
             }
-            for (i, (l, h)) in chunks(n_k + 1, self.l_k) {
+            for (i, (l, h)) in chunks(n_k + 1, l_k) {
                 let r = rs[i];
                 let mut sum = G1::zero();
 
-                for j in 0..(h - l).div_ceil(self.l_c) {
-                    let idx = l / self.l_c + j;
+                for j in 0..(h - l).div_ceil(l_c) {
+                    let idx = l / l_c + j;
                     let b_prime_l = hash_b_prime(idx);
                     sum += b_prime_l;
                 }
@@ -202,11 +204,11 @@ impl HIBEScheme for Hiberella {
         } else {
             let rs = sample_fr(&mut rng, m_k + 1);
             let mut new_k_1 = usk.k_1;
-            for (i, (l, h)) in chunks(n_k + 1, self.l_k) {
+            for (i, (l, h)) in chunks(n_k + 1, l_k) {
                 let mut sum = G1::zero();
 
-                for j in 0..(h - l).div_ceil(self.l_c) {
-                    let idx = l / self.l_c + j;
+                for j in 0..(h - l).div_ceil(l_c) {
+                    let idx = l / l_c + j;
                     let b_prime_l = hash_b_prime(idx);
                     sum += b_prime_l;
                 }
@@ -221,10 +223,10 @@ impl HIBEScheme for Hiberella {
                 new_k_1 += sum * r;
             }
 
-            let cap = self.l_k * (m_k + 1) - (n_k + 2) + 1;
+            let cap = l_k * (m_k + 1) - (n_k + 2) + 1;
             let mut new_k_2_i = Vec::with_capacity(cap);
             let r = rs[m_k];
-            for i in n_k + 1..self.l_k * (m_k + 1) {
+            for i in n_k + 1..l_k * (m_k + 1) {
                 let b_i = hash_b(i);
                 new_k_2_i.push(b_i * r);
             }
@@ -262,13 +264,14 @@ impl HIBEScheme for Hiberella {
         let n_c = identity.len();
         assert!(n_c > 0);
 
-        let m_c = n_c.div_ceil(self.l_c);
+        let l_c = self.l_c;
+        let m_c = n_c.div_ceil(l_c);
 
         let s = Fr::rand(&mut rng);
         let c_check = G2::lift(s);
 
         let mut c_l = Vec::with_capacity(m_c);
-        for (i, (l, h)) in chunks(n_c, self.l_c) {
+        for (i, (l, h)) in chunks(n_c, l_c) {
             let mut acc = hash_b_prime(i);
             for j in l..h {
                 let b = hash_b(j);
@@ -296,10 +299,12 @@ impl HIBEScheme for Hiberella {
             return None;
         }
 
-        let m_hat_k = n_k.div_ceil(self.l_c);
-        let n_k_prime = min(n_c, self.l_c * m_hat_k);
-        let diff = n_k_prime - n_k;
+        let l_k = self.l_k;
+        let l_c = self.l_c;
+        let m_hat_k = n_k.div_ceil(l_c);
+        let n_k_prime = min(n_c, l_c * m_hat_k);
 
+        let diff = n_k_prime - n_k;
         let mut k_prime_1 = usk.k_1;
         if diff > 0 {
             // we need to do ad-hoc delegation
@@ -317,10 +322,6 @@ impl HIBEScheme for Hiberella {
 
         g1s.push(k_prime_1);
         g2s.push(ct.c_check);
-
-        let l_k = self.l_k;
-        let l_c = self.l_c;
-        let n_k_prime = n_k_prime;
 
         let size_full_key_partition = l_k;
         let num_full_key_partitions = n_k_prime / size_full_key_partition; // floor via integer division
