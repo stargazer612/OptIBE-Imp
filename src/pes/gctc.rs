@@ -178,54 +178,54 @@ impl HIBEScheme for GCTC {
 
         let m_k = n_k.div_ceil(self.l);
 
-        let rs = sample_fr(&mut rng, m_k + 1);
-
         let mut new_identity = usk.identity.clone();
         new_identity.push(identity_extension.clone());
 
         if n_k + 1 <= self.l * m_k {
-            let mut b_prime_sum = G2::zero();
-            for l in 0..m_k {
-                b_prime_sum += mpk.b_i_g2[0] * rs[l];
-            }
-            let new_k_1 = usk.k_1 + b_prime_sum;
+            let rs = sample_fr(&mut rng, m_k);
+            let new_k_1 = G2::batch_mul(mpk.b_i_g2[0], &rs)
+                .iter()
+                .fold(usk.k_1, |curr, acc| acc + curr);
 
             let xids = new_identity
                 .iter()
                 .map(|id| hash_to_fr(id))
                 .collect::<Vec<_>>();
 
-            let mut new_k_2_l = usk.k_2_l.clone();
             let b_0 = mpk.b_i_g2[1];
             let b_i = &mpk.b_i_g2[2..];
+
+            let mut new_k_2_l = usk.k_2_l.clone();
             for (i, (l, h)) in chunks(n_k, self.l) {
                 let r = rs[i];
-                let mut tmp = b_0;
+                let mut bases = Vec::with_capacity(h - l + 1);
+                let mut scalars = Vec::with_capacity(h - l + 1);
+                bases.push(b_0);
+                scalars.push(r);
                 for j in l..h {
-                    let b = b_i[j % self.l];
-                    let xid = xids[j];
-                    tmp += b * xid;
+                    bases.push(b_i[j % self.l]);
+                    scalars.push(r * xids[j]);
                 }
-                new_k_2_l[i] += tmp * r;
+                new_k_2_l[i] += G2::msm(&bases, &scalars);
             }
 
             let xid = xids[n_k];
-            new_k_2_l[m_k - 1] += usk.k_3_i[0] * xid;
-            new_k_2_l[m_k - 1] += b_i[n_k % self.l] * xid * rs[m_k - 1];
-
-            let mut new_k_l = usk.k_l.clone();
-            for l in 0..m_k {
-                new_k_l[l] += G2::lift(rs[l]);
-            }
-
-            let mut new_k_3_i: Vec<G2> = usk.k_3_i.clone().into_iter().skip(1).collect();
             let r = rs[m_k - 1];
-            let mut i = n_k + 1;
-            for j in 0..new_k_3_i.len() {
-                let tmp = b_i[i % self.l] * r;
-                new_k_3_i[j] += tmp;
-                i += 1;
+            new_k_2_l[m_k - 1] += G2::msm(&[usk.k_3_i[0], b_i[n_k % self.l]], &[xid, xid * r]);
+
+            let rs_g2 = G2::batch_lift(&rs);
+            let new_k_l = usk.k_l.iter().zip(rs_g2).map(|(k, r)| k + r).collect();
+
+            let cap = usk.k_3_i.len() - 1;
+            let mut bs_unrolled = Vec::with_capacity(cap);
+            for j in n_k + 1..n_k + 1 + cap {
+                bs_unrolled.push(b_i[j % self.l] * r);
             }
+            let new_k_3_i = usk.k_3_i[1..]
+                .iter()
+                .enumerate()
+                .map(|(i, k)| k + bs_unrolled[i])
+                .collect();
 
             USK {
                 identity: new_identity,
@@ -235,10 +235,11 @@ impl HIBEScheme for GCTC {
                 k_3_i: new_k_3_i,
             }
         } else {
-            let mut b_prime_sum = G2::zero();
-            for l in 0..m_k + 1 {
-                b_prime_sum += mpk.b_i_g2[0] * rs[l];
-            }
+            let rs = sample_fr(&mut rng, m_k + 1);
+
+            let b_prime_sum = G2::batch_mul(mpk.b_i_g2[0], &rs)
+                .iter()
+                .fold(G2::zero(), |acc, &curr| acc + curr);
             let new_k_1 = usk.k_1 + b_prime_sum;
 
             let xids = new_identity
@@ -246,37 +247,36 @@ impl HIBEScheme for GCTC {
                 .map(|id| hash_to_fr(id))
                 .collect::<Vec<_>>();
 
-            let mut new_k_2_l = usk.k_2_l.clone();
             let b_0 = mpk.b_i_g2[1];
             let b_i = &mpk.b_i_g2[2..];
+
+            let mut new_k_2_l = usk.k_2_l.clone();
             for (i, (l, h)) in chunks(n_k, self.l) {
                 let r = rs[i];
-                let mut tmp = b_0;
+                let mut bases = Vec::with_capacity(h - l + 1);
+                let mut scalars = Vec::with_capacity(h - l + 1);
+                bases.push(b_0);
+                scalars.push(r);
                 for j in l..h {
-                    let b = b_i[j % self.l];
-                    let xid = xids[j];
-                    tmp += b * xid;
+                    bases.push(b_i[j % self.l]);
+                    scalars.push(r * xids[j]);
                 }
-                new_k_2_l[i] += tmp * r;
+                new_k_2_l[i] += G2::msm(&bases, &scalars);
             }
 
             let xid = xids[n_k];
             let r = rs[m_k];
-            let tmp = (b_0 + b_i[0] * xid) * r;
+            let tmp = G2::msm(&[b_0, b_i[0]], &[r, r * xid]);
             new_k_2_l.push(tmp);
 
+            let rs_g2 = G2::batch_lift(&rs);
             let mut new_k_l = usk.k_l.clone();
             for l in 0..m_k {
-                new_k_l[l] += G2::lift(rs[l]);
+                new_k_l[l] += rs_g2[l];
             }
-            new_k_l.push(G2::lift(rs[m_k]));
+            new_k_l.push(rs_g2[m_k]);
 
-            let cap = self.l - 1;
-            let mut new_k_3_i = Vec::with_capacity(cap);
-            let r = rs[m_k];
-            for i in 1..self.l {
-                new_k_3_i.push(b_i[i] * r);
-            }
+            let new_k_3_i = b_i[1..self.l].iter().map(|b| b * r).collect();
 
             USK {
                 identity: new_identity,
