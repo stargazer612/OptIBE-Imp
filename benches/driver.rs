@@ -1,0 +1,282 @@
+use clap::{Arg, Command, value_parser};
+use criterion::Criterion;
+
+use ibe_schemes::pes::a_lostw::ALOSTW;
+use ibe_schemes::pes::bb::BB;
+use ibe_schemes::pes::bf::BF;
+use ibe_schemes::pes::gctc::GCTC;
+use ibe_schemes::pes::hiberella::Hiberella;
+use ibe_schemes::pes::lw::LW;
+
+mod common;
+use common::*;
+
+enum BMOpts {
+    BB {
+        algorithm: String,
+        id_len: usize,
+    },
+    BF {
+        algorithm: String,
+        id_len: usize,
+    },
+    LW {
+        algorithm: String,
+        id_len: usize,
+        depth: usize,
+    },
+    ALOSTW {
+        algorithm: String,
+        id_len: usize,
+        depth: usize,
+    },
+    GCTC {
+        algorithm: String,
+        id_len: usize,
+        depth: usize,
+        l: usize,
+    },
+    Hiberella {
+        algorithm: String,
+        id_len: usize,
+        depth: usize,
+        l_k: usize,
+        l_c: usize,
+    },
+}
+
+fn parse_opts() -> BMOpts {
+    let cmd = Command::new("Benchmark driver")
+	// ignore the relic argument from `cargo bench --bench driver`
+        .arg(Arg::new("bench")
+             .hide(true)
+             .long("bench")
+             .num_args(0))
+
+	// the scheme to be benchmarked
+        .arg(Arg::new("scheme")
+             .long("scheme")
+             .required(true)
+             .value_parser(["bb", "bf", "lw", "a_lostw", "gctc", "hiberella"])
+             .help("The name of the scheme to benchmark"))
+
+	// the algorithm to run
+        .arg(Arg::new("algorithm")
+             .long("algorithm")
+             .required(true)
+             .value_parser(["setup", "keygen", "encrypt", "decrypt", "delegate"])
+             .help("The algorithm to benchmark"))
+
+        // set the identity length
+        .arg(Arg::new("id_len")
+             .long("id_len")
+             .default_value("10")
+             .value_parser(value_parser!(usize))
+             .help("The length of a single identity (per hierarchy level for HIBE)"))
+
+	// set the hierarchy depth
+        .arg(Arg::new("depth")
+             .long("depth")
+             .value_parser(value_parser!(usize))
+             .help("The depth of the policy hierarchy (ignored if scheme = 'bb' or 'bf')"))
+
+	// set the GCTC partition size
+        .arg(Arg::new("l")
+             .long("l")
+             .value_parser(value_parser!(usize))
+             .help("The partition size of GCTC scheme (ignored unless scheme = 'gctc')"))
+
+	// set the Hiberella key partition size
+        .arg(Arg::new("l_k")
+             .long("l_k")
+             .value_parser(value_parser!(usize))
+             .help("The key-partition size of Hiberella scheme (ignored unless scheme = 'hiberella')"))
+
+	// set the Hiberella ciphertext partition size
+        .arg(Arg::new("l_c")
+             .long("l_c")
+             .value_parser(value_parser!(usize))
+             .help("The ciphertext-partition size of Hiberella scheme (ignored unless scheme = 'hiberella')"));
+
+    let matches = cmd.get_matches();
+
+    let scheme = matches.get_one::<String>("scheme").unwrap().clone();
+    let algorithm = matches.get_one::<String>("algorithm").unwrap().clone();
+    let id_len = *matches.get_one::<usize>("id_len").unwrap();
+
+    if scheme == "bb" {
+        if algorithm == "delegate" {
+            panic!("invalid algorithm: delegate");
+        }
+        return BMOpts::BB { algorithm, id_len };
+    } else if scheme == "bf" {
+        if algorithm == "delegate" {
+            panic!("invalid algorithm: delegate");
+        }
+        return BMOpts::BF { algorithm, id_len };
+    } else if scheme == "lw" {
+        let depth = matches
+            .get_one::<usize>("depth")
+            .map(|t| *t)
+            .expect("missing option: depth");
+        return BMOpts::LW {
+            algorithm,
+            id_len,
+            depth,
+        };
+    } else if scheme == "a_lostw" {
+        let depth = matches
+            .get_one::<usize>("depth")
+            .map(|t| *t)
+            .expect("missing option: depth");
+        return BMOpts::ALOSTW {
+            algorithm,
+            id_len,
+            depth,
+        };
+    } else if scheme == "gctc" {
+        let depth = matches
+            .get_one::<usize>("depth")
+            .map(|t| *t)
+            .expect("missing option: depth");
+        let l = matches
+            .get_one::<usize>("l")
+            .map(|t| *t)
+            .expect("missing option: l");
+        return BMOpts::GCTC {
+            algorithm,
+            id_len,
+            depth,
+            l,
+        };
+    } else if scheme == "hiberella" {
+        let depth = matches
+            .get_one::<usize>("depth")
+            .map(|t| *t)
+            .expect("missing option: depth");
+        let l_k = matches
+            .get_one::<usize>("l_k")
+            .map(|t| *t)
+            .expect("missing option: l_k");
+        let l_c = matches
+            .get_one::<usize>("l_c")
+            .map(|t| *t)
+            .expect("missing option: l_c");
+        return BMOpts::Hiberella {
+            algorithm,
+            id_len,
+            depth,
+            l_k,
+            l_c,
+        };
+    } else {
+        unreachable!();
+    }
+}
+
+fn bench_bb_scheme(algorithm: String, id_len: usize) {
+    let mut c = Criterion::default();
+    let scheme = BB::new();
+    match algorithm.as_str() {
+        "setup" => bench_ibe_scheme_setup(scheme, id_len, &mut c),
+        "keygen" => bench_ibe_scheme_keygen(scheme, id_len, &mut c),
+        "encrypt" => bench_ibe_scheme_encrypt(scheme, id_len, &mut c),
+        "decrypt" => bench_ibe_scheme_decrypt(scheme, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
+fn bench_bf_scheme(algorithm: String, id_len: usize) {
+    let mut c = Criterion::default();
+    let scheme = BF::new();
+    match algorithm.as_str() {
+        "setup" => bench_ibe_scheme_setup(scheme, id_len, &mut c),
+        "keygen" => bench_ibe_scheme_keygen(scheme, id_len, &mut c),
+        "encrypt" => bench_ibe_scheme_encrypt(scheme, id_len, &mut c),
+        "decrypt" => bench_ibe_scheme_decrypt(scheme, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
+fn bench_lw_scheme(algorithm: String, id_len: usize, depth: usize) {
+    let mut c = Criterion::default();
+    let scheme = LW::new();
+    match algorithm.as_str() {
+        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
+fn bench_alostw_scheme(algorithm: String, id_len: usize, depth: usize) {
+    let mut c = Criterion::default();
+    let scheme = ALOSTW::new();
+    match algorithm.as_str() {
+        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
+fn bench_gctc_scheme(algorithm: String, id_len: usize, depth: usize, l: usize) {
+    let mut c = Criterion::default();
+    let scheme = GCTC::new(l);
+    match algorithm.as_str() {
+        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
+fn bench_hiberella_scheme(algorithm: String, id_len: usize, depth: usize, l_k: usize, l_c: usize) {
+    let mut c = Criterion::default();
+    let scheme = Hiberella::new(l_k, l_c);
+    match algorithm.as_str() {
+        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
+fn main() {
+    let opts = parse_opts();
+    match opts {
+        BMOpts::BB { algorithm, id_len } => bench_bb_scheme(algorithm, id_len),
+        BMOpts::BF { algorithm, id_len } => bench_bf_scheme(algorithm, id_len),
+        BMOpts::LW {
+            algorithm,
+            id_len,
+            depth,
+        } => bench_lw_scheme(algorithm, id_len, depth),
+        BMOpts::ALOSTW {
+            algorithm,
+            id_len,
+            depth,
+        } => bench_alostw_scheme(algorithm, id_len, depth),
+        BMOpts::GCTC {
+            algorithm,
+            id_len,
+            depth,
+            l,
+        } => bench_gctc_scheme(algorithm, id_len, depth, l),
+        BMOpts::Hiberella {
+            algorithm,
+            id_len,
+            depth,
+            l_k,
+            l_c,
+        } => bench_hiberella_scheme(algorithm, id_len, depth, l_k, l_c),
+    }
+}
