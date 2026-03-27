@@ -1,6 +1,5 @@
-use std::cmp::min;
-
 use super::HIBEScheme;
+use super::utils::*;
 
 use crate::curve::*;
 
@@ -43,7 +42,7 @@ impl HIBEScheme for HiberlaEnc {
     type CT = CT;
 
     fn name(&self) -> String {
-        String::from("hiberla_enc")
+        format!("hiberla_enc(l={})", self.l)
     }
 
     fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {
@@ -58,7 +57,7 @@ impl HIBEScheme for HiberlaEnc {
         let n_k = identity.len();
         assert!(n_k > 0);
 
-        let m_k = ceil_div(n_k, self.l);
+        let m_k = n_k.div_ceil(self.l);
         let rs = sample_fr(&mut rng, m_k);
 
         let mut k_1 = G1::generator() * msk.alpha;
@@ -98,7 +97,7 @@ impl HIBEScheme for HiberlaEnc {
 
         let s = Fr::rand(&mut rng);
 
-        let m_c = ceil_div(n_c, self.l);
+        let m_c = n_c.div_ceil(self.l);
         let mut c_i = Vec::with_capacity(m_c);
         for (i, (l, h)) in chunks(n_c, self.l) {
             let mut b_prime_l: G1 = hash_common_var(2, i).into();
@@ -129,7 +128,7 @@ impl HIBEScheme for HiberlaEnc {
         let n_k = usk.identity.len();
         assert!(n_k > 0);
 
-        let m_k = ceil_div(n_k, self.l);
+        let m_k = n_k.div_ceil(self.l);
 
         let rs = sample_fr(&mut rng, m_k + 1);
 
@@ -153,10 +152,10 @@ impl HIBEScheme for HiberlaEnc {
 
             // skip the first entry which we used above
             let mut new_k_2: Vec<G1> = usk.k_2.clone().into_iter().skip(1).collect();
-            let mut i = n_k + 2;
+            let mut i = n_k + 1;
             for k in 0..new_k_2.len() {
                 let b_i = hash_common_var(1, i);
-                let r = rs[m_k];
+                let r = rs[m_k - 1];
                 new_k_2[k] += b_i * r;
                 i += 1;
             }
@@ -191,8 +190,8 @@ impl HIBEScheme for HiberlaEnc {
             let cap = self.l * (m_k + 1) - (n_k + 2) + 1;
             let mut new_k_2 = Vec::with_capacity(cap);
             let r = rs[m_k];
-            for i in n_k + 2..self.l * (m_k + 1) {
-                let b_i = hash_common_var(i, 0);
+            for i in n_k + 1..self.l * (m_k + 1) {
+                let b_i = hash_common_var(1, i);
                 new_k_2.push(b_i * r);
             }
 
@@ -218,8 +217,8 @@ impl HIBEScheme for HiberlaEnc {
         assert!(n_k > 0);
 
         let n_c = ct.identity.len();
-        let m_k = ceil_div(n_k, self.l);
-        let m_c = ceil_div(n_c, self.l);
+        let m_k = n_k.div_ceil(self.l);
+        let m_c = n_c.div_ceil(self.l);
 
         if !can_decrypt(&usk.identity, &ct.identity) {
             return None;
@@ -269,18 +268,6 @@ impl HIBEScheme for HiberlaEnc {
     }
 }
 
-fn sample_fr(mut rng: impl Rng, n: usize) -> Vec<Fr> {
-    let mut result = Vec::with_capacity(n);
-    for _ in 0..n {
-        result.push(Fr::rand(&mut rng));
-    }
-    result
-}
-
-fn ceil_div(x: usize, y: usize) -> usize {
-    (x + y - 1) / y
-}
-
 fn hash_common_var(i: usize, j: usize) -> G1 {
     const DOMAIN_SEP: &str = "$";
     let mut hash_arg = String::new();
@@ -288,104 +275,4 @@ fn hash_common_var(i: usize, j: usize) -> G1 {
     hash_arg += &DOMAIN_SEP;
     hash_arg += &i.to_string();
     hash_to_g1(&hash_arg)
-}
-
-fn can_decrypt(key: &Vec<String>, ct: &Vec<String>) -> bool {
-    let not_longer = key.len() <= ct.len();
-    let prefix_matches = key.iter().zip(ct.iter()).all(|(x, y)| x == y);
-    not_longer && prefix_matches
-}
-
-fn chunks(range: usize, size: usize) -> impl Iterator<Item = (usize, (usize, usize))> {
-    let chunks = Chunks::new(0, range, size);
-    (0..).zip(chunks)
-}
-
-struct Chunks {
-    start: usize,
-    end: usize,
-    size: usize,
-    curr: usize,
-}
-
-impl Chunks {
-    fn new(start: usize, end: usize, size: usize) -> Self {
-        assert!(start < end);
-        assert!(size > 0);
-        Chunks {
-            start,
-            end,
-            size,
-            curr: 0,
-        }
-    }
-}
-
-impl Iterator for Chunks {
-    type Item = (usize, usize);
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if self.curr * self.size >= self.end - self.start {
-            return None;
-        }
-
-        let low = self.start + self.curr * self.size;
-        let high = min(low + self.size, self.end);
-        self.curr += 1;
-        Some((low, high))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_single_chunk() {
-        let chunks = Chunks::new(0, 4, 10);
-        let res = chunks.collect::<Vec<(usize, usize)>>();
-        assert_eq!(res.len(), 1);
-        assert_eq!(res[0], (0, 4));
-    }
-
-    #[test]
-    fn test_multi_chunks() {
-        let chunks = Chunks::new(0, 7, 3);
-        let res = chunks.collect::<Vec<(usize, usize)>>();
-        assert_eq!(res.len(), 3);
-        assert_eq!(res[0], (0, 3));
-        assert_eq!(res[1], (3, 6));
-        assert_eq!(res[2], (6, 7));
-    }
-
-    #[test]
-    fn test_multi_chunks_even_divide() {
-        let chunks = Chunks::new(0, 7, 2);
-        let res = chunks.collect::<Vec<(usize, usize)>>();
-        assert_eq!(res.len(), 4);
-        assert_eq!(res[0], (0, 2));
-        assert_eq!(res[1], (2, 4));
-        assert_eq!(res[2], (4, 6));
-        assert_eq!(res[3], (6, 7));
-    }
-
-    #[test]
-    fn test_unary_chunks() {
-        let chunks = Chunks::new(0, 3, 1);
-        let res = chunks.collect::<Vec<(usize, usize)>>();
-        assert_eq!(res.len(), 3);
-        assert_eq!(res[0], (0, 1));
-        assert_eq!(res[1], (1, 2));
-        assert_eq!(res[2], (2, 3));
-    }
-
-    #[test]
-    fn test_chunks_offset() {
-        let chunks = Chunks::new(5, 14, 4);
-        let res = chunks.collect::<Vec<(usize, usize)>>();
-        assert_eq!(res.len(), 3);
-        assert_eq!(res[0], (5, 9));
-        assert_eq!(res[1], (9, 13));
-        assert_eq!(res[2], (13, 14));
-    }
 }
