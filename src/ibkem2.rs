@@ -5,7 +5,7 @@ use crate::group_functions::{multi_pairing, pairing};
 use crate::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
 use crate::types::*;
 
-use ark_bls12_381::{Fr, G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::{CurveGroup, PrimeGroup};
 use ark_ff::{BigInteger, PrimeField};
 
@@ -143,7 +143,7 @@ impl IBKEM2 {
         }
     }
 
-    pub fn encrypt(&self, pk: &IBKEM2PublicKey, identity: &[u8]) -> (IBKEM2Ciphertext, GTElement) {
+    pub fn encrypt(&self, pk: &IBKEM2PublicKey, identity: &[u8]) -> (IBKEM2Ciphertext, Gt) {
         assert_eq!(identity.len() * 8, self.msg_len);
 
         let r = random_vector(self.k);
@@ -191,7 +191,7 @@ impl IBKEM2 {
         usk: &IBKEM2UserSecretKey,
         identity: &[u8],
         ciphertext: &IBKEM2Ciphertext,
-    ) -> Option<GTElement> {
+    ) -> Option<Gt> {
         let crs = &pk.crs;
         // tag (identity || c0)
         let mut tag = Vec::new();

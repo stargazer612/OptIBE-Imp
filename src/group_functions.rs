@@ -1,5 +1,4 @@
-use crate::GTElement;
-use ark_bls12_381::{Bls12_381, Fr, G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Bls12_381, Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::{PrimeGroup, pairing::Pairing};
 
 pub fn scalar_mul_g1(s: Fr) -> G1 {
@@ -10,11 +9,11 @@ pub fn scalar_mul_g2(s: Fr) -> G2 {
     G2::generator() * s
 }
 
-pub fn pairing(g1: &G1, g2: &G2) -> GTElement {
+pub fn pairing(g1: &G1, g2: &G2) -> Gt {
     Bls12_381::pairing(g1, g2).0
 }
 
-pub fn multi_pairing(pairs: &[(G1, G2)]) -> GTElement {
+pub fn multi_pairing(pairs: &[(G1, G2)]) -> Gt {
     let g1s = pairs.iter().map(|(g1, _)| g1);
     let g2s = pairs.iter().map(|(_, g2)| g2);
     Bls12_381::multi_pairing(g1s, g2s).0

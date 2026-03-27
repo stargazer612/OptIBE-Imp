@@ -4,7 +4,7 @@ use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, pairing};
 use crate::types::*;
 
-use ark_bls12_381::{Fr, G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::PrimeGroup;
 
 pub struct IBKEM1PublicKey {
@@ -134,7 +134,7 @@ impl IBKEM1 {
         }
     }
 
-    pub fn encrypt(&self, pk: &IBKEM1PublicKey, identity: &[u8]) -> (IBKEM1Ciphertext, GTElement) {
+    pub fn encrypt(&self, pk: &IBKEM1PublicKey, identity: &[u8]) -> (IBKEM1Ciphertext, Gt) {
         assert_eq!(identity.len() * 8, self.msg_len);
 
         let r = random_vector(self.k);
@@ -161,7 +161,7 @@ impl IBKEM1 {
         (ciphertext, k_gt)
     }
 
-    pub fn decrypt(&self, usk: &IBKEM1UserSecretKey, ciphertext: &IBKEM1Ciphertext) -> GTElement {
+    pub fn decrypt(&self, usk: &IBKEM1UserSecretKey, ciphertext: &IBKEM1Ciphertext) -> Gt {
         let mut w_g2 = usk.v_g2.clone();
         w_g2.extend_from_slice(&usk.u_g2);
 

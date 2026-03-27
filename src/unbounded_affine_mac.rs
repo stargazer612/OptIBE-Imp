@@ -3,7 +3,7 @@ use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, scalar_mul_g1};
 use crate::hashing::*;
 use crate::types::*;
-use ark_bls12_381::{Fr, G2Projective as G2};
+use ark_bls12_381::{Fq12 as Gt, Fr, G2Projective as G2};
 use ark_ec::PrimeGroup;
 use ark_ff::One;
 
@@ -208,6 +208,6 @@ impl UnboundedAffineMAC {
         all_pairing.push((-h_k_g1, G2::generator()));
 
         assert!(!all_pairing.is_empty());
-        multi_pairing(&all_pairing) == GTElement::one()
+        multi_pairing(&all_pairing) == Gt::one()
     }
 }

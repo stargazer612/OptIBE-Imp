@@ -3,7 +3,7 @@ use crate::group_functions::multi_pairing;
 use crate::hashing::*;
 use crate::types::*;
 
-use ark_bls12_381::{Fr, G1Affine, G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fq12 as Gt, Fr, G1Affine, G1Projective as G1, G2Projective as G2};
 use ark_ec::{CurveGroup, VariableBaseMSM};
 use ark_ff::{BigInteger, One, PrimeField};
 
@@ -199,6 +199,6 @@ impl QANIZK {
         }
 
         assert!(!all_pairings.is_empty());
-        multi_pairing(&all_pairings) == GTElement::one()
+        multi_pairing(&all_pairings) == Gt::one()
     }
 }

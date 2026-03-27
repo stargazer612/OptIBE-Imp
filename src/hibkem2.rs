@@ -3,7 +3,7 @@ use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, pairing};
 use crate::types::*;
-use ark_bls12_381::{Fr, G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::PrimeGroup;
 
 pub struct HIBKEM2PublicKey {
@@ -226,7 +226,7 @@ impl HIBKEM2 {
         }
     }
 
-    pub fn encrypt(&self, pk: &HIBKEM2PublicKey, id: &[Vec<u8>]) -> (GTElement, HIBKEM2Ciphertext) {
+    pub fn encrypt(&self, pk: &HIBKEM2PublicKey, id: &[Vec<u8>]) -> (Gt, HIBKEM2Ciphertext) {
         let p = id.len();
         assert!(p > 0 && p <= self.max_levels);
 
@@ -261,7 +261,7 @@ impl HIBKEM2 {
         (k_t, ct)
     }
 
-    pub fn decrypt(&self, usk: &HIBKEM2UserSecretKey, ct: &HIBKEM2Ciphertext) -> GTElement {
+    pub fn decrypt(&self, usk: &HIBKEM2UserSecretKey, ct: &HIBKEM2Ciphertext) -> Gt {
         let p = usk.t_g2.len();
 
         let mut v_u_g2 = usk.v_g2.clone();

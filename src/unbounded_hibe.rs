@@ -6,7 +6,7 @@ use crate::types::*;
 use crate::unbounded_affine_mac::{
     UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
 };
-use ark_bls12_381::{Fr, G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::PrimeGroup;
 use ark_ff::Zero;
 
@@ -322,7 +322,7 @@ impl UnboundedHIBE {
         }
     }
 
-    pub fn encrypt(&self, pk: &HIBEPublicKey, id: &[Vec<u8>]) -> (GTElement, HIBECiphertext) {
+    pub fn encrypt(&self, pk: &HIBEPublicKey, id: &[Vec<u8>]) -> (Gt, HIBECiphertext) {
         let p = id.len();
 
         let r = random_vector(self.k);
@@ -374,7 +374,7 @@ impl UnboundedHIBE {
         (k_t, ct)
     }
 
-    pub fn decrypt(&self, usk: &HIBEUserSecretKey, ct: &HIBECiphertext) -> GTElement {
+    pub fn decrypt(&self, usk: &HIBEUserSecretKey, ct: &HIBECiphertext) -> Gt {
         let p = usk.t_g2.len();
 
         assert_eq!(ct.c1_g1.len(), p);
