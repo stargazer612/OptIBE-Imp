@@ -19,7 +19,6 @@ pub struct USK {
 
 pub struct CT {
     pub identity: Vec<String>,
-    msg: Gt,
     c: G2,
     c_i: Vec<G1>,
 }
@@ -69,7 +68,7 @@ impl HIBEScheme for ALOSTW {
         USK { identity, k, k_i }
     }
 
-    fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: Vec<String>) -> CT {
+    fn encrypt(&self, mut rng: impl Rng, mpk: &MPK, identity: Vec<String>) -> (CT, Gt) {
         let n_c = identity.len();
         assert!(n_c > 0);
 
@@ -81,12 +80,8 @@ impl HIBEScheme for ALOSTW {
             .collect::<Vec<_>>();
         let c = G2::lift(s);
 
-        CT {
-            identity,
-            msg: mpk.a.pow(s) * *msg,
-            c,
-            c_i,
-        }
+        let ct = CT { identity, c, c_i };
+        (ct, mpk.a.pow(s))
     }
 
     fn delegate(
@@ -147,7 +142,7 @@ impl HIBEScheme for ALOSTW {
         g2s.extend_from_slice(&usk.k_i[0..n_k]);
 
         let result = multi_pairing(&g1s, &g2s);
-        Some(ct.msg / result)
+        Some(result)
     }
 }
 

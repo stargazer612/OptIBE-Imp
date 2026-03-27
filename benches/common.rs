@@ -58,13 +58,11 @@ pub fn bench_ibe_scheme_encrypt<T: IBEScheme>(scheme: T, size: usize, c: &mut Cr
             let (_, mpk) = scheme.setup(&mut rng);
 
             let ids = (0..n).map(|_| rand_string(size)).collect::<Vec<_>>();
-            let ks = (0..n).map(|_| Gt::rand(&mut rng)).collect::<Vec<_>>();
 
             let start = Instant::now();
             let res = ids
                 .into_iter()
-                .zip(ks)
-                .map(|(id, k)| scheme.encrypt(&mut rng, &k, &mpk, id))
+                .map(|id| scheme.encrypt(&mut rng, &mpk, id))
                 .collect::<Vec<_>>();
             let time = start.elapsed();
             let _ = blb(res);
@@ -86,18 +84,16 @@ pub fn bench_ibe_scheme_decrypt<T: IBEScheme>(scheme: T, size: usize, c: &mut Cr
                 .iter()
                 .map(|i| scheme.keygen(&mut rng, &msk, i.clone()))
                 .collect::<Vec<_>>();
-            let ks = ids.iter().map(|_| Gt::rand(&mut rng)).collect::<Vec<_>>();
             let cts = ids
                 .iter()
-                .zip(ks)
-                .map(|(i, k)| scheme.encrypt(&mut rng, &k, &mpk, i.clone()))
+                .map(|i| scheme.encrypt(&mut rng, &mpk, i.clone()))
                 .collect::<Vec<_>>();
 
             let start = Instant::now();
             let res = usks
                 .iter()
                 .zip(cts)
-                .map(|(usk, ct)| scheme.decrypt(&usk, &ct))
+                .map(|(usk, (ct, _))| scheme.decrypt(&usk, &ct))
                 .collect::<Vec<_>>();
             let time = start.elapsed();
             let _ = blb(res);
@@ -157,13 +153,11 @@ pub fn bench_hibe_scheme_encrypt<T: HIBEScheme>(
             let ids = (0..n)
                 .map(|_| rand_hierarchy(depth, size))
                 .collect::<Vec<_>>();
-            let ks = (0..n).map(|_| Gt::rand(&mut rng)).collect::<Vec<_>>();
 
             let start = Instant::now();
             let res = ids
                 .into_iter()
-                .zip(ks)
-                .map(|(id, k)| scheme.encrypt(&mut rng, &k, &mpk, id))
+                .map(|id| scheme.encrypt(&mut rng, &mpk, id))
                 .collect::<Vec<_>>();
             let time = start.elapsed();
             let _ = blb(res);
@@ -192,18 +186,16 @@ pub fn bench_hibe_scheme_decrypt<T: HIBEScheme>(
                 .iter()
                 .map(|i| scheme.keygen(&mut rng, &msk, i.clone()))
                 .collect::<Vec<_>>();
-            let ks = ids.iter().map(|_| Gt::rand(&mut rng)).collect::<Vec<_>>();
             let cts = ids
                 .iter()
-                .zip(ks)
-                .map(|(i, k)| scheme.encrypt(&mut rng, &k, &mpk, i.clone()))
+                .map(|i| scheme.encrypt(&mut rng, &mpk, i.clone()))
                 .collect::<Vec<_>>();
 
             let start = Instant::now();
             let res = usks
                 .iter()
                 .zip(cts)
-                .map(|(usk, ct)| scheme.decrypt(&usk, &ct))
+                .map(|(usk, (ct, _))| scheme.decrypt(&usk, &ct))
                 .collect::<Vec<_>>();
             let time = start.elapsed();
             let _ = blb(res);

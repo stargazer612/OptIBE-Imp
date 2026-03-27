@@ -22,7 +22,6 @@ pub struct USK {
 
 pub struct CT {
     pub identity: String,
-    msg: Gt,
     s: G1,
     c: G1,
 }
@@ -75,17 +74,17 @@ impl IBEScheme for BB {
         }
     }
 
-    fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: String) -> CT {
+    fn encrypt(&self, mut rng: impl Rng, mpk: &MPK, identity: String) -> (CT, Gt) {
         let s = Fr::rand(&mut rng);
         let xid = hash_to_fr(&identity);
         let c = G1::msm(&[mpk.b_0, mpk.b_1], &[s, s * xid]);
 
-        CT {
+        let ct = CT {
             identity: identity,
-            msg: mpk.a.pow(s) * *msg,
             s: G1::lift(s),
             c,
-        }
+        };
+        (ct, mpk.a.pow(s))
     }
 
     fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
@@ -94,6 +93,6 @@ impl IBEScheme for BB {
         }
 
         let result = multi_pairing(&[ct.s, -ct.c], &[usk.k, usk.r]);
-        Some(ct.msg / result)
+        Some(result)
     }
 }

@@ -20,7 +20,6 @@ pub struct USK {
 
 pub struct CT {
     pub identity: Vec<String>,
-    pub msg: Gt,
     pub c: G2,
     pub c_i: Vec<G1>,
 }
@@ -91,7 +90,7 @@ impl HIBEScheme for HiberlaEnc {
         }
     }
 
-    fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: Vec<String>) -> CT {
+    fn encrypt(&self, mut rng: impl Rng, mpk: &MPK, identity: Vec<String>) -> (CT, Gt) {
         let n_c = identity.len();
         assert!(n_c > 0);
 
@@ -110,12 +109,12 @@ impl HIBEScheme for HiberlaEnc {
             c_i.push(b_prime_l * s);
         }
 
-        CT {
+        let ct = CT {
             identity: identity.clone(),
-            msg: mpk.a.pow(s) * *msg,
             c: G2::generator() * s,
             c_i,
-        }
+        };
+        (ct, mpk.a.pow(s))
     }
 
     fn delegate(
@@ -264,7 +263,7 @@ impl HIBEScheme for HiberlaEnc {
         for l in 0..m_k {
             result *= pairing(-ct.c_i[l], usk.k_check[l]);
         }
-        Some(ct.msg / result)
+        Some(result)
     }
 }
 

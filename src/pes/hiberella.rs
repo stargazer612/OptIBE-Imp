@@ -23,7 +23,6 @@ pub struct USK {
 
 pub struct CT {
     pub identity: Vec<String>,
-    msg: Gt,
     c_check: G2,
     c_l: Vec<G1>,
 }
@@ -240,7 +239,7 @@ impl HIBEScheme for Hiberella {
         }
     }
 
-    fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: Vec<String>) -> CT {
+    fn encrypt(&self, mut rng: impl Rng, mpk: &MPK, identity: Vec<String>) -> (CT, Gt) {
         let n_c = identity.len();
         assert!(n_c > 0);
 
@@ -264,12 +263,12 @@ impl HIBEScheme for Hiberella {
             c_l.push(tmp * s);
         }
 
-        CT {
+        let ct = CT {
             identity,
-            msg: mpk.a.pow(s) * *msg,
             c_check,
             c_l,
-        }
+        };
+        (ct, mpk.a.pow(s))
     }
 
     fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
@@ -317,7 +316,7 @@ impl HIBEScheme for Hiberella {
         g2s.extend_from_slice(&usk.k_check);
 
         let result = multi_pairing(&g1s, &g2s);
-        Some(ct.msg / result)
+        Some(result)
     }
 }
 

@@ -29,7 +29,6 @@ pub struct USK {
 
 pub struct CT {
     pub identity: Vec<String>,
-    msg: Gt,
     c: G1,
     c_i: Vec<G1>,
     c_i_alt: Vec<G1>,
@@ -115,7 +114,7 @@ impl HIBEScheme for LW {
         }
     }
 
-    fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: Vec<String>) -> CT {
+    fn encrypt(&self, mut rng: impl Rng, mpk: &MPK, identity: Vec<String>) -> (CT, Gt) {
         let n_c = identity.len();
         assert!(n_c > 0);
 
@@ -137,13 +136,13 @@ impl HIBEScheme for LW {
         let c = c_i_alt[n_c];
         c_i_alt.truncate(n_c);
 
-        CT {
+        let ct = CT {
             identity: identity,
-            msg: mpk.a.pow(s) * *msg,
             c,
             c_i,
             c_i_alt,
-        }
+        };
+        (ct, mpk.a.pow(s))
     }
 
     fn delegate(&self, mut rng: impl Rng, mpk: &MPK, usk: &USK, identity_extension: String) -> USK {
@@ -230,6 +229,6 @@ impl HIBEScheme for LW {
         g2s.extend_from_slice(&usk.k_2[0..n_k]);
 
         let result = multi_pairing(&g1s, &g2s);
-        Some(ct.msg / result)
+        Some(result)
     }
 }

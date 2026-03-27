@@ -14,7 +14,7 @@ pub trait IBEScheme {
 
     fn keygen(&self, rng: impl Rng, msk: &Self::MSK, identity: String) -> Self::USK;
 
-    fn encrypt(&self, rng: impl Rng, msg: &Gt, mpk: &Self::MPK, identity: String) -> Self::CT;
+    fn encrypt(&self, rng: impl Rng, mpk: &Self::MPK, identity: String) -> (Self::CT, Gt);
 
     fn decrypt(&self, usk: &Self::USK, ct: &Self::CT) -> Option<Gt>;
 }
@@ -31,7 +31,7 @@ pub trait HIBEScheme {
 
     fn keygen(&self, rng: impl Rng, msk: &Self::MSK, identity: Vec<String>) -> Self::USK;
 
-    fn encrypt(&self, rng: impl Rng, msg: &Gt, mpk: &Self::MPK, identity: Vec<String>) -> Self::CT;
+    fn encrypt(&self, rng: impl Rng, mpk: &Self::MPK, identity: Vec<String>) -> (Self::CT, Gt);
 
     fn decrypt(&self, usk: &Self::USK, ct: &Self::CT) -> Option<Gt>;
 

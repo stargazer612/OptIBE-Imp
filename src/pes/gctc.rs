@@ -26,7 +26,6 @@ pub struct USK {
 
 pub struct CT {
     pub identity: Vec<String>,
-    msg: Gt,
     c_l: Vec<G1>,
     c_l_alt: Vec<G1>,
 }
@@ -129,7 +128,7 @@ impl HIBEScheme for GCTC {
         }
     }
 
-    fn encrypt(&self, mut rng: impl Rng, msg: &Gt, mpk: &MPK, identity: Vec<String>) -> CT {
+    fn encrypt(&self, mut rng: impl Rng, mpk: &MPK, identity: Vec<String>) -> (CT, Gt) {
         let n_c = identity.len();
         assert!(n_c > 0);
 
@@ -164,12 +163,12 @@ impl HIBEScheme for GCTC {
             c_l.push(tmp + c);
         }
 
-        CT {
+        let ct = CT {
             identity,
-            msg: mpk.a.pow(s) * *msg,
             c_l,
             c_l_alt,
-        }
+        };
+        (ct, mpk.a.pow(s))
     }
 
     fn delegate(&self, mut rng: impl Rng, mpk: &MPK, usk: &USK, identity_extension: String) -> USK {
@@ -325,6 +324,6 @@ impl HIBEScheme for GCTC {
         g2s.extend_from_slice(&k_2_l[0..m_k]);
 
         let result = multi_pairing(&g1s, &g2s);
-        Some(ct.msg / result)
+        Some(result)
     }
 }
