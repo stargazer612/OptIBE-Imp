@@ -2,7 +2,6 @@ use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, pairing};
 use crate::hashing::*;
-use crate::types::*;
 use crate::unbounded_affine_mac::{
     UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
 };

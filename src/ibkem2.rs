@@ -3,7 +3,6 @@ use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, pairing};
 use crate::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
-use crate::types::*;
 
 use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::{CurveGroup, PrimeGroup};

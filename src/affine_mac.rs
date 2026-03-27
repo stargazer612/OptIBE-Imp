@@ -1,6 +1,5 @@
 use crate::bit_utils::bit_at;
 use crate::field_utils::*;
-use crate::types::*;
 
 use ark_bls12_381::{Fr, G2Projective as G2};
 

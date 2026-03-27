@@ -5,7 +5,9 @@ use ark_std::ops::Add;
 use rand::thread_rng;
 
 use crate::group_functions::{scalar_mul_g1, scalar_mul_g2};
-use crate::{Matrix, Vector};
+
+pub type Matrix<T> = Vec<Vec<T>>;
+pub type Vector = Vec<Fr>;
 
 pub fn random_field_element() -> Fr {
     let mut rng = thread_rng();
