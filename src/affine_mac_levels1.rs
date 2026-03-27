@@ -1,11 +1,11 @@
 use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::types::*;
-use ark_bls12_381::G2Projective as G2;
+use ark_bls12_381::{Fr, G2Projective as G2};
 
 pub struct AffineMacLevels1SecretKey {
-    pub b: Matrix<FieldElement>,
-    pub x_matrices: Vec<Vec<Vec<Matrix<FieldElement>>>>,
+    pub b: Matrix<Fr>,
+    pub x_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
     pub x_prime: Vector,
 }
 

@@ -6,7 +6,7 @@ use crate::types::*;
 use crate::unbounded_affine_mac::{
     UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
 };
-use ark_bls12_381::{G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::PrimeGroup;
 use ark_ff::Zero;
 
@@ -28,8 +28,8 @@ pub struct HIBEDelegationKey {
 
 pub struct HIBESecretKey {
     pub sk_mac: UnboundedAffineMACSecretKey,
-    pub y_matrices: Vec<Vec<Matrix<FieldElement>>>,
-    pub y_tilde: Vec<Matrix<FieldElement>>,
+    pub y_matrices: Vec<Vec<Matrix<Fr>>>,
+    pub y_tilde: Vec<Matrix<Fr>>,
     pub y_prime: Vector,
 }
 
@@ -113,7 +113,7 @@ impl UnboundedHIBE {
             e_g2.push(e_b);
         }
 
-        let mut y_tilde: Vec<Matrix<FieldElement>> = Vec::with_capacity(2);
+        let mut y_tilde: Vec<Matrix<Fr>> = Vec::with_capacity(2);
         let mut z_tilde_g1: Vec<Matrix<G1>> = Vec::with_capacity(2);
         let mut d_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
         let mut e_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
@@ -186,7 +186,7 @@ impl UnboundedHIBE {
 
         for i in 0..p {
             let hm_i = self.hash_prefix(id, i + 1);
-            let mut v_i = vector_zero::<FieldElement>(self.k);
+            let mut v_i = vector_zero::<Fr>(self.k);
 
             for j in 0..self.gamma {
                 let b = bit_at(j, &hm_i);

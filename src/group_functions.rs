@@ -1,12 +1,12 @@
-use crate::{FieldElement, GTElement};
-use ark_bls12_381::{Bls12_381, G1Projective as G1, G2Projective as G2};
+use crate::GTElement;
+use ark_bls12_381::{Bls12_381, Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::{PrimeGroup, pairing::Pairing};
 
-pub fn scalar_mul_g1(s: FieldElement) -> G1 {
+pub fn scalar_mul_g1(s: Fr) -> G1 {
     G1::generator() * s
 }
 
-pub fn scalar_mul_g2(s: FieldElement) -> G2 {
+pub fn scalar_mul_g2(s: Fr) -> G2 {
     G2::generator() * s
 }
 

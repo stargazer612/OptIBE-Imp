@@ -3,15 +3,15 @@ use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, scalar_mul_g1};
 use crate::hashing::*;
 use crate::types::*;
-use ark_bls12_381::G2Projective as G2;
+use ark_bls12_381::{Fr, G2Projective as G2};
 use ark_ec::PrimeGroup;
 use ark_ff::One;
 
 pub struct UnboundedAffineMACSecretKey {
-    pub b: Matrix<FieldElement>,
-    pub b_tilde: Matrix<FieldElement>,
-    pub x_matrices: Vec<Vec<Matrix<FieldElement>>>,
-    pub x_tilde: Vec<Matrix<FieldElement>>,
+    pub b: Matrix<Fr>,
+    pub b_tilde: Matrix<Fr>,
+    pub x_matrices: Vec<Vec<Matrix<Fr>>>,
+    pub x_tilde: Vec<Matrix<Fr>>,
     pub x_prime: Vector,
 }
 
@@ -96,7 +96,7 @@ impl UnboundedAffineMAC {
 
             let h_i = self.hash_prefix(m, i + 1);
 
-            let mut u_i = vector_zero::<FieldElement>(self.k);
+            let mut u_i = vector_zero::<Fr>(self.k);
 
             for j in 0..self.gamma {
                 let b = bit_at(j, &h_i);
@@ -156,7 +156,7 @@ impl UnboundedAffineMAC {
 
             let h_bits = self.hash_prefix(m, i + 1);
 
-            let mut h0_i = vector_zero::<FieldElement>(3 * self.k);
+            let mut h0_i = vector_zero::<Fr>(3 * self.k);
 
             for j in 0..self.gamma {
                 let bit = bit_at(j, &h_bits);

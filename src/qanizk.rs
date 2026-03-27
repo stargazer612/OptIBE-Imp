@@ -3,7 +3,7 @@ use crate::group_functions::multi_pairing;
 use crate::hashing::*;
 use crate::types::*;
 
-use ark_bls12_381::{G1Affine, G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fr, G1Affine, G1Projective as G1, G2Projective as G2};
 use ark_ec::{CurveGroup, VariableBaseMSM};
 use ark_ff::{BigInteger, One, PrimeField};
 
@@ -19,7 +19,7 @@ pub struct CRS {
 }
 
 pub struct Trapdoor {
-    pub k_matrix: Matrix<FieldElement>,
+    pub k_matrix: Matrix<Fr>,
 }
 
 pub struct QANIZKProof {

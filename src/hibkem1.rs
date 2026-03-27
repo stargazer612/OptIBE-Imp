@@ -3,7 +3,7 @@ use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::group_functions::{multi_pairing, pairing};
 use crate::types::*;
-use ark_bls12_381::{G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::PrimeGroup;
 
 pub struct HIBKEM1PublicKey {
@@ -20,7 +20,7 @@ pub struct HIBKEM1DelegationKey {
 
 pub struct HIBKEM1SecretKey {
     pub sk_mac: AffineMacLevels1SecretKey,
-    pub y_matrices: Vec<Vec<Vec<Matrix<FieldElement>>>>,
+    pub y_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
     pub y_prime: Vector,
 }
 

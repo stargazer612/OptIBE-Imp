@@ -5,7 +5,7 @@ use crate::group_functions::{multi_pairing, pairing};
 use crate::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
 use crate::types::*;
 
-use ark_bls12_381::{G1Projective as G1, G2Projective as G2};
+use ark_bls12_381::{Fr, G1Projective as G1, G2Projective as G2};
 use ark_ec::{CurveGroup, PrimeGroup};
 use ark_ff::{BigInteger, PrimeField};
 
@@ -19,7 +19,7 @@ pub struct IBKEM2PublicKey {
 
 pub struct IBKEM2SecretKey {
     pub mac_sk: MACSecretKey,
-    pub y_matrices: Vec<Matrix<FieldElement>>,
+    pub y_matrices: Vec<Matrix<Fr>>,
     pub y_prime_vectors: Vec<Vector>,
 }
 
@@ -121,7 +121,7 @@ impl IBKEM2 {
         let tag = self.mac.tag(&sk.mac_sk, identity);
 
         // f_i(m) is specialized to the MAC we use
-        let mut v_field = vector_zero::<FieldElement>(self.k);
+        let mut v_field = vector_zero::<Fr>(self.k);
         for i in 0..self.msg_len {
             let b = bit_at(i, identity);
             let y_i = &sk.y_matrices[2 * i + b];

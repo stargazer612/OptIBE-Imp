@@ -2,12 +2,12 @@ use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::types::*;
 
-use ark_bls12_381::G2Projective as G2;
+use ark_bls12_381::{Fr, G2Projective as G2};
 
 pub struct SecretKey {
-    pub b: Matrix<FieldElement>,
+    pub b: Matrix<Fr>,
     // x_matrices = [x_{0,0}, x_{0,1}, x_{1,0}, x_{1,1}, ..., x_{l-1,0}, x_{l-1,1}]
-    pub x_matrices: Vec<Matrix<FieldElement>>,
+    pub x_matrices: Vec<Matrix<Fr>>,
     // x_prime = [x'_{0}]
     pub x_prime: Vec<Vector>,
 }
