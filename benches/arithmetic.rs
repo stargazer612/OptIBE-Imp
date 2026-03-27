@@ -2,27 +2,28 @@ use criterion::{Criterion, criterion_group, criterion_main};
 
 use std::hint::black_box as bb;
 
+use ibe_schemes::curve::*;
 use ibe_schemes::*;
 
 pub fn bench_scalar_mul_g1(c: &mut Criterion) {
     let scalar = random_field_element();
 
-    c.bench_function("scalar_mul_g1", |b| b.iter(|| scalar_mul_g1(bb(scalar))));
+    c.bench_function("scalar_mul_g1", |b| b.iter(|| G1::lift(bb(scalar))));
 }
 
 pub fn bench_scalar_mul_g2(c: &mut Criterion) {
     let scalar = random_field_element();
 
-    c.bench_function("scalar_mul_g2", |b| b.iter(|| scalar_mul_g2(bb(scalar))));
+    c.bench_function("scalar_mul_g2", |b| b.iter(|| G2::lift(bb(scalar))));
 }
 
 pub fn bench_pairing(c: &mut Criterion) {
     let a = random_field_element();
     let b = random_field_element();
-    let g1 = scalar_mul_g1(a);
-    let g2 = scalar_mul_g2(b);
+    let g1 = G1::lift(a);
+    let g2 = G2::lift(b);
 
-    c.bench_function("pairing", |b| b.iter(|| pairing(bb(&g1), bb(&g2))));
+    c.bench_function("pairing", |b| b.iter(|| pairing(bb(g1), bb(g2))));
 }
 
 pub fn bench_multi_pairing(c: &mut Criterion) {
@@ -31,14 +32,14 @@ pub fn bench_multi_pairing(c: &mut Criterion) {
     for _ in 0..length {
         let a = random_field_element();
         let b = random_field_element();
-        let g1 = scalar_mul_g1(a);
-        let g2 = scalar_mul_g2(b);
+        let g1 = G1::lift(a);
+        let g2 = G2::lift(b);
 
         pairs.push((g1, g2));
     }
 
     c.bench_function("multi_pairing (5)", |b| {
-        b.iter(|| multi_pairing(bb(&pairs)))
+        b.iter(|| multi_pairing_pairs(bb(&pairs)))
     });
 }
 

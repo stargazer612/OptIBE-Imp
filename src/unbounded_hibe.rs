@@ -1,13 +1,10 @@
 use crate::bit_utils::bit_at;
+use crate::curve::*;
 use crate::field_utils::*;
-use crate::group_functions::{multi_pairing, pairing};
 use crate::hashing::*;
 use crate::unbounded_affine_mac::{
     UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
 };
-use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
-use ark_ec::PrimeGroup;
-use ark_ff::Zero;
 
 pub struct HIBEPublicKey {
     pub a_g1: Matrix<G1>,
@@ -361,7 +358,7 @@ impl UnboundedHIBE {
             c3_g1.push(c3_g1_i);
         }
 
-        let k_t = pairing(&k_g1, &G2::generator());
+        let k_t = pairing(k_g1, G2::generator());
 
         let ct = HIBECiphertext {
             c1_g1,
@@ -406,6 +403,6 @@ impl UnboundedHIBE {
             all_pairing.push((ct.c4_g1[l], v_u_tilde_g2[l]));
         }
 
-        multi_pairing(&all_pairing)
+        multi_pairing_pairs(&all_pairing)
     }
 }

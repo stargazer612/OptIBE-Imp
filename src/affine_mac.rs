@@ -1,7 +1,7 @@
 use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 
-use ark_bls12_381::{Fr, G2Projective as G2};
+use crate::curve::*;
 
 pub struct SecretKey {
     pub b: Matrix<Fr>,

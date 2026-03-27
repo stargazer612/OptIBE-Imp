@@ -2,7 +2,7 @@ use criterion::{Criterion, criterion_group, criterion_main};
 
 use std::hint::black_box as bb;
 
-use ark_bls12_381::G1Projective as G1;
+use ibe_schemes::curve::*;
 use ibe_schemes::*;
 
 pub fn bench_qanizk_new(c: &mut Criterion) {

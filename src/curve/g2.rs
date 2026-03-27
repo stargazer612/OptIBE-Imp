@@ -16,14 +16,20 @@ use rand::Rng;
 
 pub use ark_bls12_381::G2Affine;
 
-#[derive(Default, Copy, Clone, PartialEq)]
+#[derive(Default, Copy, Clone, PartialEq, Debug)]
 pub struct G2(pub ark_bls12_381::G2Projective);
 
-impl G2 {
-    pub fn zero() -> G2 {
+impl Zero for G2 {
+    fn zero() -> G2 {
         G2(ark_bls12_381::G2Projective::zero())
     }
 
+    fn is_zero(&self) -> bool {
+        self.0.is_zero()
+    }
+}
+
+impl G2 {
     pub fn generator() -> G2 {
         G2(ark_bls12_381::G2Projective::generator())
     }

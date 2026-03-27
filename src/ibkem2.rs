@@ -1,12 +1,8 @@
 use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 use crate::bit_utils::bit_at;
+use crate::curve::*;
 use crate::field_utils::*;
-use crate::group_functions::{multi_pairing, pairing};
 use crate::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
-
-use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
-use ark_ec::{CurveGroup, PrimeGroup};
-use ark_ff::{BigInteger, PrimeField};
 
 pub struct IBKEM2PublicKey {
     pub m_matrix: Matrix<G1>,
@@ -163,14 +159,13 @@ impl IBKEM2 {
         let z_prime = &pk.z_prime_vectors[0];
         let k_g1 = vector_dot_g1(&r, &z_prime);
 
-        let k_gt = pairing(&k_g1, &G2::generator());
+        let k_gt = pairing(k_g1, G2::generator());
 
         let mut tag = Vec::new();
         tag.extend_from_slice(identity);
         for point in &c0_g1 {
-            let affine = point.into_affine();
-            tag.extend_from_slice(&affine.x.into_bigint().to_bytes_le());
-            tag.extend_from_slice(&affine.y.into_bigint().to_bytes_le());
+            tag.extend_from_slice(&point.serialize_x());
+            tag.extend_from_slice(&point.serialize_y());
         }
 
         let proof = self.qanizk.prove(&pk.crs, &tag, &c0_g1, &r);
@@ -196,9 +191,8 @@ impl IBKEM2 {
         let mut tag = Vec::new();
         tag.extend_from_slice(identity);
         for point in &ciphertext.c0_g1 {
-            let affine = point.into_affine();
-            tag.extend_from_slice(&affine.x.into_bigint().to_bytes_le());
-            tag.extend_from_slice(&affine.y.into_bigint().to_bytes_le());
+            tag.extend_from_slice(&point.serialize_x());
+            tag.extend_from_slice(&point.serialize_y());
         }
 
         let c0_g1 = &ciphertext.c0_g1;
@@ -225,6 +219,6 @@ impl IBKEM2 {
             .map(|i| (c1_g1[i].clone(), usk.t_g2[i].clone()))
             .collect();
 
-        Some(multi_pairing(&first_term) / multi_pairing(&second_term))
+        Some(multi_pairing_pairs(&first_term) / multi_pairing_pairs(&second_term))
     }
 }

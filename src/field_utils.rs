@@ -1,10 +1,8 @@
-use ark_bls12_381::{Fr, G1Affine, G1Projective as G1, G2Affine, G2Projective as G2};
-use ark_ec::{CurveGroup, VariableBaseMSM};
-use ark_ff::{UniformRand, Zero};
-use ark_std::ops::Add;
+use std::ops::Add;
+
 use rand::thread_rng;
 
-use crate::group_functions::{scalar_mul_g1, scalar_mul_g2};
+use crate::curve::*;
 
 pub type Matrix<T> = Vec<Vec<T>>;
 pub type Vector = Vec<Fr>;
@@ -134,22 +132,22 @@ pub fn vector_zero<T: Zero + Copy>(len: usize) -> Vec<T> {
 }
 
 pub fn vector_lift_g1(v: &Vector) -> Vec<G1> {
-    v.iter().map(|&e| scalar_mul_g1(e)).collect()
+    v.iter().map(|&e| G1::lift(e)).collect()
 }
 
 pub fn vector_lift_g2(v: &Vector) -> Vec<G2> {
-    v.iter().map(|&e| scalar_mul_g2(e)).collect()
+    v.iter().map(|&e| G2::lift(e)).collect()
 }
 
 pub fn matrix_lift_g1(m: &Matrix<Fr>) -> Matrix<G1> {
     m.iter()
-        .map(|row| row.iter().map(|&e| scalar_mul_g1(e)).collect())
+        .map(|row| row.iter().map(|&e| G1::lift(e)).collect())
         .collect()
 }
 
 pub fn matrix_lift_g2(m: &Matrix<Fr>) -> Matrix<G2> {
     m.iter()
-        .map(|row| row.iter().map(|&e| scalar_mul_g2(e)).collect())
+        .map(|row| row.iter().map(|&e| G2::lift(e)).collect())
         .collect()
 }
 
@@ -185,32 +183,15 @@ pub fn matrix_transpose<T: Zero + Copy>(matrix: &Matrix<T>) -> Matrix<T> {
 }
 
 pub fn group_matrix_vector_mul_msm(matrix_g1: &Matrix<G1>, vector: &Vector) -> Vec<G1> {
-    matrix_g1
-        .iter()
-        .map(|row| {
-            let row_affine: Vec<G1Affine> = row.iter().map(|g| g.into_affine()).collect();
-            G1::msm(&row_affine, &vector).unwrap()
-        })
-        .collect()
+    matrix_g1.iter().map(|row| G1::msm(&row, &vector)).collect()
 }
 
 pub fn group2_matrix_vector_mul_msm(matrix_g2: &Matrix<G2>, vector: &Vector) -> Vec<G2> {
-    matrix_g2
-        .iter()
-        .map(|row| {
-            let row_affine: Vec<G2Affine> = row.iter().map(|g| g.into_affine()).collect();
-            G2::msm(&row_affine, &vector).unwrap()
-        })
-        .collect()
+    matrix_g2.iter().map(|row| G2::msm(&row, &vector)).collect()
 }
 
 pub fn matrix_vector_g2_mul_msm(matrix: &Matrix<Fr>, vector_g2: &Vec<G2>) -> Vec<G2> {
-    let vec_g2_affine: Vec<G2Affine> = vector_g2.iter().map(|g| g.into_affine()).collect();
-
-    matrix
-        .iter()
-        .map(|row| G2::msm(&vec_g2_affine, &row).unwrap())
-        .collect()
+    matrix.iter().map(|row| G2::msm(&vector_g2, &row)).collect()
 }
 
 pub fn g1_matrix_field_multiply(left_g1: &Matrix<G1>, right_field: &Matrix<Fr>) -> Matrix<G1> {
@@ -292,9 +273,7 @@ pub fn group_matrix_transpose_vector_mul_msm(matrix_g1: &Matrix<G1>, vector: &Ve
             scalars.push(vector[i]);
         }
 
-        let bases_affine: Vec<G1Affine> = bases.iter().map(|g| g.into_affine()).collect();
-
-        result.push(G1::msm(&bases_affine, &scalars).unwrap());
+        result.push(G1::msm(&bases, &scalars));
     }
 
     result
@@ -318,7 +297,7 @@ pub fn matrix_multiply_lift_g2(left: &Matrix<Fr>, right: &Matrix<Fr>) -> Matrix<
             for k in 0..cols_left {
                 sum += left[i][k] * right[k][j];
             }
-            result[i][j] = scalar_mul_g2(sum);
+            result[i][j] = G2::lift(sum);
         }
     }
 
@@ -343,7 +322,7 @@ pub fn matrix_transpose_multiply_lift_g1(left: &Matrix<Fr>, right: &Matrix<Fr>) 
             for k in 0..rows_left {
                 sum += left[k][i] * right[k][j];
             }
-            result[i][j] = scalar_mul_g1(sum);
+            result[i][j] = G1::lift(sum);
         }
     }
     result

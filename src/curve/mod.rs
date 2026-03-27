@@ -29,5 +29,12 @@ pub fn multi_pairing(g1s: &[G1], g2s: &[G2]) -> Gt {
     Gt(Bls12_381::multi_pairing(g1s.iter().map(|g| g.0), g2s.iter().map(|h| h.0)).0)
 }
 
+// TODO: remove this function and avoid needless zipping/unzipping
+pub fn multi_pairing_pairs(ps: &Vec<(G1, G2)>) -> Gt {
+    let g1s = ps.iter().map(|(x, _)| *x).collect::<Vec<_>>();
+    let g2s = ps.iter().map(|(_, y)| *y).collect::<Vec<_>>();
+    multi_pairing(&g1s, &g2s)
+}
+
 mod hashing;
 pub use hashing::*;

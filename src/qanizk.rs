@@ -1,10 +1,6 @@
+use crate::curve::*;
 use crate::field_utils::*;
-use crate::group_functions::multi_pairing;
 use crate::hashing::*;
-
-use ark_bls12_381::{Fq12 as Gt, Fr, G1Affine, G1Projective as G1, G2Projective as G2};
-use ark_ec::{CurveGroup, VariableBaseMSM};
-use ark_ff::{BigInteger, One, PrimeField};
 
 use bit_vec::BitVec;
 
@@ -86,13 +82,13 @@ impl QANIZK {
         input.extend_from_slice(tag);
 
         for point in c0_g1 {
-            input.extend_from_slice(&point.into_affine().x.into_bigint().to_bytes_le());
-            input.extend_from_slice(&point.into_affine().y.into_bigint().to_bytes_le());
+            input.extend_from_slice(&point.serialize_x());
+            input.extend_from_slice(&point.serialize_y());
         }
 
         for point in t1 {
-            input.extend_from_slice(&point.into_affine().x.into_bigint().to_bytes_le());
-            input.extend_from_slice(&point.into_affine().y.into_bigint().to_bytes_le());
+            input.extend_from_slice(&point.serialize_x());
+            input.extend_from_slice(&point.serialize_y());
         }
 
         input
@@ -121,8 +117,7 @@ impl QANIZK {
                 }
             }
 
-            let bases_affine: Vec<G1Affine> = bases.iter().map(|g| g.into_affine()).collect();
-            result[col] = G1::msm(&bases_affine, &scalars).unwrap();
+            result[col] = G1::msm(&bases, &scalars);
         }
 
         result
@@ -198,6 +193,6 @@ impl QANIZK {
         }
 
         assert!(!all_pairings.is_empty());
-        multi_pairing(&all_pairings) == Gt::one()
+        multi_pairing_pairs(&all_pairings) == Gt::one()
     }
 }

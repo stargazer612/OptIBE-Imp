@@ -1,6 +1,6 @@
 use crate::bit_utils::bit_at;
+use crate::curve::*;
 use crate::field_utils::*;
-use ark_bls12_381::{Fr, G2Projective as G2};
 
 pub struct AffineMacLevels2SecretKey {
     pub b: Matrix<Fr>,

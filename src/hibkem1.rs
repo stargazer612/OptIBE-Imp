@@ -1,9 +1,7 @@
 use crate::affine_mac_levels1::{AffineMacLevels1, AffineMacLevels1SecretKey, AffineMacLevels1Tag};
 use crate::bit_utils::bit_at;
+use crate::curve::*;
 use crate::field_utils::*;
-use crate::group_functions::{multi_pairing, pairing};
-use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
-use ark_ec::PrimeGroup;
 
 pub struct HIBKEM1PublicKey {
     pub a_g1: Matrix<G1>,
@@ -348,7 +346,7 @@ impl HIBKEM1 {
         let c1_g1 = group_matrix_vector_mul_msm(&z_i_sum, &r);
 
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
-        let k_t = pairing(&k_g1, &G2::generator());
+        let k_t = pairing(k_g1, G2::generator());
 
         let ct = HIBKEM1Ciphertext { c0_g1, c1_g1 };
 
@@ -375,6 +373,6 @@ impl HIBKEM1 {
             .map(|i| (c1_g1[i].clone(), usk.t_g2[i].clone()))
             .collect();
 
-        multi_pairing(&first_term) / multi_pairing(&second_term)
+        multi_pairing_pairs(&first_term) / multi_pairing_pairs(&second_term)
     }
 }

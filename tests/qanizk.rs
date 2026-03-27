@@ -1,5 +1,4 @@
-use ark_bls12_381::G1Projective as G1;
-use ark_ec::PrimeGroup;
+use ibe_schemes::curve::*;
 use ibe_schemes::*;
 
 #[test]

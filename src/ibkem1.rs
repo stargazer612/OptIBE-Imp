@@ -1,10 +1,8 @@
 use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 use crate::bit_utils::bit_at;
 use crate::field_utils::*;
-use crate::group_functions::{multi_pairing, pairing};
 
-use ark_bls12_381::{Fq12 as Gt, Fr, G1Projective as G1, G2Projective as G2};
-use ark_ec::PrimeGroup;
+use crate::curve::*;
 
 pub struct IBKEM1PublicKey {
     pub m_matrix: Matrix<G1>,
@@ -154,7 +152,7 @@ impl IBKEM1 {
         let z_prime = &pk.z_prime_vectors[0];
         let k_g1 = vector_dot_g1(&r, &z_prime);
 
-        let k_gt = pairing(&k_g1, &G2::generator());
+        let k_gt = pairing(k_g1, G2::generator());
 
         let ciphertext = IBKEM1Ciphertext { c0_g1, c1_g1 };
         (ciphertext, k_gt)
@@ -179,6 +177,6 @@ impl IBKEM1 {
             .map(|i| (c1_g1[i].clone(), usk.t_g2[i].clone()))
             .collect();
 
-        multi_pairing(&first_term) / multi_pairing(&second_term)
+        multi_pairing_pairs(&first_term) / multi_pairing_pairs(&second_term)
     }
 }
