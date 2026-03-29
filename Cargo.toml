@@ -18,53 +18,53 @@ clap = { version = "4.5.55", features = ["derive"] }
 [dev-dependencies]
 criterion = "0.7.0"
 
-[[bench]]
-name = "arithmetic"
-harness = false
+# [[bench]]
+# name = "arithmetic"
+# harness = false
 
-[[bench]]
-name = "affine-mac"
-harness = false
+# [[bench]]
+# name = "affine-mac"
+# harness = false
 
 [[bench]]
 name = "driver"
 harness = false
 
-[[bench]]
-name = "qanizk"
-harness = false
+# [[bench]]
+# name = "qanizk"
+# harness = false
 
-[[bench]]
-name = "ibkem1"
-harness = false
+# [[bench]]
+# name = "ibkem1"
+# harness = false
 
-[[bench]]
-name = "ibkem2"
-harness = false
+# [[bench]]
+# name = "ibkem2"
+# harness = false
 
-[[bench]]
-name = "affine_mac_levels1"
-harness = false
+# [[bench]]
+# name = "affine_mac_levels1"
+# harness = false
 
-[[bench]]
-name = "affine_mac_levels2"
-harness = false
+# [[bench]]
+# name = "affine_mac_levels2"
+# harness = false
 
-[[bench]]
-name = "hibkem1"
-harness = false
+# [[bench]]
+# name = "hibkem1"
+# harness = false
 
-[[bench]]
-name = "hibkem2"
-harness = false
+# [[bench]]
+# name = "hibkem2"
+# harness = false
 
-[[bench]]
-name = "unbounded_affine_mac"
-harness = false
+# [[bench]]
+# name = "unbounded_affine_mac"
+# harness = false
 
-[[bench]]
-name = "unbounded_hibe"
-harness = false
+# [[bench]]
+# name = "unbounded_hibe"
+# harness = false
 
 # Benchmark for `arkworks-0.5.0` as is
 # (used as reference and baseline to establish "thresholds" for MSMs)

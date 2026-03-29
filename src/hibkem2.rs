@@ -49,10 +49,10 @@ impl HIBKEM2 {
         }
     }
 
-    pub fn setup(&self) -> (HIBKEM2PublicKey, HIBKEM2DelegationKey, HIBKEM2SecretKey) {
-        let sk_mac = self.mac.gen_mac();
+    pub fn setup(&self, mut rng: impl Rng) -> (HIBKEM2PublicKey, HIBKEM2DelegationKey, HIBKEM2SecretKey) {
+        let sk_mac = self.mac.gen_mac(&mut rng);
 
-        let a_matrix = random_matrix(2 * self.k, self.k);
+        let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
 
         let mut y_matrices = Vec::with_capacity(self.max_levels);
         let mut z_g1 = Vec::with_capacity(self.max_levels);
@@ -73,7 +73,7 @@ impl HIBKEM2 {
                 let mut e_b = Vec::with_capacity(2);
 
                 for b in 0..2 {
-                    let y_matrix = random_matrix(self.k, 3 * self.k);
+                    let y_matrix = random_matrix(&mut rng, self.k, 3 * self.k);
                     y_b.push(y_matrix.clone());
 
                     let x_t = matrix_transpose(&sk_mac.x_matrices[i - 1][j - 1][b]);
@@ -102,7 +102,7 @@ impl HIBKEM2 {
             e_g2.push(e_j);
         }
 
-        let y_prime = random_vector(self.k);
+        let y_prime = random_vector(&mut rng, self.k);
         let y_x_prime = vector_concat(&y_prime, &sk_mac.x_prime);
 
         let z_field = vector_matrix_mul(&y_x_prime, &a_matrix);
@@ -126,11 +126,11 @@ impl HIBKEM2 {
         (pk, dk, sk)
     }
 
-    pub fn extract(&self, sk: &HIBKEM2SecretKey, id: &[Vec<u8>]) -> HIBKEM2UserSecretKey {
+    pub fn extract(&self, mut rng: impl Rng, sk: &HIBKEM2SecretKey, id: &[Vec<u8>]) -> HIBKEM2UserSecretKey {
         let p = id.len();
         assert!(p > 0 && p <= self.max_levels);
 
-        let tag: AffineMacLevels2Tag = self.mac.tag(&sk.sk_mac, id);
+        let tag: AffineMacLevels2Tag = self.mac.tag(&mut rng, &sk.sk_mac, id);
         let t_fields = tag.t_fields;
         let t_g2 = tag.t_g2;
         let u_g2 = tag.u_g2;
@@ -158,6 +158,7 @@ impl HIBKEM2 {
 
     pub fn delegate(
         &self,
+        mut rng: impl Rng,
         dk: &HIBKEM2DelegationKey,
         usk: &HIBKEM2UserSecretKey,
         id_prefix: &[Vec<u8>],
@@ -171,14 +172,14 @@ impl HIBKEM2 {
         let mut t_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p + 1);
 
         for i in 1..=p {
-            let s_prime_i = random_vector(self.k);
+            let s_prime_i = random_vector(&mut rng, self.k);
             let bs = group2_matrix_vector_mul_msm(&dk.b_g2, &s_prime_i);
             let t_prime_i = vector_add_g2(&usk.t_g2[i - 1], &bs);
             t_prime_g2.push(t_prime_i);
             s_primes.push(s_prime_i);
         }
 
-        let s_prime_new = random_vector(self.k);
+        let s_prime_new = random_vector(&mut rng, self.k);
         let t_prime_new = group2_matrix_vector_mul_msm(&dk.b_g2, &s_prime_new);
         t_prime_g2.push(t_prime_new);
         s_primes.push(s_prime_new);
@@ -223,11 +224,11 @@ impl HIBKEM2 {
         }
     }
 
-    pub fn encrypt(&self, pk: &HIBKEM2PublicKey, id: &[Vec<u8>]) -> (Gt, HIBKEM2Ciphertext) {
+    pub fn encrypt(&self, mut rng: impl Rng, pk: &HIBKEM2PublicKey, id: &[Vec<u8>]) -> (Gt, HIBKEM2Ciphertext) {
         let p = id.len();
         assert!(p > 0 && p <= self.max_levels);
 
-        let r = random_vector(self.k);
+        let r = random_vector(&mut rng, self.k);
         let c0_g1 = group_matrix_vector_mul_msm(&pk.a_g1, &r);
 
         let n = pk.z_g1[0][0][0].len();

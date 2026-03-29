@@ -30,26 +30,26 @@ impl UnboundedAffineMAC {
         Self { k, gamma }
     }
 
-    pub fn gen_mac(&self) -> UnboundedAffineMACSecretKey {
-        let b = random_matrix(3 * self.k, self.k);
-        let b_tilde = random_matrix(2 * self.k, self.k);
+    pub fn gen_mac(&self, mut rng: impl Rng) -> UnboundedAffineMACSecretKey {
+        let b = random_matrix(&mut rng, 3 * self.k, self.k);
+        let b_tilde = random_matrix(&mut rng, 2 * self.k, self.k);
 
         let mut x_matrices = Vec::with_capacity(self.gamma);
         for _ in 0..self.gamma {
             let mut x_matrix = Vec::with_capacity(2);
             for _ in 0..2 {
-                x_matrix.push(random_matrix(self.k, 3 * self.k));
+                x_matrix.push(random_matrix(&mut rng, self.k, 3 * self.k));
             }
             x_matrices.push(x_matrix);
         }
 
-        let x_tilde1 = random_matrix(self.k, 2 * self.k);
-        let x_tilde2 = random_matrix(self.k, 2 * self.k);
+        let x_tilde1 = random_matrix(&mut rng, self.k, 2 * self.k);
+        let x_tilde2 = random_matrix(&mut rng, self.k, 2 * self.k);
         let mut x_tilde = Vec::with_capacity(2);
         x_tilde.push(x_tilde1);
         x_tilde.push(x_tilde2);
 
-        let x_prime = random_vector(self.k);
+        let x_prime = random_vector(&mut rng, self.k);
 
         UnboundedAffineMACSecretKey {
             b,
@@ -70,7 +70,7 @@ impl UnboundedAffineMAC {
         blake3_hash_to_bits(&prefix, self.gamma).to_bytes()
     }
 
-    pub fn tag(&self, sk: &UnboundedAffineMACSecretKey, m: &[Vec<u8>]) -> UnboundedAffineMACTag {
+    pub fn tag(&self, mut rng: impl Rng, sk: &UnboundedAffineMACSecretKey, m: &[Vec<u8>]) -> UnboundedAffineMACTag {
         let p = m.len();
 
         let mut t_g2 = Vec::with_capacity(p);
@@ -81,11 +81,11 @@ impl UnboundedAffineMAC {
         let mut t_tilde_fields: Vec<Vector> = Vec::with_capacity(p);
 
         for i in 0..p {
-            let s_i = random_vector(self.k);
+            let s_i = random_vector(&mut rng, self.k);
             let t_i = matrix_vector_mul(&sk.b, &s_i);
             t_fields.push(t_i.clone());
 
-            let s_tilde_i = random_vector(self.k);
+            let s_tilde_i = random_vector(&mut rng, self.k);
             let t_tilde_i = matrix_vector_mul(&sk.b_tilde, &s_tilde_i);
 
             t_tilde_fields.push(t_tilde_i.clone());
@@ -131,6 +131,7 @@ impl UnboundedAffineMAC {
 
     pub fn verify(
         &self,
+        mut rng: impl Rng,
         sk: &UnboundedAffineMACSecretKey,
         m: &[Vec<u8>],
         tag: &UnboundedAffineMACTag,
@@ -141,14 +142,14 @@ impl UnboundedAffineMAC {
             return false;
         }
 
-        let h_tilde = random_vector(self.k);
+        let h_tilde = random_vector(&mut rng, self.k);
 
         let mut h_g1 = Vec::with_capacity(p);
         let mut h0_g1 = Vec::with_capacity(p);
         let mut h0_tilde_g1 = Vec::with_capacity(p);
 
         for i in 0..p {
-            let h_i = random_vector(self.k);
+            let h_i = random_vector(&mut rng, self.k);
 
             let h_bits = self.hash_prefix(m, i + 1);
 

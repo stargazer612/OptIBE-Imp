@@ -1,16 +1,18 @@
+use rand::thread_rng;
 use ibe_schemes::*;
 
 #[test]
 fn test_ibkem1_ok() {
+    let mut rng = thread_rng();
     let k = 2;
     let msg_len = 128;
     let ibkem = IBKEM1::new(k, msg_len);
-    let (pk, sk) = ibkem.setup();
+    let (pk, sk) = ibkem.setup(&mut rng);
 
     let (_, identity) = generate_email_and_hash_identity(128);
 
-    let usk = ibkem.extract(&sk, &identity);
-    let (ct, k) = ibkem.encrypt(&pk, &identity);
+    let usk = ibkem.extract(&mut rng, &sk, &identity);
+    let (ct, k) = ibkem.encrypt(&mut rng, &pk, &identity);
     let k_dec = ibkem.decrypt(&usk, &ct);
 
     assert_eq!(k_dec, k)
@@ -18,16 +20,17 @@ fn test_ibkem1_ok() {
 
 #[test]
 fn test_ibkem1_fail() {
+    let mut rng = thread_rng();
     let k = 2;
     let msg_len = 128;
     let ibkem = IBKEM1::new(k, msg_len);
-    let (pk, sk) = ibkem.setup();
+    let (pk, sk) = ibkem.setup(&mut rng);
 
     let (_, identity) = generate_email_and_hash_identity(128);
-    let (ct, k) = ibkem.encrypt(&pk, &identity);
+    let (ct, k) = ibkem.encrypt(&mut rng, &pk, &identity);
 
     let (_, new_identity) = generate_email_and_hash_identity(128);
-    let new_usk = ibkem.extract(&sk, &new_identity);
+    let new_usk = ibkem.extract(&mut rng, &sk, &new_identity);
     let k_dec = ibkem.decrypt(&new_usk, &ct);
 
     assert_ne!(k_dec, k);

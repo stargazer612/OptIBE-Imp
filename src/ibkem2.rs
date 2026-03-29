@@ -47,11 +47,11 @@ impl IBKEM2 {
         }
     }
 
-    pub fn setup(&self) -> (IBKEM2PublicKey, IBKEM2SecretKey) {
+    pub fn setup(&self, mut rng: impl Rng) -> (IBKEM2PublicKey, IBKEM2SecretKey) {
         // we fix eta = 2k s.t. matrix formats for (y^T || x^T) * M
         let eta = 2 * self.k;
-        let m_matrix = random_matrix(self.k + eta, self.k);
-        let mac_sk = self.mac.gen_mac();
+        let m_matrix = random_matrix(&mut rng, self.k + eta, self.k);
+        let mac_sk = self.mac.gen_mac(&mut rng);
 
         let l = mac_sk.x_matrices.len();
 
@@ -60,7 +60,7 @@ impl IBKEM2 {
 
         for i in 0..l {
             // we use (k x k) instead of (k x n) to ensure format of y_i and x_i matches for concat
-            let y_i = random_matrix(self.k, self.k);
+            let y_i = random_matrix(&mut rng, self.k, self.k);
             let y_i_transposed = matrix_transpose(&y_i);
             let x_i_transposed = matrix_transpose(&mac_sk.x_matrices[i]);
             let z_i = matrix_concat_multiply(&y_i_transposed, &x_i_transposed, &m_matrix);
@@ -75,7 +75,7 @@ impl IBKEM2 {
         let mut z_prime_vectors = Vec::with_capacity(l_prime + 1);
 
         for i in 0..=l_prime {
-            let y_prime_i = random_vector(self.k);
+            let y_prime_i = random_vector(&mut rng, self.k);
             let combined = vector_concat(&y_prime_i, &mac_sk.x_prime[i]);
             let z_prime_i = matrix_transpose_vector_mul(&m_matrix, &combined);
 
@@ -92,7 +92,7 @@ impl IBKEM2 {
 
         let z_prime_vectors_g1 = matrix_lift_g1(&z_prime_vectors);
 
-        let (crs, _) = self.qanizk.gen_crs(&m_g1);
+        let (crs, _) = self.qanizk.gen_crs(&mut rng, &m_g1);
 
         let pk = IBKEM2PublicKey {
             m_matrix: m_g1,
@@ -110,10 +110,10 @@ impl IBKEM2 {
         (pk, sk)
     }
 
-    pub fn extract(&self, sk: &IBKEM2SecretKey, identity: &[u8]) -> IBKEM2UserSecretKey {
+    pub fn extract(&self, mut rng: impl Rng, sk: &IBKEM2SecretKey, identity: &[u8]) -> IBKEM2UserSecretKey {
         assert_eq!(identity.len() * 8, self.msg_len);
 
-        let tag = self.mac.tag(&sk.mac_sk, identity);
+        let tag = self.mac.tag(&mut rng, &sk.mac_sk, identity);
 
         // f_i(m) is specialized to the MAC we use
         let mut v_field = vector_zero::<Fr>(self.k);
@@ -138,10 +138,10 @@ impl IBKEM2 {
         }
     }
 
-    pub fn encrypt(&self, pk: &IBKEM2PublicKey, identity: &[u8]) -> (IBKEM2Ciphertext, Gt) {
+    pub fn encrypt(&self, mut rng: impl Rng, pk: &IBKEM2PublicKey, identity: &[u8]) -> (IBKEM2Ciphertext, Gt) {
         assert_eq!(identity.len() * 8, self.msg_len);
 
-        let r = random_vector(self.k);
+        let r = random_vector(&mut rng, self.k);
         let c0_g1 = group_matrix_vector_mul_msm(&pk.m_matrix, &r);
 
         let n = pk.z_matrices[0].len();
@@ -168,7 +168,7 @@ impl IBKEM2 {
             tag.extend_from_slice(&point.serialize_y());
         }
 
-        let proof = self.qanizk.prove(&pk.crs, &tag, &c0_g1, &r);
+        let proof = self.qanizk.prove(&mut rng, &pk.crs, &tag, &c0_g1, &r);
 
         let ciphertext = IBKEM2Ciphertext {
             c0_g1,

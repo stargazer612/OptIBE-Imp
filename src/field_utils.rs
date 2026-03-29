@@ -1,23 +1,23 @@
 use std::ops::Add;
 
-use rand::thread_rng;
+// use rand::thread_rng;
 
 use crate::curve::*;
 
 pub type Matrix<T> = Vec<Vec<T>>;
 pub type Vector = Vec<Fr>;
 
-pub fn random_field_element() -> Fr {
-    let mut rng = thread_rng();
+pub fn random_field_element(mut rng: impl Rng) -> Fr {
+    // let mut rng = thread_rng();
     Fr::rand(&mut rng)
 }
 
-pub fn random_vector(len: usize) -> Vector {
-    (0..len).map(|_| random_field_element()).collect()
+pub fn random_vector(mut rng: impl Rng, len: usize) -> Vector {
+    (0..len).map(|_| random_field_element(&mut rng)).collect()
 }
 
-pub fn random_matrix(rows: usize, cols: usize) -> Matrix<Fr> {
-    (0..rows).map(|_| random_vector(cols)).collect()
+pub fn random_matrix(mut rng: impl Rng, rows: usize, cols: usize) -> Matrix<Fr> {
+    (0..rows).map(|_| random_vector(&mut rng, cols)).collect()
 }
 
 pub fn matrix_vector_mul(matrix: &Matrix<Fr>, vector: &Vector) -> Vector {

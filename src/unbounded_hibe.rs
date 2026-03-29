@@ -68,10 +68,10 @@ impl UnboundedHIBE {
         blake3_hash_to_bits(&prefix, self.gamma).to_bytes()
     }
 
-    pub fn setup(&self) -> (HIBEPublicKey, HIBEDelegationKey, HIBESecretKey) {
-        let sk_mac = self.mac.gen_mac();
+    pub fn setup(&self, mut rng: impl Rng) -> (HIBEPublicKey, HIBEDelegationKey, HIBESecretKey) {
+        let sk_mac = self.mac.gen_mac(&mut rng);
 
-        let a_matrix = random_matrix(2 * self.k, self.k);
+        let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
 
         let mut y_matrices = Vec::with_capacity(self.gamma);
         let mut z_g1 = Vec::with_capacity(self.gamma);
@@ -85,7 +85,7 @@ impl UnboundedHIBE {
             let mut e_b = Vec::with_capacity(2);
 
             for b in 0..2 {
-                let y_matrix = random_matrix(self.k, 3 * self.k);
+                let y_matrix = random_matrix(&mut rng, self.k, 3 * self.k);
 
                 let x_t = matrix_transpose(&sk_mac.x_matrices[j][b]);
                 let y_t = matrix_transpose(&y_matrix);
@@ -115,7 +115,7 @@ impl UnboundedHIBE {
         let mut e_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
 
         for delta in 0..2 {
-            let y_tilde_matrix = random_matrix(self.k, 2 * self.k);
+            let y_tilde_matrix = random_matrix(&mut rng, self.k, 2 * self.k);
 
             let x_tilde_t = matrix_transpose(&sk_mac.x_tilde[delta]);
             let y_tilde_t = matrix_transpose(&y_tilde_matrix);
@@ -133,7 +133,7 @@ impl UnboundedHIBE {
             y_tilde.push(y_tilde_matrix);
         }
 
-        let y_prime = random_vector(self.k);
+        let y_prime = random_vector(&mut rng, self.k);
         let y_x_prime = vector_concat(&y_prime, &sk_mac.x_prime);
         let z_prime_field = vector_matrix_mul(&y_x_prime, &a_matrix);
         let z_prime_g1 = vector_lift_g1(&z_prime_field);
@@ -166,9 +166,9 @@ impl UnboundedHIBE {
         (pk, dk, sk)
     }
 
-    pub fn extract(&self, sk: &HIBESecretKey, id: &[Vec<u8>]) -> HIBEUserSecretKey {
+    pub fn extract(&self, mut rng: impl Rng, sk: &HIBESecretKey, id: &[Vec<u8>]) -> HIBEUserSecretKey {
         let p = id.len();
-        let tag: UnboundedAffineMACTag = self.mac.tag(&sk.sk_mac, id);
+        let tag: UnboundedAffineMACTag = self.mac.tag(&mut rng, &sk.sk_mac, id);
 
         let t_g2 = tag.t_g2;
         let t_tilde_g2 = tag.t_tilde_g2;
@@ -214,6 +214,7 @@ impl UnboundedHIBE {
 
     pub fn delegate(
         &self,
+        mut rng: impl Rng,
         dk: &HIBEDelegationKey,
         usk: &HIBEUserSecretKey,
         id_prefix: &[Vec<u8>],
@@ -251,11 +252,12 @@ impl UnboundedHIBE {
             v_tilde_g2: usk.v_tilde_g2.clone(),
         };
 
-        self.rerand_usk(dk, &id_prime, &usk_extended)
+        self.rerand_usk(&mut rng, dk, &id_prime, &usk_extended)
     }
 
     pub fn rerand_usk(
         &self,
+        mut rng: impl Rng,
         dk: &HIBEDelegationKey,
         id: &[Vec<u8>],
         usk: &HIBEUserSecretKey,
@@ -270,8 +272,8 @@ impl UnboundedHIBE {
         let mut v_tilde_prime_g2 = usk.v_tilde_g2.clone();
 
         for i in 0..p {
-            let s_prime_i = random_vector(self.k);
-            let s_tilde_prime_i = random_vector(self.k);
+            let s_prime_i = random_vector(&mut rng, self.k);
+            let s_tilde_prime_i = random_vector(&mut rng, self.k);
 
             let b_s = group2_matrix_vector_mul_msm(&dk.b_g2, &s_prime_i);
             t_prime_g2.push(vector_add_g2(&usk.t_g2[i], &b_s));
@@ -318,10 +320,10 @@ impl UnboundedHIBE {
         }
     }
 
-    pub fn encrypt(&self, pk: &HIBEPublicKey, id: &[Vec<u8>]) -> (Gt, HIBECiphertext) {
+    pub fn encrypt(&self, mut rng: impl Rng, pk: &HIBEPublicKey, id: &[Vec<u8>]) -> (Gt, HIBECiphertext) {
         let p = id.len();
 
-        let r = random_vector(self.k);
+        let r = random_vector(&mut rng, self.k);
         let c4_g1 = group_matrix_vector_mul_msm(&pk.a_g1, &r);
 
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
@@ -331,7 +333,7 @@ impl UnboundedHIBE {
         let mut c3_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
 
         for i in 0..p {
-            let r_i = random_vector(self.k);
+            let r_i = random_vector(&mut rng, self.k);
 
             let c2_g1_i = group_matrix_vector_mul_msm(&pk.a_g1, &r_i);
             c2_g1.push(c2_g1_i);

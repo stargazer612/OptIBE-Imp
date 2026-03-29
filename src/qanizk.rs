@@ -32,10 +32,10 @@ impl QANIZK {
         Self { k, lambda }
     }
 
-    pub fn gen_crs(&self, m1_matrix: &Matrix<G1>) -> (CRS, Trapdoor) {
-        let a_matrix = random_matrix(self.k + 1, self.k);
-        let b_matrix = random_matrix(self.k, self.k);
-        let k_matrix = random_matrix(m1_matrix.len(), self.k + 1);
+    pub fn gen_crs(&self, mut rng: impl Rng, m1_matrix: &Matrix<G1>) -> (CRS, Trapdoor) {
+        let a_matrix = random_matrix(&mut rng, self.k + 1, self.k);
+        let b_matrix = random_matrix(&mut rng, self.k, self.k);
+        let k_matrix = random_matrix(&mut rng, m1_matrix.len(), self.k + 1);
 
         let a_g2: Matrix<G2> = matrix_lift_g2(&a_matrix);
         let ka_g2 = matrix_multiply_lift_g2(&k_matrix, &a_matrix);
@@ -51,7 +51,7 @@ impl QANIZK {
             let mut b_kjb_row = Vec::with_capacity(2);
 
             for _ in 0..2 {
-                let kjb_matrix = random_matrix(self.k, self.k + 1);
+                let kjb_matrix = random_matrix(&mut rng, self.k, self.k + 1);
                 let kjb_row_a_g2 = matrix_multiply_lift_g2(&kjb_matrix, &a_matrix);
                 kjb_row_a.push(kjb_row_a_g2);
 
@@ -123,8 +123,8 @@ impl QANIZK {
         result
     }
 
-    pub fn prove(&self, crs: &CRS, tag: &[u8], c0_g1: &Vec<G1>, r: &Vector) -> QANIZKProof {
-        let s = random_vector(self.k);
+    pub fn prove(&self, mut rng: impl Rng, crs: &CRS, tag: &[u8], c0_g1: &Vec<G1>, r: &Vector) -> QANIZKProof {
+        let s = random_vector(&mut rng, self.k);
         let t1_g1 = group_matrix_vector_mul_msm(&crs.b_g1, &s);
 
         let hash_input = self.hash_tag_c0_t1(tag, c0_g1, &t1_g1);

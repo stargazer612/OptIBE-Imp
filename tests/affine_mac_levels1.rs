@@ -1,29 +1,32 @@
+use rand::thread_rng;
 use ibe_schemes::*;
 
 #[test]
 fn affine_mac_levels1_single_level_ok() {
+    let mut rng = thread_rng();
     let k = 2;
     let max_levels = 3;
     let identity_len = 8;
     let mac = AffineMacLevels1::new(k, max_levels, identity_len);
-    let sk = mac.gen_mac();
+    let sk = mac.gen_mac(&mut rng);
 
     let messages = vec![generate_random_message_bits(identity_len)];
-    let tag = mac.tag(&sk, &messages);
+    let tag = mac.tag(&mut rng, &sk, &messages);
     let check = mac.verify(&sk, &messages, &tag);
     assert!(check);
 }
 
 #[test]
 fn affine_mac_levels1_single_level_fail() {
+    let mut rng = thread_rng();
     let k = 2;
     let max_levels = 3;
     let identity_len = 8;
     let mac = AffineMacLevels1::new(k, max_levels, identity_len);
-    let sk = mac.gen_mac();
+    let sk = mac.gen_mac(&mut rng);
 
     let messages = vec![generate_random_message_bits(identity_len)];
-    let tag = mac.tag(&sk, &messages);
+    let tag = mac.tag(&mut rng, &sk, &messages);
 
     let wrong_messages = vec![generate_random_message_bits(identity_len)];
     let check = mac.verify(&sk, &wrong_messages, &tag);
@@ -32,18 +35,19 @@ fn affine_mac_levels1_single_level_fail() {
 
 #[test]
 fn affine_mac_levels1_max_depth_ok() {
+    let mut rng = thread_rng();
     let k = 2;
     let max_levels = 4;
     let identity_len = 8;
     let mac = AffineMacLevels1::new(k, max_levels, identity_len);
-    let sk = mac.gen_mac();
+    let sk = mac.gen_mac(&mut rng);
 
     let messages = vec![
         generate_random_message_bits(identity_len),
         generate_random_message_bits(identity_len),
         generate_random_message_bits(identity_len),
     ];
-    let tag = mac.tag(&sk, &messages);
+    let tag = mac.tag(&mut rng, &sk, &messages);
     let check = mac.verify(&sk, &messages, &tag);
     assert!(check);
 }
@@ -51,11 +55,12 @@ fn affine_mac_levels1_max_depth_ok() {
 #[test]
 #[should_panic(expected = "Invalid depth p")]
 fn affine_mac_levels1_max_depth_fail() {
+    let mut rng = thread_rng();
     let k = 2;
     let max_levels = 3;
     let identity_len = 8;
     let mac = AffineMacLevels1::new(k, max_levels, identity_len);
-    let sk = mac.gen_mac();
+    let sk = mac.gen_mac(&mut rng);
 
     let messages = vec![
         generate_random_message_bits(identity_len),
@@ -64,22 +69,23 @@ fn affine_mac_levels1_max_depth_fail() {
         generate_random_message_bits(identity_len),
     ];
 
-    mac.tag(&sk, &messages);
+    mac.tag(&mut rng, &sk, &messages);
 }
 
 #[test]
 fn affine_mac_levels1_hierarchy_mismatch_fail() {
+    let mut rng = thread_rng();
     let k = 2;
     let max_levels = 3;
     let identity_len = 8;
     let mac = AffineMacLevels1::new(k, max_levels, identity_len);
-    let sk = mac.gen_mac();
+    let sk = mac.gen_mac(&mut rng);
 
     let messages = vec![
         generate_random_message_bits(identity_len),
         generate_random_message_bits(identity_len),
     ];
-    let tag = mac.tag(&sk, &messages);
+    let tag = mac.tag(&mut rng, &sk, &messages);
 
     let wrong_messages = vec![messages[0].clone()];
     let check = mac.verify(&sk, &wrong_messages, &tag);
@@ -88,25 +94,27 @@ fn affine_mac_levels1_hierarchy_mismatch_fail() {
 
 #[test]
 fn affine_mac_levels1_longer_identity_ok() {
+    let mut rng = thread_rng();
     let k = 2;
     let max_levels = 3;
     let identity_len = 128;
     let mac = AffineMacLevels1::new(k, max_levels, identity_len);
-    let sk = mac.gen_mac();
+    let sk = mac.gen_mac(&mut rng);
 
     let messages = vec![generate_random_message_bits(identity_len)];
-    let tag = mac.tag(&sk, &messages);
+    let tag = mac.tag(&mut rng, &sk, &messages);
     let check = mac.verify(&sk, &messages, &tag);
     assert!(check);
 }
 
 #[test]
 fn affine_mac_levels1_prefix_mismatch_fail() {
+    let mut rng = thread_rng();
     let k = 2;
     let max_levels = 3;
     let identity_len = 8;
     let mac = AffineMacLevels1::new(k, max_levels, identity_len);
-    let sk = mac.gen_mac();
+    let sk = mac.gen_mac(&mut rng);
 
     let id1 = generate_random_message_bits(identity_len);
     let id2 = generate_random_message_bits(identity_len);
@@ -115,22 +123,23 @@ fn affine_mac_levels1_prefix_mismatch_fail() {
     let messages_2 = vec![id1.clone(), id2.clone()];
     let messages_3 = vec![id1.clone(), id2.clone(), id3.clone()];
 
-    let tag_2 = mac.tag(&sk, &messages_2);
+    let tag_2 = mac.tag(&mut rng, &sk, &messages_2);
 
     assert!(!mac.verify(&sk, &messages_3, &tag_2));
 }
 
 #[test]
 fn affine_mac_levels1_randomness_check() {
+    let mut rng = thread_rng();
     let k = 2;
     let max_levels = 2;
     let identity_len = 8;
     let mac = AffineMacLevels1::new(k, max_levels, identity_len);
-    let sk = mac.gen_mac();
+    let sk = mac.gen_mac(&mut rng);
 
     let messages = vec![generate_random_message_bits(identity_len)];
-    let tag1 = mac.tag(&sk, &messages);
-    let tag2 = mac.tag(&sk, &messages);
+    let tag1 = mac.tag(&mut rng, &sk, &messages);
+    let tag2 = mac.tag(&mut rng, &sk, &messages);
 
     assert!(mac.verify(&sk, &messages, &tag1));
     assert!(mac.verify(&sk, &messages, &tag2));

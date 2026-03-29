@@ -28,13 +28,13 @@ impl AffineMAC {
         Self { k, msg_len }
     }
 
-    pub fn gen_mac(&self) -> SecretKey {
-        let b = random_matrix(self.k, self.k);
+    pub fn gen_mac(&self, mut rng: impl Rng) -> SecretKey {
+        let b = random_matrix(&mut rng, self.k, self.k);
         let mut x_matrices = Vec::with_capacity(2 * self.msg_len);
         for _ in 0..2 * self.msg_len {
-            x_matrices.push(random_matrix(2 * self.k, self.k));
+            x_matrices.push(random_matrix(&mut rng, 2 * self.k, self.k));
         }
-        let x_prime = vec![random_vector(2 * self.k)];
+        let x_prime = vec![random_vector(&mut rng, 2 * self.k)];
         SecretKey {
             b,
             x_matrices,
@@ -42,10 +42,10 @@ impl AffineMAC {
         }
     }
 
-    pub fn tag(&self, sk: &SecretKey, message: &[u8]) -> Tag {
+    pub fn tag(&self, mut rng: impl Rng, sk: &SecretKey, message: &[u8]) -> Tag {
         assert_eq!(message.len() * 8, self.msg_len);
 
-        let s = random_vector(self.k);
+        let s = random_vector(&mut rng, self.k);
         let t_field = matrix_vector_mul(&sk.b, &s);
 
         let mut x_m = matrix_zero(2 * self.k, self.k);

@@ -35,8 +35,8 @@ impl AffineMacLevels2 {
         }
     }
 
-    pub fn gen_mac(&self) -> AffineMacLevels2SecretKey {
-        let b = random_matrix(3 * self.k, self.k);
+    pub fn gen_mac(&self, mut rng: impl Rng) -> AffineMacLevels2SecretKey {
+        let b = random_matrix(&mut rng, 3 * self.k, self.k);
         let mut x_matrices = Vec::with_capacity(self.max_levels);
         for i in 1..=self.max_levels {
             let num_j = i * self.identity_len;
@@ -44,7 +44,7 @@ impl AffineMacLevels2 {
             for _j in 0..num_j {
                 let mut b_matrices = Vec::with_capacity(2);
                 for _b in 0..2 {
-                    let x_matrix = random_matrix(self.k, 3 * self.k);
+                    let x_matrix = random_matrix(&mut rng, self.k, 3 * self.k);
                     b_matrices.push(x_matrix);
                 }
 
@@ -54,7 +54,7 @@ impl AffineMacLevels2 {
             x_matrices.push(i_matrices);
         }
 
-        let x_prime = random_vector(self.k);
+        let x_prime = random_vector(&mut rng, self.k);
 
         AffineMacLevels2SecretKey {
             b,
@@ -63,14 +63,14 @@ impl AffineMacLevels2 {
         }
     }
 
-    pub fn tag(&self, sk_mac: &AffineMacLevels2SecretKey, m: &[Vec<u8>]) -> AffineMacLevels2Tag {
+    pub fn tag(&self, mut rng: impl Rng, sk_mac: &AffineMacLevels2SecretKey, m: &[Vec<u8>]) -> AffineMacLevels2Tag {
         let p = m.len();
         assert!(p > 0 && p <= self.max_levels, "Invalid depth p");
 
         let mut t_fields: Vec<Vector> = Vec::with_capacity(p);
         let mut t_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
         for _i in 0..p {
-            let s_i = random_vector(self.k);
+            let s_i = random_vector(&mut rng, self.k);
             let t_i = matrix_vector_mul(&sk_mac.b, &s_i);
             t_g2.push(vector_lift_g2(&t_i));
             t_fields.push(t_i);
