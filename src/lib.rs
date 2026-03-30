@@ -44,7 +44,7 @@ pub trait HIBEScheme {
     ) -> Self::USK;
 }
 
-mod _excluded;
+pub mod _excluded;
 
 pub mod affine_mac;
 pub mod affine_mac_levels1;

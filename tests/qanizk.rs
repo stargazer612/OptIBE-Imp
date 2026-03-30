@@ -1,5 +1,7 @@
+use ibe_schemes::_excluded::qanizk::*;
 use ibe_schemes::curve::*;
-use ibe_schemes::*;
+use ibe_schemes::field_utils::*;
+use ibe_schemes::hashing::*;
 use rand::thread_rng;
 
 #[test]

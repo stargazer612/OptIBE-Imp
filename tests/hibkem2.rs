@@ -1,4 +1,5 @@
-use ibe_schemes::*;
+use ibe_schemes::_excluded::hibkem2::*;
+use ibe_schemes::hashing::*;
 use rand::thread_rng;
 
 #[test]
