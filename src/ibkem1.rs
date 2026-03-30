@@ -21,12 +21,14 @@ pub struct IBKEM1SecretKey {
 }
 
 pub struct IBKEM1UserSecretKey {
+    pub identity: String,
     pub t_g2: Vector<G2>,
     pub u_g2: Vector<G2>,
     pub v_g2: Vector<G2>,
 }
 
 pub struct IBKEM1Ciphertext {
+    pub identity: String,
     pub c0_g1: Vector<G1>,
     pub c1_g1: Vector<G1>,
 }
@@ -123,6 +125,7 @@ impl IBKEM1 {
         let v_g2 = vector_lift_g2(&v_field);
 
         IBKEM1UserSecretKey {
+            identity: identity,
             t_g2: tag.t_g2,
             u_g2: tag.u_g2,
             v_g2,
@@ -158,16 +161,24 @@ impl IBKEM1 {
 
         let k_gt = pairing(k_g1, G2::generator());
 
-        let ciphertext = IBKEM1Ciphertext { c0_g1, c1_g1 };
+        let ciphertext = IBKEM1Ciphertext {
+            identity,
+            c0_g1,
+            c1_g1,
+        };
         (ciphertext, k_gt)
     }
 
-    pub fn decrypt(&self, usk: &IBKEM1UserSecretKey, ciphertext: &IBKEM1Ciphertext) -> Gt {
+    pub fn decrypt(&self, usk: &IBKEM1UserSecretKey, ct: &IBKEM1Ciphertext) -> Option<Gt> {
+        if &usk.identity != &ct.identity {
+            return None;
+        }
+
         let mut w_g2 = usk.v_g2.clone();
         w_g2.extend_from_slice(&usk.u_g2);
 
-        let c0_g1 = &ciphertext.c0_g1;
-        let c1_g1 = &ciphertext.c1_g1;
+        let c0_g1 = &ct.c0_g1;
+        let c1_g1 = &ct.c1_g1;
         assert_ne!(c0_g1.len(), 0);
         assert_ne!(c1_g1.len(), 0);
         assert_eq!(c0_g1.len(), w_g2.len());
@@ -184,6 +195,6 @@ impl IBKEM1 {
             g2s.push(-t);
         }
 
-        multi_pairing(&g1s, &g2s)
+        Some(multi_pairing(&g1s, &g2s))
     }
 }
