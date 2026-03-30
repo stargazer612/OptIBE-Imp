@@ -1,8 +1,11 @@
 use ibe_schemes::_excluded::qanizk::*;
 use ibe_schemes::curve::*;
 use ibe_schemes::field_utils::*;
-use ibe_schemes::hashing::*;
 use rand::thread_rng;
+
+fn generate_random_message_128() -> Vec<u8> {
+    (0..16).map(|_| rand::random::<u8>()).collect()
+}
 
 #[test]
 fn qanizk_ok() {

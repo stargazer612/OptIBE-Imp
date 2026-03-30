@@ -11,14 +11,6 @@ pub fn blake3_hash_to_bits(input: &[u8], num_bits: usize) -> BitVec {
     bits
 }
 
-pub fn blake3_hash_bytes(input: &[u8]) -> Vec<u8> {
-    Blake3::default().hash(input).to_vec()
-}
-
-pub fn generate_random_message_128() -> Vec<u8> {
-    (0..16).map(|_| rand::random::<u8>()).collect()
-}
-
 pub fn generate_random_message_bits(num_bits: usize) -> Vec<u8> {
     assert!(num_bits % 8 == 0, "num_bits must be divisible by 8");
     let num_bytes = num_bits / 8;
