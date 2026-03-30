@@ -7,8 +7,8 @@ pub struct SecretKey {
     pub b: Matrix<Fr>,
     // x_matrices = [x_{0,0}, x_{0,1}, x_{1,0}, x_{1,1}, ..., x_{l-1,0}, x_{l-1,1}]
     pub x_matrices: Vec<Matrix<Fr>>,
-    // x_prime = [x'_{0}]
-    pub x_prime: Vec<Vector>,
+    // x_prime = x'_{0} (only one element because we use l_prime = 0)
+    pub x_prime: Vector,
 }
 
 pub struct Tag {
@@ -34,7 +34,7 @@ impl AffineMAC {
         for _ in 0..2 * self.msg_len {
             x_matrices.push(random_matrix(&mut rng, 2 * self.k, self.k));
         }
-        let x_prime = vec![random_vector(&mut rng, 2 * self.k)];
+        let x_prime = random_vector(&mut rng, 2 * self.k);
         SecretKey {
             b,
             x_matrices,
@@ -56,7 +56,7 @@ impl AffineMAC {
         }
 
         let mut u_field = matrix_vector_mul(&x_m, &t_field);
-        u_field = vector_add(&u_field, &sk.x_prime[0]);
+        u_field = vector_add(&u_field, &sk.x_prime);
 
         let t_g2: Vec<G2> = vector_lift_g2(&t_field);
         let u_g2: Vec<G2> = vector_lift_g2(&u_field);
@@ -79,7 +79,7 @@ impl AffineMAC {
             x_m = matrix_add(&x_m, x_i);
         }
 
-        let x_prime = vector_lift_g2(&sk.x_prime[0]);
+        let x_prime = vector_lift_g2(&sk.x_prime);
         let mut expected = matrix_vector_g2_mul_msm(&x_m, &tag.t_g2);
         expected = vector_add_g2(&expected, &x_prime);
 

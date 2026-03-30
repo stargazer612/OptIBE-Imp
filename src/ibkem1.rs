@@ -70,9 +70,9 @@ impl IBKEM1 {
         let mut y_prime_vectors = Vec::with_capacity(l_prime + 1);
         let mut z_prime_vectors = Vec::with_capacity(l_prime + 1);
 
-        for i in 0..=l_prime {
+        for _ in 0..=l_prime {
             let y_prime_i = random_vector(&mut rng, self.k);
-            let combined = vector_concat(&y_prime_i, &mac_sk.x_prime[i]);
+            let combined = vector_concat(&y_prime_i, &mac_sk.x_prime);
             let z_prime_i = matrix_transpose_vector_mul(&m_matrix, &combined);
 
             y_prime_vectors.push(y_prime_i);
