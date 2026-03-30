@@ -1,6 +1,5 @@
 //src/ibkem1.rs
 use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
-use crate::bit_utils::bit_at;
 use crate::field_utils::*;
 use crate::hashing::*;
 
@@ -102,18 +101,17 @@ impl IBKEM1 {
         &self,
         mut rng: impl Rng,
         sk: &IBKEM1SecretKey,
-        identity: &str,
+        identity: String,
     ) -> IBKEM1UserSecretKey {
-        let tag = self.mac.tag(&mut rng, &sk.mac_sk, String::from(identity));
+        let tag = self.mac.tag(&mut rng, &sk.mac_sk, identity.clone());
 
-        let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
-        let identity = bits.to_bytes();
+        let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
 
         // f_i(m) is specialized to the MAC we use
         let mut v_field = vector_zero::<Fr>(self.k);
-        for i in 0..self.msg_len {
-            let b = bit_at(i, &identity);
-            let y_i = &sk.y_matrices[2 * i + b];
+        //for i in 0..self.msg_len {
+        for (i, b) in id_bits.iter().enumerate() {
+            let y_i = &sk.y_matrices[2 * i + b as usize];
 
             let y_i_t = matrix_vector_mul(&y_i, &tag.t_field);
             v_field = vector_add(&v_field, &y_i_t);
@@ -135,10 +133,10 @@ impl IBKEM1 {
         &self,
         mut rng: impl Rng,
         pk: &IBKEM1PublicKey,
-        identity: &str,
+        identity: String,
     ) -> (IBKEM1Ciphertext, Gt) {
-        let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
-        let identity = bits.to_bytes();
+        let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        //let identity = bits.to_bytes();
 
         let r = random_vector(&mut rng, self.k);
         let c0_g1 = group_matrix_vector_mul_msm(&pk.m_matrix, &r);
@@ -147,9 +145,10 @@ impl IBKEM1 {
         let mut z_i_sum = matrix_zero::<G1>(n, self.k);
 
         // f_i(m) is specialized to the MAC we use here
-        for i in 0..self.msg_len {
-            let b = bit_at(i, &identity);
-            let z_i = &pk.z_matrices[2 * i + b];
+        //for i in 0..self.msg_len {
+        for (i, b) in id_bits.iter().enumerate() {
+            //let b = bit_at(i, &identity);
+            let z_i = &pk.z_matrices[2 * i + b as usize];
             z_i_sum = matrix_add(&z_i_sum, &z_i);
         }
         let c1_g1 = group_matrix_vector_mul_msm(&z_i_sum, &r);
