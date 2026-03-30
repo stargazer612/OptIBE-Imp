@@ -116,7 +116,6 @@ impl IBEScheme for IBKEM1 {
 
         // f_i(m) is specialized to the MAC we use
         let mut v_field = vector_zero::<Fr>(self.k);
-        //for i in 0..self.msg_len {
         for (i, b) in id_bits.iter().enumerate() {
             let y_i = &sk.y_matrices[2 * i + b as usize];
 
@@ -139,7 +138,6 @@ impl IBEScheme for IBKEM1 {
 
     fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: String) -> (CT, Gt) {
         let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
-        //let identity = bits.to_bytes();
 
         let r = random_vector(&mut rng, self.k);
         let c0_g1 = group_matrix_vector_mul_msm(&pk.m_matrix, &r);
@@ -148,9 +146,7 @@ impl IBEScheme for IBKEM1 {
         let mut z_i_sum = matrix_zero::<G1>(n, self.k);
 
         // f_i(m) is specialized to the MAC we use here
-        //for i in 0..self.msg_len {
         for (i, b) in id_bits.iter().enumerate() {
-            //let b = bit_at(i, &identity);
             let z_i = &pk.z_matrices[2 * i + b as usize];
             z_i_sum = matrix_add(&z_i_sum, &z_i);
         }
