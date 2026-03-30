@@ -44,34 +44,28 @@ pub trait HIBEScheme {
     ) -> Self::USK;
 }
 
+mod _excluded;
+
 pub mod affine_mac;
 pub mod affine_mac_levels1;
-pub mod affine_mac_levels2;
 pub mod bit_utils;
 pub mod blake3;
 pub mod curve;
 pub mod field_utils;
 pub mod hashing;
 pub mod hibkem1;
-pub mod hibkem2;
 pub mod ibkem1;
-pub mod ibkem2;
 pub mod pes;
-pub mod qanizk;
 pub mod unbounded_affine_mac;
 pub mod unbounded_hibe;
 
 pub use affine_mac::*;
 pub use affine_mac_levels1::*;
-pub use affine_mac_levels2::*;
 pub use bit_utils::*;
 pub use blake3::*;
 pub use field_utils::*;
 pub use hashing::*;
 pub use hibkem1::*;
-pub use hibkem2::*;
 pub use ibkem1::*;
-pub use ibkem2::*;
-pub use qanizk::*;
 pub use unbounded_affine_mac::*;
 pub use unbounded_hibe::*;

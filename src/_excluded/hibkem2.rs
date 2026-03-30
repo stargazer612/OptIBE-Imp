@@ -1,4 +1,4 @@
-use crate::affine_mac_levels2::{AffineMacLevels2, AffineMacLevels2SecretKey, AffineMacLevels2Tag};
+use super::affine_mac_levels2::{AffineMacLevels2, AffineMacLevels2SecretKey, AffineMacLevels2Tag};
 use crate::bit_utils::bit_at;
 use crate::curve::*;
 use crate::field_utils::*;
