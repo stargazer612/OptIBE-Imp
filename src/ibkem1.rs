@@ -8,13 +8,15 @@ pub struct IBKEM1PublicKey {
     pub m_matrix: Matrix<G1>,
     // z_matrices = [z_{0,0}, z_{0,1}, z_{1,0}, z_{1,1}, ..., z_{l-1,0}, z_{l-1,1}]
     pub z_matrices: Vec<Matrix<G1>>,
-    pub z_prime_vectors: Matrix<G1>,
+    // z_prime = z'_{0} (single vector only because we have l_prime = 0)
+    pub z_prime: Vector<G1>,
 }
 
 pub struct IBKEM1SecretKey {
     pub mac_sk: MACSecretKey,
     pub y_matrices: Vec<Matrix<Fr>>,
-    pub y_prime_vectors: Vec<Vector<Fr>>,
+    // y_prime = y'_{0} (single vector only because we have l_prime = 0)
+    pub y_prime: Vector<Fr>,
 }
 
 pub struct IBKEM1UserSecretKey {
@@ -66,18 +68,9 @@ impl IBKEM1 {
         }
 
         // specialized to l_prime = 0 based on the MAC we use
-        let l_prime = 0;
-        let mut y_prime_vectors = Vec::with_capacity(l_prime + 1);
-        let mut z_prime_vectors = Vec::with_capacity(l_prime + 1);
-
-        for _ in 0..=l_prime {
-            let y_prime_i = random_vector(&mut rng, self.k);
-            let combined = vector_concat(&y_prime_i, &mac_sk.x_prime);
-            let z_prime_i = matrix_transpose_vector_mul(&m_matrix, &combined);
-
-            y_prime_vectors.push(y_prime_i);
-            z_prime_vectors.push(z_prime_i);
-        }
+        let y_prime = random_vector(&mut rng, self.k);
+        let combined = vector_concat(&y_prime, &mac_sk.x_prime);
+        let z_prime = matrix_transpose_vector_mul(&m_matrix, &combined);
 
         let m_g1 = matrix_lift_g1(&m_matrix);
 
@@ -86,18 +79,18 @@ impl IBKEM1 {
             .map(|matrix| matrix_lift_g1(&matrix))
             .collect();
 
-        let z_prime_vectors_g1 = matrix_lift_g1(&z_prime_vectors);
+        let z_prime_g1 = vector_lift_g1(&z_prime);
 
         let pk = IBKEM1PublicKey {
             m_matrix: m_g1,
             z_matrices: z_matrices_g1,
-            z_prime_vectors: z_prime_vectors_g1,
+            z_prime: z_prime_g1,
         };
 
         let sk = IBKEM1SecretKey {
             mac_sk,
             y_matrices,
-            y_prime_vectors,
+            y_prime,
         };
 
         (pk, sk)
@@ -124,8 +117,7 @@ impl IBKEM1 {
         }
 
         // Specialized to l_prime = 0 and f'_0(m) = 1 based on the MAC we use
-        let y_prime = &sk.y_prime_vectors[0];
-        v_field = vector_add(&v_field, &y_prime);
+        v_field = vector_add(&v_field, &sk.y_prime);
 
         let v_g2 = vector_lift_g2(&v_field);
 
@@ -159,8 +151,7 @@ impl IBKEM1 {
         let c1_g1 = group_matrix_vector_mul_msm(&z_i_sum, &r);
 
         // Specialized to l_prime = 0 and f'_0(m) = 1 based on the MAC we use
-        let z_prime = &pk.z_prime_vectors[0];
-        let k_g1 = vector_dot_g1(&r, &z_prime);
+        let k_g1 = vector_dot_g1(&r, &pk.z_prime);
 
         let k_gt = pairing(k_g1, G2::generator());
 
