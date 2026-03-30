@@ -1,8 +1,8 @@
 use std::cmp::min;
 
-use super::HIBEScheme;
 use super::utils::*;
 
+use crate::HIBEScheme;
 use crate::curve::*;
 
 pub struct MSK {

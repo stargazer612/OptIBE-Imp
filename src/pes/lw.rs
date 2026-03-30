@@ -1,6 +1,6 @@
-use super::HIBEScheme;
 use super::utils::*;
 
+use crate::HIBEScheme;
 use crate::curve::*;
 
 pub struct MSK {

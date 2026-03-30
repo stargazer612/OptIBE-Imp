@@ -6,7 +6,7 @@ use std::time::Instant;
 use std::hint::black_box as blb;
 
 use ibe_schemes::curve::*;
-use ibe_schemes::pes::{HIBEScheme, IBEScheme};
+use ibe_schemes::{HIBEScheme, IBEScheme};
 
 fn rand_string(len: usize) -> String {
     let mut rng = thread_rng();

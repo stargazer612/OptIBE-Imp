@@ -1,7 +1,7 @@
 use rand::thread_rng;
 
 use ibe_schemes::curve::*;
-use ibe_schemes::pes::{HIBEScheme, IBEScheme};
+use ibe_schemes::{HIBEScheme, IBEScheme};
 
 fn run_ibe_scheme<T: IBEScheme>(
     scheme: T,

@@ -1,5 +1,4 @@
-use super::IBEScheme;
-
+use crate::IBEScheme;
 use crate::curve::*;
 
 pub struct MSK {
