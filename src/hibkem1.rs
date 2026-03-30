@@ -6,7 +6,7 @@ use crate::field_utils::*;
 pub struct HIBKEM1PublicKey {
     pub a_g1: Matrix<G1>,
     pub z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
-    pub z_prime_g1: Vec<G1>,
+    pub z_prime_g1: Vector<G1>,
 }
 
 pub struct HIBKEM1DelegationKey {
@@ -22,19 +22,19 @@ pub struct HIBKEM1SecretKey {
 }
 
 pub struct HIBKEM1UserSecretKey {
-    pub t_g2: Vec<G2>,
-    pub u_g2: Vec<G2>,
-    pub v_g2: Vec<G2>,
+    pub t_g2: Vector<G2>,
+    pub u_g2: Vector<G2>,
+    pub v_g2: Vector<G2>,
 }
 
 pub struct HIBKEM1UserDelegationKey {
-    pub d_g2: Vec<Vec<Vec<Vec<G2>>>>,
-    pub e_g2: Vec<Vec<Vec<Vec<G2>>>>,
+    pub d_g2: Vec<Vec<Vec<Vector<G2>>>>,
+    pub e_g2: Vec<Vec<Vec<Vector<G2>>>>,
 }
 
 pub struct HIBKEM1Ciphertext {
-    pub c0_g1: Vec<G1>,
-    pub c1_g1: Vec<G1>,
+    pub c0_g1: Vector<G1>,
+    pub c1_g1: Vector<G1>,
 }
 
 pub struct HIBKEM1 {
