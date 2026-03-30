@@ -20,14 +20,14 @@ pub struct IBKEM1SecretKey {
 }
 
 pub struct IBKEM1UserSecretKey {
-    pub t_g2: Vec<G2>,
-    pub u_g2: Vec<G2>,
-    pub v_g2: Vec<G2>,
+    pub t_g2: Vector<G2>,
+    pub u_g2: Vector<G2>,
+    pub v_g2: Vector<G2>,
 }
 
 pub struct IBKEM1Ciphertext {
-    pub c0_g1: Vec<G1>,
-    pub c1_g1: Vec<G1>,
+    pub c0_g1: Vector<G1>,
+    pub c1_g1: Vector<G1>,
 }
 
 pub struct IBKEM1 {
