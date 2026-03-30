@@ -34,22 +34,22 @@ pub struct CT {
     c_i_alt: Vec<G1>,
 }
 
-pub struct LW {}
+pub struct ACLWR {}
 
-impl LW {
-    pub fn new() -> LW {
+impl ACLWR {
+    pub fn new() -> ACLWR {
         Self {}
     }
 }
 
-impl HIBEScheme for LW {
+impl HIBEScheme for ACLWR {
     type MPK = MPK;
     type MSK = MSK;
     type USK = USK;
     type CT = CT;
 
     fn name(&self) -> String {
-        String::from("lw")
+        String::from("ac_lwr")
     }
 
     fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {

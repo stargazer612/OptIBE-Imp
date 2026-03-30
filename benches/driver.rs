@@ -2,11 +2,11 @@ use clap::{Arg, Command, value_parser};
 use criterion::Criterion;
 
 use ibe_schemes::pes::a_lostw::ALOSTW;
+use ibe_schemes::pes::ac_lwr::ACLWR;
 use ibe_schemes::pes::bb::BB;
 use ibe_schemes::pes::bf::BF;
 use ibe_schemes::pes::gctc::GCTC;
 use ibe_schemes::pes::hiberella::Hiberella;
-use ibe_schemes::pes::lw::LW;
 
 mod common;
 use common::*;
@@ -20,7 +20,7 @@ enum BMOpts {
         algorithm: String,
         id_len: usize,
     },
-    LW {
+    ACLWR {
         algorithm: String,
         id_len: usize,
         depth: usize,
@@ -57,7 +57,7 @@ fn parse_opts() -> BMOpts {
         .arg(Arg::new("scheme")
              .long("scheme")
              .required(true)
-             .value_parser(["bb", "bf", "lw", "a_lostw", "gctc", "hiberella"])
+             .value_parser(["bb", "bf", "aclwr", "a_lostw", "gctc", "hiberella"])
              .help("The name of the scheme to benchmark"))
 
 	// the algorithm to run
@@ -114,12 +114,12 @@ fn parse_opts() -> BMOpts {
             panic!("invalid algorithm: delegate");
         }
         return BMOpts::BF { algorithm, id_len };
-    } else if scheme == "lw" {
+    } else if scheme == "aclwr" {
         let depth = matches
             .get_one::<usize>("depth")
             .map(|t| *t)
             .expect("missing option: depth");
-        return BMOpts::LW {
+        return BMOpts::ACLWR {
             algorithm,
             id_len,
             depth,
@@ -200,7 +200,7 @@ fn bench_bf_scheme(algorithm: String, id_len: usize) {
 
 fn bench_lw_scheme(algorithm: String, id_len: usize, depth: usize) {
     let mut c = Criterion::default();
-    let scheme = LW::new();
+    let scheme = ACLWR::new();
     match algorithm.as_str() {
         "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
         "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
@@ -255,7 +255,7 @@ fn main() {
     match opts {
         BMOpts::BB { algorithm, id_len } => bench_bb_scheme(algorithm, id_len),
         BMOpts::BF { algorithm, id_len } => bench_bf_scheme(algorithm, id_len),
-        BMOpts::LW {
+        BMOpts::ACLWR {
             algorithm,
             id_len,
             depth,
