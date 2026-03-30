@@ -170,14 +170,17 @@ impl IBKEM1 {
         assert_eq!(c0_g1.len(), w_g2.len());
         assert_eq!(c1_g1.len(), usk.t_g2.len());
 
-        let first_term: Vec<_> = (0..c0_g1.len())
-            .map(|i| (c0_g1[i].clone(), w_g2[i].clone()))
-            .collect();
+        let cap = c0_g1.len() + c1_g1.len();
+        let mut g1s = Vec::with_capacity(cap);
+        g1s.extend_from_slice(&c0_g1);
+        g1s.extend_from_slice(&c1_g1);
 
-        let second_term: Vec<_> = (0..c1_g1.len())
-            .map(|i| (c1_g1[i].clone(), usk.t_g2[i].clone()))
-            .collect();
+        let mut g2s = Vec::with_capacity(cap);
+        g2s.extend_from_slice(&w_g2);
+        for t in usk.t_g2.iter() {
+            g2s.push(-t);
+        }
 
-        multi_pairing_pairs(&first_term) / multi_pairing_pairs(&second_term)
+        multi_pairing(&g1s, &g2s)
     }
 }
