@@ -13,6 +13,7 @@ ark-bls12-381 = "0.5.0"
 blake3 = "1.5"
 bit-vec = "0.8.0"
 digest = "0.10.7"
+clap = { version = "4.5.55", features = ["derive"] }
 
 [dev-dependencies]
 criterion = "0.7.0"
@@ -26,31 +27,7 @@ name = "affine-mac"
 harness = false
 
 [[bench]]
-name = "bb"
-harness = false
-
-[[bench]]
-name = "bf"
-harness = false
-
-[[bench]]
-name = "lw"
-harness = false
-
-[[bench]]
-name = "a_lostw"
-harness = false
-
-[[bench]]
-name = "gctc"
-harness = false
-
-[[bench]]
-name = "hiberla_dec"
-harness = false
-
-[[bench]]
-name = "hiberla_enc"
+name = "driver"
 harness = false
 
 [[bench]]
