@@ -1,10 +1,10 @@
 use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
-use crate::field_utils::*;
 use crate::hashing::*;
+use crate::{IBEScheme, field_utils::*};
 
 use crate::curve::*;
 
-pub struct IBKEM1PublicKey {
+pub struct MPK {
     pub m_matrix: Matrix<G1>,
     // z_matrices = [z_{0,0}, z_{0,1}, z_{1,0}, z_{1,1}, ..., z_{l-1,0}, z_{l-1,1}]
     pub z_matrices: Vec<Matrix<G1>>,
@@ -12,21 +12,21 @@ pub struct IBKEM1PublicKey {
     pub z_prime: Vector<G1>,
 }
 
-pub struct IBKEM1SecretKey {
+pub struct MSK {
     pub mac_sk: MACSecretKey,
     pub y_matrices: Vec<Matrix<Fr>>,
     // y_prime = y'_{0} (single vector only because we have l_prime = 0)
     pub y_prime: Vector<Fr>,
 }
 
-pub struct IBKEM1UserSecretKey {
+pub struct USK {
     pub identity: String,
     pub t_g2: Vector<G2>,
     pub u_g2: Vector<G2>,
     pub v_g2: Vector<G2>,
 }
 
-pub struct IBKEM1Ciphertext {
+pub struct CT {
     pub identity: String,
     pub c0_g1: Vector<G1>,
     pub c1_g1: Vector<G1>,
@@ -46,8 +46,19 @@ impl IBKEM1 {
             mac: AffineMAC::new(k, msg_len),
         }
     }
+}
 
-    pub fn setup(&self, mut rng: impl Rng) -> (IBKEM1PublicKey, IBKEM1SecretKey) {
+impl IBEScheme for IBKEM1 {
+    type MPK = MPK;
+    type MSK = MSK;
+    type USK = USK;
+    type CT = CT;
+
+    fn name(&self) -> String {
+        String::from("ibkem1")
+    }
+
+    fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {
         // we fix eta = 2k s.t. matrix formats match for (y^T || x^T) * M
         let eta = 2 * self.k;
         let m_matrix = random_matrix(&mut rng, self.k + eta, self.k);
@@ -83,27 +94,22 @@ impl IBKEM1 {
 
         let z_prime_g1 = vector_lift_g1(&z_prime);
 
-        let pk = IBKEM1PublicKey {
+        let pk = MPK {
             m_matrix: m_g1,
             z_matrices: z_matrices_g1,
             z_prime: z_prime_g1,
         };
 
-        let sk = IBKEM1SecretKey {
+        let sk = MSK {
             mac_sk,
             y_matrices,
             y_prime,
         };
 
-        (pk, sk)
+        (sk, pk)
     }
 
-    pub fn extract(
-        &self,
-        mut rng: impl Rng,
-        sk: &IBKEM1SecretKey,
-        identity: String,
-    ) -> IBKEM1UserSecretKey {
+    fn keygen(&self, mut rng: impl Rng, sk: &MSK, identity: String) -> USK {
         let tag = self.mac.tag(&mut rng, &sk.mac_sk, identity.clone());
 
         let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
@@ -123,7 +129,7 @@ impl IBKEM1 {
 
         let v_g2 = vector_lift_g2(&v_field);
 
-        IBKEM1UserSecretKey {
+        USK {
             identity: identity,
             t_g2: tag.t_g2,
             u_g2: tag.u_g2,
@@ -131,12 +137,7 @@ impl IBKEM1 {
         }
     }
 
-    pub fn encrypt(
-        &self,
-        mut rng: impl Rng,
-        pk: &IBKEM1PublicKey,
-        identity: String,
-    ) -> (IBKEM1Ciphertext, Gt) {
+    fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: String) -> (CT, Gt) {
         let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
         //let identity = bits.to_bytes();
 
@@ -160,7 +161,7 @@ impl IBKEM1 {
 
         let k_gt = pairing(k_g1, G2::generator());
 
-        let ciphertext = IBKEM1Ciphertext {
+        let ciphertext = CT {
             identity,
             c0_g1,
             c1_g1,
@@ -168,7 +169,7 @@ impl IBKEM1 {
         (ciphertext, k_gt)
     }
 
-    pub fn decrypt(&self, usk: &IBKEM1UserSecretKey, ct: &IBKEM1Ciphertext) -> Option<Gt> {
+    fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
         if &usk.identity != &ct.identity {
             return None;
         }
