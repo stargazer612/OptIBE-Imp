@@ -104,10 +104,10 @@ impl IBKEM1 {
         sk: &IBKEM1SecretKey,
         identity: &str,
     ) -> IBKEM1UserSecretKey {
+        let tag = self.mac.tag(&mut rng, &sk.mac_sk, String::from(identity));
+
         let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
         let identity = bits.to_bytes();
-
-        let tag = self.mac.tag(&mut rng, &sk.mac_sk, &identity);
 
         // f_i(m) is specialized to the MAC we use
         let mut v_field = vector_zero::<Fr>(self.k);

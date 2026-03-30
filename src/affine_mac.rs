@@ -1,4 +1,4 @@
-use crate::bit_utils::bit_at;
+use crate::blake3_hash_to_bits;
 use crate::field_utils::*;
 
 use crate::curve::*;
@@ -42,18 +42,16 @@ impl AffineMAC {
         }
     }
 
-    pub fn tag(&self, mut rng: impl Rng, sk: &SecretKey, message: &[u8]) -> Tag {
-        assert_eq!(message.len() * 8, self.msg_len);
+    pub fn tag(&self, mut rng: impl Rng, sk: &SecretKey, msg: String) -> Tag {
+        let msg_bits = blake3_hash_to_bits(msg.as_bytes(), self.msg_len);
+        let mut x_m = matrix_zero(2 * self.k, self.k);
+        for (i, b) in msg_bits.iter().enumerate() {
+            let x_i = &sk.x_matrices[2 * i + b as usize];
+            x_m = matrix_add(&x_m, x_i);
+        }
 
         let s = random_vector(&mut rng, self.k);
         let t_field = matrix_vector_mul(&sk.b, &s);
-
-        let mut x_m = matrix_zero(2 * self.k, self.k);
-        for i in 0..self.msg_len {
-            let b = bit_at(i, message);
-            let x_i = &sk.x_matrices[2 * i + b];
-            x_m = matrix_add(&x_m, x_i);
-        }
 
         let mut u_field = matrix_vector_mul(&x_m, &t_field);
         u_field = vector_add(&u_field, &sk.x_prime);
@@ -68,14 +66,13 @@ impl AffineMAC {
         }
     }
 
-    pub fn verify(&self, sk: &SecretKey, message: &[u8], tag: &Tag) -> bool {
-        assert_eq!(message.len() * 8, self.msg_len);
+    pub fn verify(&self, sk: &SecretKey, msg: String, tag: &Tag) -> bool {
         assert_eq!(tag.u_g2.len(), 2 * self.k);
 
+        let msg_bits = blake3_hash_to_bits(msg.as_bytes(), self.msg_len);
         let mut x_m = matrix_zero(2 * self.k, self.k);
-        for i in 0..self.msg_len {
-            let b = bit_at(i, message);
-            let x_i = &sk.x_matrices[2 * i + b];
+        for (i, b) in msg_bits.iter().enumerate() {
+            let x_i = &sk.x_matrices[2 * i + b as usize];
             x_m = matrix_add(&x_m, x_i);
         }
 

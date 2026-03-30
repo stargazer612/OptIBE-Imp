@@ -1,17 +1,27 @@
-use ibe_schemes::{AffineMAC, generate_random_message_128};
-use rand::thread_rng;
+use rand::{Rng, thread_rng};
+
+use ibe_schemes::AffineMAC;
+
+fn rand_string(len: usize) -> String {
+    let mut rng = thread_rng();
+    let chars = b"abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    (0..len)
+        .map(|_| chars[rng.gen_range(0..chars.len())] as char)
+        .collect()
+}
 
 #[test]
 fn affine_mac_small_ok() {
     let mut rng = thread_rng();
     let k = 2;
-    let msg_len = 8;
+    let msg_len = 128;
     let mac = AffineMAC::new(k, msg_len);
     let sk = mac.gen_mac(&mut rng);
 
-    let message = vec![0b10110011u8];
-    let tag = mac.tag(&mut rng, &sk, &message);
-    let check = mac.verify(&sk, &message, &tag);
+    let msg = String::from("ABC");
+    let tag = mac.tag(&mut rng, &sk, msg.clone());
+    let check = mac.verify(&sk, msg, &tag);
     assert!(check);
 }
 
@@ -19,14 +29,12 @@ fn affine_mac_small_ok() {
 fn affine_mac_small_fail() {
     let mut rng = thread_rng();
     let k = 2;
-    let msg_len = 8;
+    let msg_len = 128;
     let mac = AffineMAC::new(k, msg_len);
     let sk = mac.gen_mac(&mut rng);
 
-    let message = vec![0b11010100u8];
-    let tag = mac.tag(&mut rng, &sk, &message);
-    let new_message = vec![0b10010001u8];
-    let check = mac.verify(&sk, &new_message, &tag);
+    let tag = mac.tag(&mut rng, &sk, String::from("ABC"));
+    let check = mac.verify(&sk, String::from("abc"), &tag);
     assert!(!check);
 }
 
@@ -38,9 +46,9 @@ fn affine_mac_large_ok() {
     let mac = AffineMAC::new(k, msg_len);
     let sk = mac.gen_mac(&mut rng);
 
-    let message = generate_random_message_128();
-    let tag = mac.tag(&mut rng, &sk, &message);
-    let check = mac.verify(&sk, &message, &tag);
+    let msg = rand_string(100);
+    let tag = mac.tag(&mut rng, &sk, msg.clone());
+    let check = mac.verify(&sk, msg, &tag);
     assert!(check);
 }
 
@@ -52,9 +60,9 @@ fn affine_mac_large_fail() {
     let mac = AffineMAC::new(k, msg_len);
     let sk = mac.gen_mac(&mut rng);
 
-    let message = generate_random_message_128();
-    let tag = mac.tag(&mut rng, &sk, &message);
-    let new_message = generate_random_message_128();
-    let check = mac.verify(&sk, &new_message, &tag);
+    let msg = rand_string(100);
+    let tag = mac.tag(&mut rng, &sk, msg);
+    let new_msg = rand_string(101);
+    let check = mac.verify(&sk, new_msg, &tag);
     assert!(!check);
 }
