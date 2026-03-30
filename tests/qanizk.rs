@@ -1,6 +1,6 @@
-use rand::thread_rng;
 use ibe_schemes::curve::*;
 use ibe_schemes::*;
+use rand::thread_rng;
 
 #[test]
 fn qanizk_ok() {

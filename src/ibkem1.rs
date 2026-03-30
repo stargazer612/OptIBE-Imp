@@ -103,7 +103,12 @@ impl IBKEM1 {
         (pk, sk)
     }
 
-    pub fn extract(&self, mut rng: impl Rng, sk: &IBKEM1SecretKey, identity: &[u8]) -> IBKEM1UserSecretKey {
+    pub fn extract(
+        &self,
+        mut rng: impl Rng,
+        sk: &IBKEM1SecretKey,
+        identity: &[u8],
+    ) -> IBKEM1UserSecretKey {
         assert_eq!(identity.len() * 8, self.msg_len);
 
         let tag = self.mac.tag(&mut rng, &sk.mac_sk, identity);
@@ -131,7 +136,12 @@ impl IBKEM1 {
         }
     }
 
-    pub fn encrypt(&self, mut rng: impl Rng, pk: &IBKEM1PublicKey, identity: &[u8]) -> (IBKEM1Ciphertext, Gt) {
+    pub fn encrypt(
+        &self,
+        mut rng: impl Rng,
+        pk: &IBKEM1PublicKey,
+        identity: &[u8],
+    ) -> (IBKEM1Ciphertext, Gt) {
         assert_eq!(identity.len() * 8, self.msg_len);
 
         let r = random_vector(&mut rng, self.k);

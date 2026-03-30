@@ -1,5 +1,5 @@
-use rand::thread_rng;
 use ibe_schemes::*;
+use rand::thread_rng;
 
 #[test]
 fn unbounded_affine_mac_simple_ok() {

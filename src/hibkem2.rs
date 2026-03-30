@@ -49,7 +49,10 @@ impl HIBKEM2 {
         }
     }
 
-    pub fn setup(&self, mut rng: impl Rng) -> (HIBKEM2PublicKey, HIBKEM2DelegationKey, HIBKEM2SecretKey) {
+    pub fn setup(
+        &self,
+        mut rng: impl Rng,
+    ) -> (HIBKEM2PublicKey, HIBKEM2DelegationKey, HIBKEM2SecretKey) {
         let sk_mac = self.mac.gen_mac(&mut rng);
 
         let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
@@ -126,7 +129,12 @@ impl HIBKEM2 {
         (pk, dk, sk)
     }
 
-    pub fn extract(&self, mut rng: impl Rng, sk: &HIBKEM2SecretKey, id: &[Vec<u8>]) -> HIBKEM2UserSecretKey {
+    pub fn extract(
+        &self,
+        mut rng: impl Rng,
+        sk: &HIBKEM2SecretKey,
+        id: &[Vec<u8>],
+    ) -> HIBKEM2UserSecretKey {
         let p = id.len();
         assert!(p > 0 && p <= self.max_levels);
 
@@ -224,7 +232,12 @@ impl HIBKEM2 {
         }
     }
 
-    pub fn encrypt(&self, mut rng: impl Rng, pk: &HIBKEM2PublicKey, id: &[Vec<u8>]) -> (Gt, HIBKEM2Ciphertext) {
+    pub fn encrypt(
+        &self,
+        mut rng: impl Rng,
+        pk: &HIBKEM2PublicKey,
+        id: &[Vec<u8>],
+    ) -> (Gt, HIBKEM2Ciphertext) {
         let p = id.len();
         assert!(p > 0 && p <= self.max_levels);
 

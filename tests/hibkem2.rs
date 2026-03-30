@@ -1,5 +1,5 @@
-use rand::thread_rng;
 use ibe_schemes::*;
+use rand::thread_rng;
 
 #[test]
 fn hibkem2_enc_dec_level_1() {

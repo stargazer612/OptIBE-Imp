@@ -63,7 +63,12 @@ impl AffineMacLevels2 {
         }
     }
 
-    pub fn tag(&self, mut rng: impl Rng, sk_mac: &AffineMacLevels2SecretKey, m: &[Vec<u8>]) -> AffineMacLevels2Tag {
+    pub fn tag(
+        &self,
+        mut rng: impl Rng,
+        sk_mac: &AffineMacLevels2SecretKey,
+        m: &[Vec<u8>],
+    ) -> AffineMacLevels2Tag {
         let p = m.len();
         assert!(p > 0 && p <= self.max_levels, "Invalid depth p");
 

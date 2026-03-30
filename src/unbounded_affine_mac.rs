@@ -70,7 +70,12 @@ impl UnboundedAffineMAC {
         blake3_hash_to_bits(&prefix, self.gamma).to_bytes()
     }
 
-    pub fn tag(&self, mut rng: impl Rng, sk: &UnboundedAffineMACSecretKey, m: &[Vec<u8>]) -> UnboundedAffineMACTag {
+    pub fn tag(
+        &self,
+        mut rng: impl Rng,
+        sk: &UnboundedAffineMACSecretKey,
+        m: &[Vec<u8>],
+    ) -> UnboundedAffineMACTag {
         let p = m.len();
 
         let mut t_g2 = Vec::with_capacity(p);

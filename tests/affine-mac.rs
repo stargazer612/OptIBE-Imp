@@ -1,5 +1,5 @@
-use rand::thread_rng;
 use ibe_schemes::{AffineMAC, generate_random_message_128};
+use rand::thread_rng;
 
 #[test]
 fn affine_mac_small_ok() {

@@ -123,7 +123,14 @@ impl QANIZK {
         result
     }
 
-    pub fn prove(&self, mut rng: impl Rng, crs: &CRS, tag: &[u8], c0_g1: &Vec<G1>, r: &Vector) -> QANIZKProof {
+    pub fn prove(
+        &self,
+        mut rng: impl Rng,
+        crs: &CRS,
+        tag: &[u8],
+        c0_g1: &Vec<G1>,
+        r: &Vector,
+    ) -> QANIZKProof {
         let s = random_vector(&mut rng, self.k);
         let t1_g1 = group_matrix_vector_mul_msm(&crs.b_g1, &s);
 

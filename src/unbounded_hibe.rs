@@ -166,7 +166,12 @@ impl UnboundedHIBE {
         (pk, dk, sk)
     }
 
-    pub fn extract(&self, mut rng: impl Rng, sk: &HIBESecretKey, id: &[Vec<u8>]) -> HIBEUserSecretKey {
+    pub fn extract(
+        &self,
+        mut rng: impl Rng,
+        sk: &HIBESecretKey,
+        id: &[Vec<u8>],
+    ) -> HIBEUserSecretKey {
         let p = id.len();
         let tag: UnboundedAffineMACTag = self.mac.tag(&mut rng, &sk.sk_mac, id);
 
@@ -320,7 +325,12 @@ impl UnboundedHIBE {
         }
     }
 
-    pub fn encrypt(&self, mut rng: impl Rng, pk: &HIBEPublicKey, id: &[Vec<u8>]) -> (Gt, HIBECiphertext) {
+    pub fn encrypt(
+        &self,
+        mut rng: impl Rng,
+        pk: &HIBEPublicKey,
+        id: &[Vec<u8>],
+    ) -> (Gt, HIBECiphertext) {
         let p = id.len();
 
         let r = random_vector(&mut rng, self.k);

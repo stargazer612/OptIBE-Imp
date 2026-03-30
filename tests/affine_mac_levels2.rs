@@ -1,5 +1,5 @@
-use rand::thread_rng;
 use ibe_schemes::*;
+use rand::thread_rng;
 
 #[test]
 fn affine_mac_levels2_single_level_ok() {
