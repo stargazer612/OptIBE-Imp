@@ -1,4 +1,3 @@
-//src/ibkem1.rs
 use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 use crate::field_utils::*;
 use crate::hashing::*;
@@ -49,7 +48,7 @@ impl IBKEM1 {
     }
 
     pub fn setup(&self, mut rng: impl Rng) -> (IBKEM1PublicKey, IBKEM1SecretKey) {
-        // we fix eta = 2k s.t. matrix formats for (y^T || x^T) * M
+        // we fix eta = 2k s.t. matrix formats match for (y^T || x^T) * M
         let eta = 2 * self.k;
         let m_matrix = random_matrix(&mut rng, self.k + eta, self.k);
         let mac_sk = self.mac.gen_mac(&mut rng);
