@@ -5,13 +5,13 @@ use crate::field_utils::*;
 pub struct AffineMacLevels2SecretKey {
     pub b: Matrix<Fr>,
     pub x_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
-    pub x_prime: Vector,
+    pub x_prime: Vector<Fr>,
 }
 
 pub struct AffineMacLevels2Tag {
     pub t_g2: Vec<Vec<G2>>,
     pub u_g2: Vec<G2>,
-    pub t_fields: Vec<Vector>,
+    pub t_fields: Vec<Vector<Fr>>,
 }
 
 pub struct AffineMacLevels2 {
@@ -72,7 +72,7 @@ impl AffineMacLevels2 {
         let p = m.len();
         assert!(p > 0 && p <= self.max_levels, "Invalid depth p");
 
-        let mut t_fields: Vec<Vector> = Vec::with_capacity(p);
+        let mut t_fields: Vec<Vector<Fr>> = Vec::with_capacity(p);
         let mut t_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
         for _i in 0..p {
             let s_i = random_vector(&mut rng, self.k);

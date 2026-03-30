@@ -5,14 +5,14 @@ use std::ops::Add;
 use crate::curve::*;
 
 pub type Matrix<T> = Vec<Vec<T>>;
-pub type Vector = Vec<Fr>;
+pub type Vector<T> = Vec<T>;
 
 pub fn random_field_element(mut rng: impl Rng) -> Fr {
     // let mut rng = thread_rng();
     Fr::rand(&mut rng)
 }
 
-pub fn random_vector(mut rng: impl Rng, len: usize) -> Vector {
+pub fn random_vector(mut rng: impl Rng, len: usize) -> Vector<Fr> {
     (0..len).map(|_| random_field_element(&mut rng)).collect()
 }
 
@@ -20,7 +20,7 @@ pub fn random_matrix(mut rng: impl Rng, rows: usize, cols: usize) -> Matrix<Fr> 
     (0..rows).map(|_| random_vector(&mut rng, cols)).collect()
 }
 
-pub fn matrix_vector_mul(matrix: &Matrix<Fr>, vector: &Vector) -> Vector {
+pub fn matrix_vector_mul(matrix: &Matrix<Fr>, vector: &Vector<Fr>) -> Vector<Fr> {
     matrix
         .iter()
         .map(|row| {
@@ -32,7 +32,7 @@ pub fn matrix_vector_mul(matrix: &Matrix<Fr>, vector: &Vector) -> Vector {
         .collect()
 }
 
-pub fn vector_matrix_mul(vector: &Vector, matrix: &Matrix<Fr>) -> Vector {
+pub fn vector_matrix_mul(vector: &Vector<Fr>, matrix: &Matrix<Fr>) -> Vector<Fr> {
     assert_eq!(vector.len(), matrix.len());
 
     (0..matrix[0].len())
@@ -46,11 +46,11 @@ pub fn vector_matrix_mul(vector: &Vector, matrix: &Matrix<Fr>) -> Vector {
         .collect()
 }
 
-pub fn vector_add(a: &Vector, b: &Vector) -> Vector {
+pub fn vector_add(a: &Vector<Fr>, b: &Vector<Fr>) -> Vector<Fr> {
     a.iter().zip(b.iter()).map(|(&x, &y)| x + y).collect()
 }
 
-pub fn vector_dot_product(a: &Vector, b: &Vector) -> Fr {
+pub fn vector_dot_product(a: &Vector<Fr>, b: &Vector<Fr>) -> Fr {
     a.iter().zip(b.iter()).map(|(x, y)| *x * *y).sum()
 }
 
@@ -62,7 +62,7 @@ pub fn vector_add_g2(a: &Vec<G2>, b: &Vec<G2>) -> Vec<G2> {
     a.iter().zip(b.iter()).map(|(x, y)| *x + *y).collect()
 }
 
-pub fn vector_dot_g1(a: &Vector, b: &Vec<G1>) -> G1 {
+pub fn vector_dot_g1(a: &Vector<Fr>, b: &Vec<G1>) -> G1 {
     assert_eq!(a.len(), b.len());
     let mut sum = G1::zero();
     for i in 0..a.len() {
@@ -71,7 +71,7 @@ pub fn vector_dot_g1(a: &Vector, b: &Vec<G1>) -> G1 {
     sum
 }
 
-pub fn scalar_vector_mul(scalar: Fr, vector: &Vector) -> Vector {
+pub fn scalar_vector_mul(scalar: Fr, vector: &Vector<Fr>) -> Vector<Fr> {
     vector.iter().map(|&x| scalar * x).collect()
 }
 
@@ -131,11 +131,11 @@ pub fn vector_zero<T: Zero + Copy>(len: usize) -> Vec<T> {
     vec![T::zero(); len]
 }
 
-pub fn vector_lift_g1(v: &Vector) -> Vec<G1> {
+pub fn vector_lift_g1(v: &Vector<Fr>) -> Vec<G1> {
     v.iter().map(|&e| G1::lift(e)).collect()
 }
 
-pub fn vector_lift_g2(v: &Vector) -> Vec<G2> {
+pub fn vector_lift_g2(v: &Vector<Fr>) -> Vec<G2> {
     v.iter().map(|&e| G2::lift(e)).collect()
 }
 
@@ -162,7 +162,7 @@ pub fn matrix_concat<T: Copy>(a: &Matrix<T>, b: &Matrix<T>) -> Matrix<T> {
     result
 }
 
-pub fn vector_concat(a: &Vector, b: &Vector) -> Vector {
+pub fn vector_concat(a: &Vector<Fr>, b: &Vector<Fr>) -> Vector<Fr> {
     let mut result = a.clone();
     result.extend_from_slice(b);
     result
@@ -182,11 +182,11 @@ pub fn matrix_transpose<T: Zero + Copy>(matrix: &Matrix<T>) -> Matrix<T> {
     result
 }
 
-pub fn group_matrix_vector_mul_msm(matrix_g1: &Matrix<G1>, vector: &Vector) -> Vec<G1> {
+pub fn group_matrix_vector_mul_msm(matrix_g1: &Matrix<G1>, vector: &Vector<Fr>) -> Vec<G1> {
     matrix_g1.iter().map(|row| G1::msm(&row, &vector)).collect()
 }
 
-pub fn group2_matrix_vector_mul_msm(matrix_g2: &Matrix<G2>, vector: &Vector) -> Vec<G2> {
+pub fn group2_matrix_vector_mul_msm(matrix_g2: &Matrix<G2>, vector: &Vector<Fr>) -> Vec<G2> {
     matrix_g2.iter().map(|row| G2::msm(&row, &vector)).collect()
 }
 
@@ -218,7 +218,7 @@ pub fn g1_matrix_field_multiply(left_g1: &Matrix<G1>, right_field: &Matrix<Fr>) 
     result
 }
 
-pub fn matrix_transpose_vector_mul(matrix: &Matrix<Fr>, vector: &Vector) -> Vector {
+pub fn matrix_transpose_vector_mul(matrix: &Matrix<Fr>, vector: &Vector<Fr>) -> Vector<Fr> {
     assert!(!matrix.is_empty());
     let rows = matrix.len();
     let cols = matrix[0].len();
@@ -255,7 +255,10 @@ pub fn matrix_concat_multiply(a: &Matrix<Fr>, b: &Matrix<Fr>, c: &Matrix<Fr>) ->
     result
 }
 
-pub fn group_matrix_transpose_vector_mul_msm(matrix_g1: &Matrix<G1>, vector: &Vector) -> Vec<G1> {
+pub fn group_matrix_transpose_vector_mul_msm(
+    matrix_g1: &Matrix<G1>,
+    vector: &Vector<Fr>,
+) -> Vec<G1> {
     assert!(!matrix_g1.is_empty());
     assert!(!matrix_g1[0].is_empty());
     let rows = matrix_g1.len();

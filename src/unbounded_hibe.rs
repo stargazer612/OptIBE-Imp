@@ -26,7 +26,7 @@ pub struct HIBESecretKey {
     pub sk_mac: UnboundedAffineMACSecretKey,
     pub y_matrices: Vec<Vec<Matrix<Fr>>>,
     pub y_tilde: Vec<Matrix<Fr>>,
-    pub y_prime: Vector,
+    pub y_prime: Vector<Fr>,
 }
 
 pub struct HIBEUserSecretKey {

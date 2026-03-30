@@ -8,13 +8,13 @@ pub struct SecretKey {
     // x_matrices = [x_{0,0}, x_{0,1}, x_{1,0}, x_{1,1}, ..., x_{l-1,0}, x_{l-1,1}]
     pub x_matrices: Vec<Matrix<Fr>>,
     // x_prime = x'_{0} (only one element because we use l_prime = 0)
-    pub x_prime: Vector,
+    pub x_prime: Vector<Fr>,
 }
 
 pub struct Tag {
     pub t_g2: Vec<G2>,
     pub u_g2: Vec<G2>,
-    pub t_field: Vector,
+    pub t_field: Vector<Fr>,
 }
 
 pub struct AffineMAC {

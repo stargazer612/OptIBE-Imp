@@ -18,7 +18,7 @@ pub struct HIBKEM2DelegationKey {
 pub struct HIBKEM2SecretKey {
     pub sk_mac: AffineMacLevels2SecretKey,
     pub y_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
-    pub y_prime: Vector,
+    pub y_prime: Vector<Fr>,
 }
 
 pub struct HIBKEM2UserSecretKey {
@@ -176,7 +176,7 @@ impl HIBKEM2 {
         assert!(p > 0 && p < self.max_levels);
         assert_eq!(usk.t_g2.len(), p);
 
-        let mut s_primes: Vec<Vector> = Vec::with_capacity(p + 1);
+        let mut s_primes: Vec<Vector<Fr>> = Vec::with_capacity(p + 1);
         let mut t_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p + 1);
 
         for i in 1..=p {

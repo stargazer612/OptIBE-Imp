@@ -5,13 +5,13 @@ use crate::field_utils::*;
 pub struct AffineMacLevels1SecretKey {
     pub b: Matrix<Fr>,
     pub x_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
-    pub x_prime: Vector,
+    pub x_prime: Vector<Fr>,
 }
 
 pub struct AffineMacLevels1Tag {
     pub t_g2: Vec<G2>,
     pub u_g2: Vec<G2>,
-    pub t_field: Vector,
+    pub t_field: Vector<Fr>,
 }
 
 pub struct AffineMacLevels1 {

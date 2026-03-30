@@ -14,7 +14,7 @@ pub struct IBKEM1PublicKey {
 pub struct IBKEM1SecretKey {
     pub mac_sk: MACSecretKey,
     pub y_matrices: Vec<Matrix<Fr>>,
-    pub y_prime_vectors: Vec<Vector>,
+    pub y_prime_vectors: Vec<Vector<Fr>>,
 }
 
 pub struct IBKEM1UserSecretKey {

@@ -8,7 +8,7 @@ pub struct UnboundedAffineMACSecretKey {
     pub b_tilde: Matrix<Fr>,
     pub x_matrices: Vec<Vec<Matrix<Fr>>>,
     pub x_tilde: Vec<Matrix<Fr>>,
-    pub x_prime: Vector,
+    pub x_prime: Vector<Fr>,
 }
 
 pub struct UnboundedAffineMACTag {
@@ -16,8 +16,8 @@ pub struct UnboundedAffineMACTag {
     pub t_tilde_g2: Vec<Vec<G2>>,
     pub u_g2: Vec<Vec<G2>>,
     pub u_tilde_g2: Vec<G2>,
-    pub t_fields: Vec<Vector>,
-    pub t_tilde_fields: Vec<Vector>,
+    pub t_fields: Vec<Vector<Fr>>,
+    pub t_tilde_fields: Vec<Vector<Fr>>,
 }
 
 pub struct UnboundedAffineMAC {
@@ -82,8 +82,8 @@ impl UnboundedAffineMAC {
         let mut t_tilde_g2 = Vec::with_capacity(p);
         let mut u_g2 = Vec::with_capacity(p);
 
-        let mut t_fields: Vec<Vector> = Vec::with_capacity(p);
-        let mut t_tilde_fields: Vec<Vector> = Vec::with_capacity(p);
+        let mut t_fields: Vec<Vector<Fr>> = Vec::with_capacity(p);
+        let mut t_tilde_fields: Vec<Vector<Fr>> = Vec::with_capacity(p);
 
         for i in 0..p {
             let s_i = random_vector(&mut rng, self.k);

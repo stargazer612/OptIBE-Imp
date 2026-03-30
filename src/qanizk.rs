@@ -96,7 +96,7 @@ impl QANIZK {
 
     pub fn compute_s_times_b_k_tau(
         &self,
-        s: &Vector,
+        s: &Vector<Fr>,
         b_kjb_g1: &Vec<Vec<Matrix<G1>>>,
         tau: &BitVec,
     ) -> Vec<G1> {
@@ -129,7 +129,7 @@ impl QANIZK {
         crs: &CRS,
         tag: &[u8],
         c0_g1: &Vec<G1>,
-        r: &Vector,
+        r: &Vector<Fr>,
     ) -> QANIZKProof {
         let s = random_vector(&mut rng, self.k);
         let t1_g1 = group_matrix_vector_mul_msm(&crs.b_g1, &s);

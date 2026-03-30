@@ -18,7 +18,7 @@ pub struct HIBKEM1DelegationKey {
 pub struct HIBKEM1SecretKey {
     pub sk_mac: AffineMacLevels1SecretKey,
     pub y_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
-    pub y_prime: Vector,
+    pub y_prime: Vector<Fr>,
 }
 
 pub struct HIBKEM1UserSecretKey {
