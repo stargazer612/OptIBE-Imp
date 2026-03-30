@@ -2,6 +2,7 @@ use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 use crate::bit_utils::bit_at;
 use crate::curve::*;
 use crate::field_utils::*;
+use crate::hashing::*;
 use crate::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
 
 pub struct IBKEM2PublicKey {
@@ -114,16 +115,18 @@ impl IBKEM2 {
         &self,
         mut rng: impl Rng,
         sk: &IBKEM2SecretKey,
-        identity: &[u8],
+        // identity: &[u8],
+        identity: &str,
     ) -> IBKEM2UserSecretKey {
-        assert_eq!(identity.len() * 8, self.msg_len);
+        let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        let identity = bits.to_bytes();
 
-        let tag = self.mac.tag(&mut rng, &sk.mac_sk, identity);
+        let tag = self.mac.tag(&mut rng, &sk.mac_sk, &identity);
 
         // f_i(m) is specialized to the MAC we use
         let mut v_field = vector_zero::<Fr>(self.k);
         for i in 0..self.msg_len {
-            let b = bit_at(i, identity);
+            let b = bit_at(i, &identity);
             let y_i = &sk.y_matrices[2 * i + b];
 
             let y_i_t = matrix_vector_mul(&y_i, &tag.t_field);
@@ -147,9 +150,11 @@ impl IBKEM2 {
         &self,
         mut rng: impl Rng,
         pk: &IBKEM2PublicKey,
-        identity: &[u8],
+        // identity: &[u8],
+        identity: &str,
     ) -> (IBKEM2Ciphertext, Gt) {
-        assert_eq!(identity.len() * 8, self.msg_len);
+        let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        let identity = bits.to_bytes();
 
         let r = random_vector(&mut rng, self.k);
         let c0_g1 = group_matrix_vector_mul_msm(&pk.m_matrix, &r);
@@ -159,7 +164,7 @@ impl IBKEM2 {
 
         // f_i(m) is specialized to the MAC we use here
         for i in 0..self.msg_len {
-            let b = bit_at(i, identity);
+            let b = bit_at(i, &identity);
             let z_i = &pk.z_matrices[2 * i + b];
             z_i_sum = matrix_add(&z_i_sum, &z_i);
         }
@@ -172,7 +177,7 @@ impl IBKEM2 {
         let k_gt = pairing(k_g1, G2::generator());
 
         let mut tag = Vec::new();
-        tag.extend_from_slice(identity);
+        tag.extend_from_slice(&identity);
         for point in &c0_g1 {
             tag.extend_from_slice(&point.serialize_x());
             tag.extend_from_slice(&point.serialize_y());
@@ -193,13 +198,16 @@ impl IBKEM2 {
         &self,
         pk: &IBKEM2PublicKey,
         usk: &IBKEM2UserSecretKey,
-        identity: &[u8],
+        identity: &str,
         ciphertext: &IBKEM2Ciphertext,
     ) -> Option<Gt> {
+        let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        let identity = bits.to_bytes();
+
         let crs = &pk.crs;
         // tag (identity || c0)
         let mut tag = Vec::new();
-        tag.extend_from_slice(identity);
+        tag.extend_from_slice(&identity);
         for point in &ciphertext.c0_g1 {
             tag.extend_from_slice(&point.serialize_x());
             tag.extend_from_slice(&point.serialize_y());

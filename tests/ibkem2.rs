@@ -11,7 +11,7 @@ fn test_ibkem2_ok() {
     let ibkem = IBKEM2::new(k, msg_len, lambda);
     let (pk, sk) = ibkem.setup(&mut rng);
 
-    let (_, identity) = generate_email_and_hash_identity(128);
+    let identity = "ABCDEFG";
 
     let usk = ibkem.extract(&mut rng, &sk, &identity);
     let (ct, k) = ibkem.encrypt(&mut rng, &pk, &identity);
@@ -30,10 +30,11 @@ fn test_ibkem2_fail() {
     let ibkem = IBKEM2::new(k, msg_len, lambda);
     let (pk, sk) = ibkem.setup(&mut rng);
 
-    let (_, identity) = generate_email_and_hash_identity(128);
+    let identity = "ABCDEFG";
+
     let (ct, _) = ibkem.encrypt(&mut rng, &pk, &identity);
 
-    let (_, new_identity) = generate_email_and_hash_identity(128);
+    let new_identity = "ABCDEFGH";
     let new_usk = ibkem.extract(&mut rng, &sk, &new_identity);
     let k_dec = ibkem.decrypt(&pk, &new_usk, &new_identity, &ct);
 
