@@ -364,25 +364,28 @@ impl HIBKEM1 {
     }
 
     pub fn decrypt(&self, usk: &HIBKEM1UserSecretKey, ct: &HIBKEM1Ciphertext) -> Gt {
-        let mut v_u_g2 = usk.v_g2.clone();
-        v_u_g2.extend_from_slice(&usk.u_g2);
+        let mut w_g2 = usk.v_g2.clone();
+        w_g2.extend_from_slice(&usk.u_g2);
 
         let c0_g1 = &ct.c0_g1;
         let c1_g1 = &ct.c1_g1;
 
         assert_ne!(c0_g1.len(), 0);
         assert_ne!(c1_g1.len(), 0);
-        assert_eq!(c0_g1.len(), v_u_g2.len());
+        assert_eq!(c0_g1.len(), w_g2.len());
         assert_eq!(c1_g1.len(), usk.t_g2.len());
 
-        let first_term: Vec<_> = (0..c0_g1.len())
-            .map(|i| (c0_g1[i].clone(), v_u_g2[i].clone()))
-            .collect();
+        let cap = c0_g1.len() + c1_g1.len();
+        let mut g1s = Vec::with_capacity(cap);
+        g1s.extend_from_slice(&c0_g1);
+        g1s.extend_from_slice(&c1_g1);
 
-        let second_term: Vec<_> = (0..c1_g1.len())
-            .map(|i| (c1_g1[i].clone(), usk.t_g2[i].clone()))
-            .collect();
+        let mut g2s = Vec::with_capacity(cap);
+        g2s.extend_from_slice(&w_g2);
+        for t in usk.t_g2.iter() {
+            g2s.push(-t);
+        }
 
-        multi_pairing_pairs(&first_term) / multi_pairing_pairs(&second_term)
+        multi_pairing(&g1s, &g2s)
     }
 }
