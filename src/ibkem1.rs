@@ -5,37 +5,37 @@ use crate::{IBEScheme, field_utils::*};
 use crate::curve::*;
 
 pub struct MPK {
-    pub m_matrix: Matrix<G1>,
+    m_matrix: Matrix<G1>,
     // z_matrices = [z_{0,0}, z_{0,1}, z_{1,0}, z_{1,1}, ..., z_{l-1,0}, z_{l-1,1}]
-    pub z_matrices: Vec<Matrix<G1>>,
+    z_matrices: Vec<Matrix<G1>>,
     // z_prime = z'_{0} (single vector only because we have l_prime = 0)
-    pub z_prime: Vector<G1>,
+    z_prime: Vector<G1>,
 }
 
 pub struct MSK {
-    pub mac_sk: MACSecretKey,
-    pub y_matrices: Vec<Matrix<Fr>>,
+    mac_sk: MACSecretKey,
+    y_matrices: Vec<Matrix<Fr>>,
     // y_prime = y'_{0} (single vector only because we have l_prime = 0)
-    pub y_prime: Vector<Fr>,
+    y_prime: Vector<Fr>,
 }
 
 pub struct USK {
     pub identity: String,
-    pub t_g2: Vector<G2>,
-    pub u_g2: Vector<G2>,
-    pub v_g2: Vector<G2>,
+    t_g2: Vector<G2>,
+    u_g2: Vector<G2>,
+    v_g2: Vector<G2>,
 }
 
 pub struct CT {
     pub identity: String,
-    pub c0_g1: Vector<G1>,
-    pub c1_g1: Vector<G1>,
+    c0_g1: Vector<G1>,
+    c1_g1: Vector<G1>,
 }
 
 pub struct IBKEM1 {
-    pub k: usize,
-    pub msg_len: usize,
-    pub mac: AffineMAC,
+    k: usize,
+    msg_len: usize,
+    mac: AffineMAC,
 }
 
 impl IBKEM1 {
