@@ -4,7 +4,7 @@ pub use common::*;
 use ibe_schemes::IBKEM1;
 
 #[test]
-fn test_ibkem1_ok() {
+fn ibkem1_ok() {
     let k = 2;
     let msg_len = 128;
     let scheme = IBKEM1::new(k, msg_len);
@@ -12,7 +12,7 @@ fn test_ibkem1_ok() {
 }
 
 #[test]
-fn test_ibkem1_fail() {
+fn ibkem1_fail() {
     let k = 2;
     let msg_len = 128;
     let scheme = IBKEM1::new(k, msg_len);
