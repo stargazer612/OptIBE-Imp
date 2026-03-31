@@ -12,15 +12,16 @@ pub struct HIBEPublicKey {
     pub z_g1: Vec<Vec<Matrix<G1>>>,
     pub z_tilde_g1: Vec<Matrix<G1>>,
     pub z_prime_g1: Vec<G1>,
+    delegation_key: HIBEDelegationKey,
 }
 
-pub struct HIBEDelegationKey {
-    pub b_g2: Matrix<G2>,
-    pub b_tilde_g2: Matrix<G2>,
-    pub d_g2: Vec<Vec<Matrix<G2>>>,
-    pub e_g2: Vec<Vec<Matrix<G2>>>,
-    pub d_tilde_g2: Vec<Matrix<G2>>,
-    pub e_tilde_g2: Vec<Matrix<G2>>,
+struct HIBEDelegationKey {
+    b_g2: Matrix<G2>,
+    b_tilde_g2: Matrix<G2>,
+    d_g2: Vec<Vec<Matrix<G2>>>,
+    e_g2: Vec<Vec<Matrix<G2>>>,
+    d_tilde_g2: Vec<Matrix<G2>>,
+    e_tilde_g2: Vec<Matrix<G2>>,
 }
 
 pub struct HIBESecretKey {
@@ -70,7 +71,7 @@ impl UnboundedHIBE {
         blake3_hash_to_bits(&bytes, self.gamma)
     }
 
-    pub fn setup(&self, mut rng: impl Rng) -> (HIBEPublicKey, HIBEDelegationKey, HIBESecretKey) {
+    pub fn setup(&self, mut rng: impl Rng) -> (HIBEPublicKey, HIBESecretKey) {
         let sk_mac = self.mac.gen_mac(&mut rng);
 
         let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
@@ -144,12 +145,6 @@ impl UnboundedHIBE {
         let b_tilde_g2 = matrix_lift_g2(&sk_mac.b_tilde);
         let a_g1 = matrix_lift_g1(&a_matrix);
 
-        let pk = HIBEPublicKey {
-            a_g1,
-            z_g1,
-            z_tilde_g1,
-            z_prime_g1,
-        };
         let dk = HIBEDelegationKey {
             b_g2,
             b_tilde_g2,
@@ -158,6 +153,14 @@ impl UnboundedHIBE {
             d_tilde_g2,
             e_tilde_g2,
         };
+        let pk = HIBEPublicKey {
+            a_g1,
+            z_g1,
+            z_tilde_g1,
+            z_prime_g1,
+            delegation_key: dk,
+        };
+
         let sk = HIBESecretKey {
             sk_mac,
             y_matrices,
@@ -165,7 +168,7 @@ impl UnboundedHIBE {
             y_prime,
         };
 
-        (pk, dk, sk)
+        (pk, sk)
     }
 
     pub fn extract(
@@ -220,7 +223,7 @@ impl UnboundedHIBE {
     pub fn delegate(
         &self,
         mut rng: impl Rng,
-        dk: &HIBEDelegationKey,
+        mpk: &HIBEPublicKey,
         usk: &HIBEUserSecretKey,
         identity: Vec<String>,
         id_extension: String,
@@ -257,16 +260,17 @@ impl UnboundedHIBE {
             v_tilde_g2: usk.v_tilde_g2.clone(),
         };
 
-        self.rerand_usk(&mut rng, dk, id_prime, &usk_extended)
+        self.rerand_usk(&mut rng, mpk, id_prime, &usk_extended)
     }
 
     pub fn rerand_usk(
         &self,
         mut rng: impl Rng,
-        dk: &HIBEDelegationKey,
+        mpk: &HIBEPublicKey,
         identity: Vec<String>,
         usk: &HIBEUserSecretKey,
     ) -> HIBEUserSecretKey {
+        let dk = &mpk.delegation_key;
         let p = identity.len();
 
         let mut t_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);

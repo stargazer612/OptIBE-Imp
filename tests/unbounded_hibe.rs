@@ -20,7 +20,7 @@ fn unbounded_hibe_enc_dec_level_1_ok() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, _dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id = rand_hierarchy(1, gamma);
     let usk = hibe.extract(&mut rng, &sk, id.clone());
@@ -36,7 +36,7 @@ fn unbounded_hibe_enc_dec_level_2_ok() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, _dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id = rand_hierarchy(2, gamma);
     let usk = hibe.extract(&mut rng, &sk, id.clone());
@@ -52,7 +52,7 @@ fn unbounded_hibe_enc_dec_level_3_ok() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, _dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id = rand_hierarchy(3, gamma);
     let usk = hibe.extract(&mut rng, &sk, id.clone());
@@ -68,7 +68,7 @@ fn unbounded_hibe_enc_dec_level_4_ok() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, _dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id = rand_hierarchy(4, gamma);
     let usk = hibe.extract(&mut rng, &sk, id.clone());
@@ -84,14 +84,14 @@ fn unbounded_hibe_delegation_l1_to_l2_ok() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id = rand_hierarchy(2, gamma);
     let id_l1 = Vec::from(&id[0..1]);
     let id_l2 = Vec::from(&id[0..2]);
 
     let usk1 = hibe.extract(&mut rng, &sk, id_l1.clone());
-    let usk2 = hibe.delegate(&mut rng, &dk, &usk1, id_l1, id[1].clone());
+    let usk2 = hibe.delegate(&mut rng, &pk, &usk1, id_l1, id[1].clone());
 
     let (k_enc, ct) = hibe.encrypt(&mut rng, &pk, id_l2);
     let k_dec = hibe.decrypt(&usk2, &ct);
@@ -104,7 +104,7 @@ fn unbounded_hibe_delegation_chained_l1_to_l4_ok() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id = rand_hierarchy(4, gamma);
     let id_l1 = Vec::from(&id[0..1]);
@@ -113,9 +113,9 @@ fn unbounded_hibe_delegation_chained_l1_to_l4_ok() {
     let id_l4 = Vec::from(&id[0..4]);
 
     let usk1 = hibe.extract(&mut rng, &sk, id_l1.clone());
-    let usk2 = hibe.delegate(&mut rng, &dk, &usk1, id_l1, id[1].clone());
-    let usk3 = hibe.delegate(&mut rng, &dk, &usk2, id_l2, id[2].clone());
-    let usk4 = hibe.delegate(&mut rng, &dk, &usk3, id_l3, id[3].clone());
+    let usk2 = hibe.delegate(&mut rng, &pk, &usk1, id_l1, id[1].clone());
+    let usk3 = hibe.delegate(&mut rng, &pk, &usk2, id_l2, id[2].clone());
+    let usk4 = hibe.delegate(&mut rng, &pk, &usk3, id_l3, id[3].clone());
 
     let (k_enc, ct) = hibe.encrypt(&mut rng, &pk, id_l4);
     let k_dec = hibe.decrypt(&usk4, &ct);
@@ -128,7 +128,7 @@ fn unbounded_hibe_extract_and_delegated_key_both_decrypt_ok() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
     let id = rand_hierarchy(4, gamma);
 
     let id_l1 = Vec::from(&id[0..1]);
@@ -137,7 +137,7 @@ fn unbounded_hibe_extract_and_delegated_key_both_decrypt_ok() {
     let usk_direct = hibe.extract(&mut rng, &sk, id_l2.clone());
 
     let usk1 = hibe.extract(&mut rng, &sk, id_l1.clone());
-    let usk_delegated = hibe.delegate(&mut rng, &dk, &usk1, id_l1, id[1].clone());
+    let usk_delegated = hibe.delegate(&mut rng, &pk, &usk1, id_l1, id[1].clone());
 
     let (k_enc, ct) = hibe.encrypt(&mut rng, &pk, id_l2);
     assert_eq!(k_enc, hibe.decrypt(&usk_direct, &ct));
@@ -150,13 +150,13 @@ fn unbounded_hibe_rerand_preserves_decryption_ok() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id = rand_hierarchy(4, gamma);
     let id_l2 = Vec::from(&id[0..2]);
 
     let usk = hibe.extract(&mut rng, &sk, id_l2.clone());
-    let usk_rerand = hibe.rerand_usk(&mut rng, &dk, id_l2.clone(), &usk);
+    let usk_rerand = hibe.rerand_usk(&mut rng, &pk, id_l2.clone(), &usk);
 
     let (k_enc, ct) = hibe.encrypt(&mut rng, &pk, id_l2.clone());
     let k_dec = hibe.decrypt(&usk_rerand, &ct);
@@ -169,7 +169,7 @@ fn unbounded_hibe_wrong_identity_cannot_decrypt_fail() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, _dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id_a = rand_hierarchy(4, gamma);
     let id_b = rand_hierarchy(4, gamma - 1);
@@ -187,7 +187,7 @@ fn unbounded_hibe_child_cannot_decrypt_parent_ciphertext_fail() {
     let k = 2;
     let gamma = 8;
     let hibe = UnboundedHIBE::new(k, gamma);
-    let (pk, _dk, sk) = hibe.setup(&mut rng);
+    let (pk, sk) = hibe.setup(&mut rng);
 
     let id = rand_hierarchy(2, gamma);
     let id_parent = Vec::from(&id[0..1]);
