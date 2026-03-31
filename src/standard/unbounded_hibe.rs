@@ -32,6 +32,7 @@ pub struct HIBESecretKey {
 }
 
 pub struct HIBEUserSecretKey {
+    pub identity: Vec<String>,
     pub t_g2: Vec<Vec<G2>>,
     pub t_tilde_g2: Vec<Vec<G2>>,
     pub u_g2: Vec<Vec<G2>>,
@@ -41,6 +42,7 @@ pub struct HIBEUserSecretKey {
 }
 
 pub struct HIBECiphertext {
+    pub identity: Vec<String>,
     pub c1_g1: Vec<Vec<G1>>,
     pub c2_g1: Vec<Vec<G1>>,
     pub c3_g1: Vec<Vec<G1>>,
@@ -211,6 +213,7 @@ impl UnboundedHIBE {
         let v_tilde_g2 = vector_lift_g2(&v_tilde);
 
         HIBEUserSecretKey {
+            identity,
             t_g2,
             t_tilde_g2,
             u_g2,
@@ -252,6 +255,7 @@ impl UnboundedHIBE {
         v_extended.push(v_zero);
 
         let usk_extended = HIBEUserSecretKey {
+            identity: id_prime.clone(),
             t_g2: t_extended,
             t_tilde_g2: t_tilde_extended,
             u_g2: u_extended,
@@ -318,6 +322,7 @@ impl UnboundedHIBE {
         }
 
         HIBEUserSecretKey {
+            identity,
             t_g2: t_prime_g2,
             t_tilde_g2: t_tilde_prime_g2,
             u_g2: u_prime_g2,
@@ -374,6 +379,7 @@ impl UnboundedHIBE {
         let k_t = pairing(k_g1, G2::generator());
 
         let ct = HIBECiphertext {
+            identity,
             c1_g1,
             c2_g1,
             c3_g1,
