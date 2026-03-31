@@ -1,8 +1,17 @@
+use bit_vec::BitVec;
 use blake3;
 
 use digest::{FixedOutput, FixedOutputReset, Output, OutputSizeUser, Reset, Update, typenum};
 
 pub struct Blake3(blake3::Hasher);
+
+pub fn blake3_hash_to_bits(input: &[u8], num_bits: usize) -> BitVec {
+    assert!(num_bits <= 256);
+    let hash_bytes = Blake3::default().hash(input);
+    let mut bits = BitVec::from_bytes(&hash_bytes);
+    bits.truncate(num_bits);
+    bits
+}
 
 impl Blake3 {
     pub fn hash(&self, input: &[u8]) -> [u8; 32] {

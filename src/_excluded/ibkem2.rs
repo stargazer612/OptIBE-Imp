@@ -1,9 +1,9 @@
 use super::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
 use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 use crate::bit_utils::bit_at;
+use crate::blake3::*;
 use crate::curve::*;
 use crate::field_utils::*;
-use crate::hashing::*;
 
 pub struct IBKEM2PublicKey {
     pub m_matrix: Matrix<G1>,

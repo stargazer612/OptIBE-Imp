@@ -1,8 +1,8 @@
 use bit_vec::BitVec;
 
+use crate::blake3::*;
 use crate::curve::*;
 use crate::field_utils::*;
-use crate::hashing::*;
 use crate::unbounded_affine_mac::{
     UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
 };

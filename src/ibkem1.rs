@@ -1,5 +1,5 @@
 use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
-use crate::hashing::*;
+use crate::blake3::*;
 use crate::{IBEScheme, field_utils::*};
 
 use crate::curve::*;

@@ -1,6 +1,36 @@
+use bit_vec::BitVec;
+use rand::{Rng, thread_rng};
+
 use ibe_schemes::_excluded::hibkem2::*;
-use ibe_schemes::hashing::*;
-use rand::thread_rng;
+use ibe_schemes::blake3::Blake3;
+
+fn blake3_hash_to_bits(input: &[u8], num_bits: usize) -> BitVec {
+    assert!(num_bits <= 256);
+    let hash_bytes = Blake3::default().hash(input);
+    let mut bits = BitVec::from_bytes(&hash_bytes);
+    bits.truncate(num_bits);
+    bits
+}
+
+fn generate_id(bits: usize) -> Vec<u8> {
+    let str = rand_string(bits.div_ceil(8));
+    let hash_bits = blake3_hash_to_bits(&str.as_bytes(), bits);
+    hash_bits.to_bytes()
+}
+
+fn generate_hierarchical_identity(levels: usize, bits_per_level: usize) -> Vec<Vec<u8>> {
+    assert!(bits_per_level <= 256);
+    (0..levels).map(|_| generate_id(bits_per_level)).collect()
+}
+
+fn rand_string(len: usize) -> String {
+    let mut rng = thread_rng();
+    let chars = b"abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    (0..len)
+        .map(|_| chars[rng.gen_range(0..chars.len())] as char)
+        .collect()
+}
 
 #[test]
 fn hibkem2_enc_dec_level_1() {
@@ -10,7 +40,7 @@ fn hibkem2_enc_dec_level_1() {
     let identity_len = 8;
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, _dk, sk) = hibkem.setup(&mut rng);
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l1 = id[0..1].to_vec();
     let usk = hibkem.extract(&mut rng, &sk, &id_l1);
@@ -27,7 +57,7 @@ fn hibkem2_enc_dec_level_2() {
     let identity_len = 8;
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, _dk, sk) = hibkem.setup(&mut rng);
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l2 = id[0..2].to_vec();
     let usk = hibkem.extract(&mut rng, &sk, &id_l2);
@@ -44,7 +74,7 @@ fn hibkem2_enc_dec_level_3() {
     let identity_len = 8;
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, _dk, sk) = hibkem.setup(&mut rng);
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l3 = id[0..3].to_vec();
     let usk = hibkem.extract(&mut rng, &sk, &id_l3);
@@ -61,7 +91,7 @@ fn hibkem2_enc_dec_level_4() {
     let identity_len = 8;
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, _dk, sk) = hibkem.setup(&mut rng);
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l = id[0..4].to_vec();
     let usk = hibkem.extract(&mut rng, &sk, &id_l);
@@ -78,7 +108,7 @@ fn hibkem2_delegation_l1_to_l2() {
     let identity_len = 8;
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, dk, sk) = hibkem.setup(&mut rng);
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l1 = id[0..1].to_vec();
     let usk1 = hibkem.extract(&mut rng, &sk, &id_l1);
@@ -98,7 +128,7 @@ fn hibkem2_delegation_chained_l1_to_l4() {
     let identity_len = 8;
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, dk, sk) = hibkem.setup(&mut rng);
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l1 = id[0..1].to_vec();
     let usk1 = hibkem.extract(&mut rng, &sk, &id_l1);
@@ -125,7 +155,7 @@ fn hibkem2_extract_and_delegated_key_both_decrypt() {
     let identity_len = 8;
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, dk, sk) = hibkem.setup(&mut rng);
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l2 = id[0..2].to_vec();
 
@@ -148,8 +178,8 @@ fn hibkem2_wrong_identity_cannot_decrypt() {
     let identity_len = 8;
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, _dk, sk) = hibkem.setup(&mut rng);
-    let (_, id_a) = generate_hierarchical_identity(max_levels, identity_len);
-    let (_, id_b) = generate_hierarchical_identity(max_levels, identity_len);
+    let id_a = generate_hierarchical_identity(max_levels, identity_len);
+    let id_b = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l2_a = id_a[0..2].to_vec();
     let usk_a = hibkem.extract(&mut rng, &sk, &id_l2_a);
@@ -171,7 +201,7 @@ fn hibkem2_parent_cannot_decrypt_child_ciphertext() {
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, _, sk) = hibkem.setup(&mut rng);
 
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l1 = id[0..1].to_vec();
     let id_l2 = id[0..2].to_vec();
@@ -195,7 +225,7 @@ fn hibkem2_wrong_depth_decrypt_fail() {
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, _, sk) = hibkem.setup(&mut rng);
 
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l1 = id[0..1].to_vec();
     let id_l2 = id[0..2].to_vec();
@@ -219,7 +249,7 @@ fn hibkem2_encryption_randomness() {
     let hibkem = HIBKEM2::new(k, max_levels, identity_len);
     let (pk, _, _) = hibkem.setup(&mut rng);
 
-    let (_, id) = generate_hierarchical_identity(max_levels, identity_len);
+    let id = generate_hierarchical_identity(max_levels, identity_len);
 
     let id_l = id[0..2].to_vec();
 

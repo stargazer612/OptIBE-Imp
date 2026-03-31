@@ -1,6 +1,11 @@
 use ibe_schemes::_excluded::affine_mac_levels2::*;
-use ibe_schemes::hashing::*;
 use rand::thread_rng;
+
+fn generate_random_message_bits(num_bits: usize) -> Vec<u8> {
+    assert!(num_bits % 8 == 0, "num_bits must be divisible by 8");
+    let num_bytes = num_bits / 8;
+    (0..num_bytes).map(|_| rand::random::<u8>()).collect()
+}
 
 #[test]
 fn affine_mac_levels2_single_level_ok() {
