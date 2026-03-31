@@ -173,15 +173,9 @@ impl HIBEScheme for HIBKEM1 {
 
         for i in 1..=p {
             for j in 1..=(i * self.identity_len) {
-                // let msg_idx = (j - 1) / self.identity_len;
-                // let bit_in_msg = (j - 1) % self.identity_len;
-                // let b = bit_at(bit_in_msg, &id[msg_idx]);
                 let b = id_bits[j - 1];
-
                 let y_i_j_b = &msk.y_matrices[i - 1][j - 1][b as usize];
-
                 let y_t = matrix_vector_mul(y_i_j_b, &t_field);
-
                 v = vector_add(&v, &y_t);
             }
         }
@@ -232,15 +226,7 @@ impl HIBEScheme for HIBKEM1 {
         usk
     }
 
-    fn delegate(
-        &self,
-        mut rng: impl Rng,
-        mpk: &MPK,
-        usk: &USK,
-        id_extension: String,
-        // id_prefix: &[Vec<u8>],
-        // id_next: Vec<u8>,
-    ) -> USK {
+    fn delegate(&self, mut rng: impl Rng, mpk: &MPK, usk: &USK, id_extension: String) -> USK {
         let identity = usk.identity.clone();
         let p = identity.len();
         assert!(p > 0 && p < self.max_levels);
@@ -253,8 +239,6 @@ impl HIBEScheme for HIBKEM1 {
         let bs_prime = group2_matrix_vector_mul_msm(&dk.b_g2, &s_prime);
         let t_prime_g2 = vector_add_g2(&usk.t_g2, &bs_prime);
 
-        // let mut id_prime = id_prefix.to_vec();
-        // id_prime.push(id_next);
         let mut id_prime = identity.clone();
         id_prime.push(id_extension);
 
@@ -268,11 +252,7 @@ impl HIBEScheme for HIBKEM1 {
 
         let num_j = (p + 1) * self.identity_len;
         for j in 1..=num_j {
-            // let msg_idx = (j - 1) / self.identity_len;
-            // let bit_idx = (j - 1) % self.identity_len;
-            // let b = bit_at(bit_idx, &id_prime[msg_idx]);
             let b = id_bits[j - 1];
-
             let d_vec_g2 = &udk.d_g2[0][j - 1][b as usize];
             u_prime_g2 = vector_add_g2(&u_prime_g2, &d_vec_g2);
         }
@@ -280,11 +260,7 @@ impl HIBEScheme for HIBKEM1 {
         for i in 1..=(p + 1) {
             let num_j = i * self.identity_len;
             for j in 1..=num_j {
-                // let msg_idx = (j - 1) / self.identity_len;
-                // let bit_idx = (j - 1) % self.identity_len;
-                // let b = bit_at(bit_idx, &id_prime[msg_idx]);
                 let b = id_bits[j - 1];
-
                 let d_cap_g2 = &dk.d_g2[i - 1][j - 1][b as usize];
                 let d_cap_s_prime = group2_matrix_vector_mul_msm(&d_cap_g2, &s_prime);
                 u_prime_g2 = vector_add_g2(&u_prime_g2, &d_cap_s_prime);
@@ -295,11 +271,7 @@ impl HIBEScheme for HIBKEM1 {
 
         let num_j_p1 = (p + 1) * self.identity_len;
         for j in 1..=num_j_p1 {
-            // let msg_idx = (j - 1) / self.identity_len;
-            // let bit_idx = (j - 1) % self.identity_len;
-            // let b = bit_at(bit_idx, &id_prime[msg_idx]);
             let b = id_bits[j - 1];
-
             let e_vec_g2 = &udk.e_g2[0][j - 1][b as usize];
             v_prime_g2 = vector_add_g2(&v_prime_g2, &e_vec_g2);
         }
@@ -307,11 +279,7 @@ impl HIBEScheme for HIBKEM1 {
         for i in 1..=(p + 1) {
             let num_j = i * self.identity_len;
             for j in 1..=num_j {
-                // let msg_idx = (j - 1) / self.identity_len;
-                // let bit_idx = (j - 1) % self.identity_len;
-                // let b = bit_at(bit_idx, &id_prime[msg_idx]);
                 let b = id_bits[j - 1];
-
                 let e_cap_g2 = &dk.e_g2[i - 1][j - 1][b as usize];
                 let e_cap_s_prime = group2_matrix_vector_mul_msm(&e_cap_g2, &s_prime);
                 v_prime_g2 = vector_add_g2(&v_prime_g2, &e_cap_s_prime);
@@ -373,13 +341,7 @@ impl HIBEScheme for HIBKEM1 {
         usk_prime
     }
 
-    fn encrypt(
-        &self,
-        mut rng: impl Rng,
-        pk: &MPK,
-        identity: Vec<String>,
-        //id: &[Vec<u8>],
-    ) -> (CT, Gt) {
+    fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: Vec<String>) -> (CT, Gt) {
         let p = identity.len();
         assert!(p > 0 && p <= self.max_levels);
 
@@ -398,11 +360,7 @@ impl HIBEScheme for HIBKEM1 {
         for i in 1..=p {
             let num_j = i * self.identity_len;
             for j in 1..=num_j {
-                // let msg_idx = (j - 1) / self.identity_len;
-                // let bit_in_msg = (j - 1) % self.identity_len;
-                // let b = bit_at(bit_in_msg, &id[msg_idx]);
                 let b = id_bits[j - 1];
-
                 let z_i_j = &pk.z_g1[i - 1][j - 1][b as usize];
                 z_i_sum = matrix_add(&z_i_sum, &z_i_j);
             }
