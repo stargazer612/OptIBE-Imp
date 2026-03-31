@@ -1,4 +1,6 @@
-use crate::bit_utils::bit_at;
+use bit_vec::BitVec;
+
+use crate::blake3_hash_to_bits;
 use crate::curve::*;
 use crate::field_utils::*;
 
@@ -68,29 +70,27 @@ impl AffineMacLevels1 {
         &self,
         mut rng: impl Rng,
         sk_mac: &AffineMacLevels1SecretKey,
-        m: &[Vec<u8>],
+        msgs: Vec<String>,
     ) -> AffineMacLevels1Tag {
-        let p = m.len();
+        let p = msgs.len();
         assert!(p > 0 && p <= self.max_levels, "Invalid depth p");
 
         let s = random_vector(&mut rng, self.k);
-
         let t_field = matrix_vector_mul(&sk_mac.b, &s);
-
         let t_g2 = vector_lift_g2(&t_field);
 
         let mut u = sk_mac.x_prime.clone();
 
+        let mut msgs_bits = BitVec::with_capacity(p * self.identity_len);
+        msgs.iter()
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.identity_len))
+            .for_each(|mut bv| msgs_bits.append(&mut bv));
+
         for i in 1..=p {
             for j in 1..=(i * self.identity_len) {
-                let msg_idx = (j - 1) / self.identity_len;
-                let bit_in_msg = (j - 1) % self.identity_len;
-                let b = bit_at(bit_in_msg, &m[msg_idx]);
-
-                let x_i_j_b = &sk_mac.x_matrices[i - 1][j - 1][b];
-
+                let b = msgs_bits[j - 1];
+                let x_i_j_b = &sk_mac.x_matrices[i - 1][j - 1][b as usize];
                 let x_t = matrix_vector_mul(x_i_j_b, &t_field);
-
                 u = vector_add(&u, &x_t);
             }
         }
@@ -107,10 +107,10 @@ impl AffineMacLevels1 {
     pub fn verify(
         &self,
         sk_mac: &AffineMacLevels1SecretKey,
-        m: &[Vec<u8>],
+        msgs: Vec<String>,
         tag: &AffineMacLevels1Tag,
     ) -> bool {
-        let p = m.len();
+        let p = msgs.len();
 
         if p == 0 || p > self.max_levels {
             return false;
@@ -126,13 +126,15 @@ impl AffineMacLevels1 {
 
         let mut u_expected = sk_mac.x_prime.clone();
 
+        let mut msgs_bits = BitVec::with_capacity(p * self.identity_len);
+        msgs.iter()
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.identity_len))
+            .for_each(|mut bv| msgs_bits.append(&mut bv));
+
         for i in 1..=p {
             for j in 1..=(i * self.identity_len) {
-                let msg_idx = (j - 1) / self.identity_len;
-                let bit_in_msg = (j - 1) % self.identity_len;
-                let b = bit_at(bit_in_msg, &m[msg_idx]);
-
-                let x_i_j_b = &sk_mac.x_matrices[i - 1][j - 1][b];
+                let b = msgs_bits[j - 1];
+                let x_i_j_b = &sk_mac.x_matrices[i - 1][j - 1][b as usize];
                 let x_t = matrix_vector_mul(x_i_j_b, &tag.t_field);
                 u_expected = vector_add(&u_expected, &x_t);
             }

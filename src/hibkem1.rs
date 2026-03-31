@@ -1,5 +1,7 @@
+use bit_vec::BitVec;
+
 use crate::affine_mac_levels1::{AffineMacLevels1, AffineMacLevels1SecretKey, AffineMacLevels1Tag};
-use crate::bit_utils::bit_at;
+use crate::blake3_hash_to_bits;
 use crate::curve::*;
 use crate::field_utils::*;
 
@@ -139,25 +141,32 @@ impl HIBKEM1 {
         &self,
         mut rng: impl Rng,
         sk: &HIBKEM1SecretKey,
-        id: &[Vec<u8>],
+        identity: Vec<String>,
     ) -> (HIBKEM1UserSecretKey, HIBKEM1UserDelegationKey) {
-        let p = id.len();
+        let p = identity.len();
         assert!(p > 0 && p <= self.max_levels);
 
-        let tag: AffineMacLevels1Tag = self.mac.tag(&mut rng, &sk.sk_mac, id);
+        let tag: AffineMacLevels1Tag = self.mac.tag(&mut rng, &sk.sk_mac, identity.clone());
         let t_field = tag.t_field;
         let t_g2 = tag.t_g2;
         let u_g2 = tag.u_g2;
 
         let mut v = sk.y_prime.clone();
 
+        let mut id_bits = BitVec::with_capacity(p * self.identity_len);
+        identity
+            .iter()
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.identity_len))
+            .for_each(|mut bv| id_bits.append(&mut bv));
+
         for i in 1..=p {
             for j in 1..=(i * self.identity_len) {
-                let msg_idx = (j - 1) / self.identity_len;
-                let bit_in_msg = (j - 1) % self.identity_len;
-                let b = bit_at(bit_in_msg, &id[msg_idx]);
+                // let msg_idx = (j - 1) / self.identity_len;
+                // let bit_in_msg = (j - 1) % self.identity_len;
+                // let b = bit_at(bit_in_msg, &id[msg_idx]);
+                let b = id_bits[j - 1];
 
-                let y_i_j_b = &sk.y_matrices[i - 1][j - 1][b];
+                let y_i_j_b = &sk.y_matrices[i - 1][j - 1][b as usize];
 
                 let y_t = matrix_vector_mul(y_i_j_b, &t_field);
 
@@ -211,10 +220,12 @@ impl HIBKEM1 {
         dk: &HIBKEM1DelegationKey,
         usk: &HIBKEM1UserSecretKey,
         udk: &HIBKEM1UserDelegationKey,
-        id_prefix: &[Vec<u8>],
-        id_next: Vec<u8>,
+        identity: Vec<String>,
+        id_extension: String,
+        // id_prefix: &[Vec<u8>],
+        // id_next: Vec<u8>,
     ) -> (HIBKEM1UserSecretKey, HIBKEM1UserDelegationKey) {
-        let p = id_prefix.len();
+        let p = identity.len();
         assert!(p > 0 && p < self.max_levels);
 
         let s_prime = random_vector(&mut rng, self.k);
@@ -222,29 +233,39 @@ impl HIBKEM1 {
         let bs_prime = group2_matrix_vector_mul_msm(&dk.b_g2, &s_prime);
         let t_prime_g2 = vector_add_g2(&usk.t_g2, &bs_prime);
 
-        let mut id_prime = id_prefix.to_vec();
-        id_prime.push(id_next);
+        // let mut id_prime = id_prefix.to_vec();
+        // id_prime.push(id_next);
+        let mut id_prime = identity.clone();
+        id_prime.push(id_extension);
 
         let mut u_prime_g2 = usk.u_g2.clone();
 
+        let mut id_bits = BitVec::with_capacity(p * self.identity_len);
+        id_prime
+            .iter()
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.identity_len))
+            .for_each(|mut bv| id_bits.append(&mut bv));
+
         let num_j = (p + 1) * self.identity_len;
         for j in 1..=num_j {
-            let msg_idx = (j - 1) / self.identity_len;
-            let bit_idx = (j - 1) % self.identity_len;
-            let b = bit_at(bit_idx, &id_prime[msg_idx]);
+            // let msg_idx = (j - 1) / self.identity_len;
+            // let bit_idx = (j - 1) % self.identity_len;
+            // let b = bit_at(bit_idx, &id_prime[msg_idx]);
+            let b = id_bits[j - 1];
 
-            let d_vec_g2 = &udk.d_g2[0][j - 1][b];
+            let d_vec_g2 = &udk.d_g2[0][j - 1][b as usize];
             u_prime_g2 = vector_add_g2(&u_prime_g2, &d_vec_g2);
         }
 
         for i in 1..=(p + 1) {
             let num_j = i * self.identity_len;
             for j in 1..=num_j {
-                let msg_idx = (j - 1) / self.identity_len;
-                let bit_idx = (j - 1) % self.identity_len;
-                let b = bit_at(bit_idx, &id_prime[msg_idx]);
+                // let msg_idx = (j - 1) / self.identity_len;
+                // let bit_idx = (j - 1) % self.identity_len;
+                // let b = bit_at(bit_idx, &id_prime[msg_idx]);
+                let b = id_bits[j - 1];
 
-                let d_cap_g2 = &dk.d_g2[i - 1][j - 1][b];
+                let d_cap_g2 = &dk.d_g2[i - 1][j - 1][b as usize];
                 let d_cap_s_prime = group2_matrix_vector_mul_msm(&d_cap_g2, &s_prime);
                 u_prime_g2 = vector_add_g2(&u_prime_g2, &d_cap_s_prime);
             }
@@ -254,22 +275,24 @@ impl HIBKEM1 {
 
         let num_j_p1 = (p + 1) * self.identity_len;
         for j in 1..=num_j_p1 {
-            let msg_idx = (j - 1) / self.identity_len;
-            let bit_idx = (j - 1) % self.identity_len;
-            let b = bit_at(bit_idx, &id_prime[msg_idx]);
+            // let msg_idx = (j - 1) / self.identity_len;
+            // let bit_idx = (j - 1) % self.identity_len;
+            // let b = bit_at(bit_idx, &id_prime[msg_idx]);
+            let b = id_bits[j - 1];
 
-            let e_vec_g2 = &udk.e_g2[0][j - 1][b];
+            let e_vec_g2 = &udk.e_g2[0][j - 1][b as usize];
             v_prime_g2 = vector_add_g2(&v_prime_g2, &e_vec_g2);
         }
 
         for i in 1..=(p + 1) {
             let num_j = i * self.identity_len;
             for j in 1..=num_j {
-                let msg_idx = (j - 1) / self.identity_len;
-                let bit_idx = (j - 1) % self.identity_len;
-                let b = bit_at(bit_idx, &id_prime[msg_idx]);
+                // let msg_idx = (j - 1) / self.identity_len;
+                // let bit_idx = (j - 1) % self.identity_len;
+                // let b = bit_at(bit_idx, &id_prime[msg_idx]);
+                let b = id_bits[j - 1];
 
-                let e_cap_g2 = &dk.e_g2[i - 1][j - 1][b];
+                let e_cap_g2 = &dk.e_g2[i - 1][j - 1][b as usize];
                 let e_cap_s_prime = group2_matrix_vector_mul_msm(&e_cap_g2, &s_prime);
                 v_prime_g2 = vector_add_g2(&v_prime_g2, &e_cap_s_prime);
             }
@@ -332,9 +355,10 @@ impl HIBKEM1 {
         &self,
         mut rng: impl Rng,
         pk: &HIBKEM1PublicKey,
-        id: &[Vec<u8>],
+        identity: Vec<String>,
+        //id: &[Vec<u8>],
     ) -> (Gt, HIBKEM1Ciphertext) {
-        let p = id.len();
+        let p = identity.len();
         assert!(p > 0 && p <= self.max_levels);
 
         let r = random_vector(&mut rng, self.k);
@@ -343,14 +367,21 @@ impl HIBKEM1 {
         let n = pk.z_g1[0][0][0].len();
         let mut z_i_sum = matrix_zero::<G1>(n, self.k);
 
+        let mut id_bits = BitVec::with_capacity(p * self.identity_len);
+        identity
+            .iter()
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.identity_len))
+            .for_each(|mut bv| id_bits.append(&mut bv));
+
         for i in 1..=p {
             let num_j = i * self.identity_len;
             for j in 1..=num_j {
-                let msg_idx = (j - 1) / self.identity_len;
-                let bit_in_msg = (j - 1) % self.identity_len;
-                let b = bit_at(bit_in_msg, &id[msg_idx]);
+                // let msg_idx = (j - 1) / self.identity_len;
+                // let bit_in_msg = (j - 1) % self.identity_len;
+                // let b = bit_at(bit_in_msg, &id[msg_idx]);
+                let b = id_bits[j - 1];
 
-                let z_i_j = &pk.z_g1[i - 1][j - 1][b];
+                let z_i_j = &pk.z_g1[i - 1][j - 1][b as usize];
                 z_i_sum = matrix_add(&z_i_sum, &z_i_j);
             }
         }
