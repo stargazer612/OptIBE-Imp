@@ -1,4 +1,5 @@
-use crate::bit_utils::bit_at;
+use bit_vec::BitVec;
+
 use crate::curve::*;
 use crate::field_utils::*;
 use crate::hashing::*;
@@ -61,23 +62,21 @@ impl UnboundedAffineMAC {
         }
     }
 
-    fn hash_prefix(&self, m: &[Vec<u8>], i: usize) -> Vec<u8> {
-        let mut prefix = Vec::new();
-
-        for j in 0..i {
-            prefix.extend_from_slice(&m[j]);
+    fn hash(&self, msgs: &[String]) -> BitVec {
+        let mut bytes = Vec::new();
+        for m in msgs {
+            bytes.extend_from_slice(m.as_bytes());
         }
-
-        blake3_hash_to_bits(&prefix, self.gamma).to_bytes()
+        blake3_hash_to_bits(&bytes, self.gamma)
     }
 
     pub fn tag(
         &self,
         mut rng: impl Rng,
         sk: &UnboundedAffineMACSecretKey,
-        m: &[Vec<u8>],
+        msgs: Vec<String>,
     ) -> UnboundedAffineMACTag {
-        let p = m.len();
+        let p = msgs.len();
 
         let mut t_g2 = Vec::with_capacity(p);
         let mut t_tilde_g2 = Vec::with_capacity(p);
@@ -96,14 +95,10 @@ impl UnboundedAffineMAC {
 
             t_tilde_fields.push(t_tilde_i.clone());
 
-            let h_i = self.hash_prefix(m, i + 1);
-
+            let h_i = self.hash(&msgs[0..i + 1]);
             let mut u_i = vector_zero::<Fr>(self.k);
-
-            for j in 0..self.gamma {
-                let b = bit_at(j, &h_i);
-                let x_j_b = &sk.x_matrices[j][b];
-
+            for (j, b) in h_i.iter().enumerate() {
+                let x_j_b = &sk.x_matrices[j][b as usize];
                 let x_t = matrix_vector_mul(x_j_b, &t_i);
                 u_i = vector_add(&u_i, &x_t);
             }
@@ -139,10 +134,10 @@ impl UnboundedAffineMAC {
         &self,
         mut rng: impl Rng,
         sk: &UnboundedAffineMACSecretKey,
-        m: &[Vec<u8>],
+        msgs: Vec<String>,
         tag: &UnboundedAffineMACTag,
     ) -> bool {
-        let p = m.len();
+        let p = msgs.len();
 
         if tag.t_g2.len() != p || tag.u_g2.len() != p {
             return false;
@@ -157,14 +152,10 @@ impl UnboundedAffineMAC {
         for i in 0..p {
             let h_i = random_vector(&mut rng, self.k);
 
-            let h_bits = self.hash_prefix(m, i + 1);
-
+            let h_bits = self.hash(&msgs[0..i + 1]);
             let mut h0_i = vector_zero::<Fr>(3 * self.k);
-
-            for j in 0..self.gamma {
-                let bit = bit_at(j, &h_bits);
-                let x_j_b = &sk.x_matrices[j][bit];
-
+            for (j, b) in h_bits.iter().enumerate() {
+                let x_j_b = &sk.x_matrices[j][b as usize];
                 let xt_hi = matrix_transpose_vector_mul(x_j_b, &h_i);
                 h0_i = vector_add(&h0_i, &xt_hi);
             }
