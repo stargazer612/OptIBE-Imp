@@ -3,6 +3,7 @@ use criterion::Criterion;
 
 use ibe_schemes::standard::hibkem1::HIBKEM1;
 use ibe_schemes::standard::ibkem1::IBKEM1;
+use ibe_schemes::standard::unbounded_hibe::UnboundedHIBE;
 
 use ibe_schemes::idealized::a_lostw::ALOSTW;
 use ibe_schemes::idealized::ac_lwr::ACLWR;
@@ -58,6 +59,13 @@ enum BMOpts {
         depth: usize,
         max_depth: usize,
     },
+    UnboundedHIBE {
+        algorithm: String,
+        id_len: usize,
+        k: usize,
+        depth: usize,
+        gamma: usize,
+    },
 }
 
 fn parse_opts() -> BMOpts {
@@ -72,7 +80,7 @@ fn parse_opts() -> BMOpts {
         .arg(Arg::new("scheme")
              .long("scheme")
              .required(true)
-             .value_parser(["bb", "bf", "aclwr", "a_lostw", "gctc", "hiberella", "ibkem1", "hibkem1"])
+             .value_parser(["bb", "bf", "aclwr", "a_lostw", "gctc", "hiberella", "ibkem1", "hibkem1", "unbounded_hibe"])
              .help("The name of the scheme to benchmark"))
 
 	// the algorithm to run
@@ -123,7 +131,13 @@ fn parse_opts() -> BMOpts {
         .arg(Arg::new("k")
              .long("k")
              .value_parser(value_parser!(usize))
-             .help("The security parameter k for the k-LIN assumption (ignored unless scheme = 'ibkem1' or 'hibkem1')"));
+             .help("The security parameter k for the k-LIN assumption (ignored unless scheme = 'ibkem1', 'hibkem1' or 'unbounded_hibe')"))
+
+	// the security parameter gamma for UnboundedHIBE
+        .arg(Arg::new("gamma")
+	     .long("gamma")
+	     .value_parser(value_parser!(usize))
+	     .help("The security parameter gamma of the UnboundedHIBE scheme (ignored unless scheme = 'unbounded_hibe')"));
 
     let matches = cmd.get_matches();
 
@@ -234,6 +248,29 @@ fn parse_opts() -> BMOpts {
             k,
             depth,
             max_depth,
+        };
+    } else if scheme == "unbounded_hibe" {
+        let depth = matches
+            .get_one::<usize>("depth")
+            .map(|t| *t)
+            .expect("missing option: depth");
+        let gamma = matches
+            .get_one::<usize>("gamma")
+            .map(|t| *t)
+            .expect("missing option: gamma");
+        let k = matches
+            .get_one::<usize>("k")
+            .map(|t| *t)
+            .expect("missing option: k");
+        if k < 1 || k > 2 {
+            panic!("invalid k: {}", k);
+        }
+        return BMOpts::UnboundedHIBE {
+            algorithm,
+            id_len,
+            k,
+            depth,
+            gamma,
         };
     } else {
         unreachable!();
@@ -347,6 +384,25 @@ fn bench_hibkem1_scheme(
     }
 }
 
+fn bench_unbounded_hibe_scheme(
+    algorithm: String,
+    id_len: usize,
+    k: usize,
+    depth: usize,
+    gamma: usize,
+) {
+    let mut c = Criterion::default();
+    let scheme = UnboundedHIBE::new(k, gamma);
+    match algorithm.as_str() {
+        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
 fn main() {
     let opts = parse_opts();
     match opts {
@@ -387,5 +443,12 @@ fn main() {
             depth,
             max_depth,
         } => bench_hibkem1_scheme(algorithm, id_len, k, max_depth, depth),
+        BMOpts::UnboundedHIBE {
+            algorithm,
+            id_len,
+            k,
+            depth,
+            gamma,
+        } => bench_unbounded_hibe_scheme(algorithm, id_len, k, depth, gamma),
     }
 }
