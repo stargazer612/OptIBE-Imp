@@ -7,9 +7,9 @@ use crate::curve::*;
 use crate::field_utils::*;
 
 pub struct MPK {
-    pub a_g1: Matrix<G1>,
-    pub z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
-    pub z_prime_g1: Vector<G1>,
+    a_g1: Matrix<G1>,
+    z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
+    z_prime_g1: Vector<G1>,
     delegation_key: DK,
 }
 
@@ -20,16 +20,16 @@ struct DK {
 }
 
 pub struct MSK {
-    pub sk_mac: AffineMacLevels1SecretKey,
-    pub y_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
-    pub y_prime: Vector<Fr>,
+    sk_mac: AffineMacLevels1SecretKey,
+    y_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
+    y_prime: Vector<Fr>,
 }
 
 pub struct USK {
     pub identity: Vec<String>,
-    pub t_g2: Vector<G2>,
-    pub u_g2: Vector<G2>,
-    pub v_g2: Vector<G2>,
+    t_g2: Vector<G2>,
+    u_g2: Vector<G2>,
+    v_g2: Vector<G2>,
     delegation_key: UDK,
 }
 
@@ -40,16 +40,16 @@ struct UDK {
 
 pub struct CT {
     pub identity: Vec<String>,
-    pub c0_g1: Vector<G1>,
-    pub c1_g1: Vector<G1>,
+    c0_g1: Vector<G1>,
+    c1_g1: Vector<G1>,
 }
 
 // Reference: https://eprint.iacr.org/2020/146.pdf (page 89, figure 37)
 pub struct HIBKEM1 {
-    pub k: usize,
-    pub max_levels: usize,
-    pub identity_len: usize,
-    pub mac: AffineMacLevels1,
+    k: usize,
+    max_levels: usize,
+    identity_len: usize,
+    mac: AffineMacLevels1,
 }
 
 impl HIBKEM1 {

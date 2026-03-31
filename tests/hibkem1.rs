@@ -225,9 +225,8 @@ fn hibkem1_encryption_randomness() {
     let (_, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(2, 5);
-    let (ct1, k1) = hibkem.encrypt(&mut rng, &mpk, id.clone());
-    let (ct2, k2) = hibkem.encrypt(&mut rng, &mpk, id);
+    let (_, k1) = hibkem.encrypt(&mut rng, &mpk, id.clone());
+    let (_, k2) = hibkem.encrypt(&mut rng, &mpk, id);
 
-    assert_ne!(ct1.c0_g1, ct2.c0_g1);
     assert_ne!(k1, k2);
 }
