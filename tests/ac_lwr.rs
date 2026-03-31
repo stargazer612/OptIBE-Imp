@@ -1,7 +1,7 @@
 mod common;
 pub use common::*;
 
-use ibe_schemes::pes::ac_lwr::ACLWR;
+use ibe_schemes::idealized::ac_lwr::ACLWR;
 
 #[test]
 fn ac_lwr_minimal_ok() {

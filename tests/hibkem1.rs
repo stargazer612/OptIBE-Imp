@@ -1,7 +1,7 @@
 use rand::{Rng, thread_rng};
 
 use ibe_schemes::HIBEScheme;
-use ibe_schemes::hibkem1::*;
+use ibe_schemes::standard::hibkem1::*;
 
 fn rand_string(len: usize) -> String {
     let mut rng = thread_rng();

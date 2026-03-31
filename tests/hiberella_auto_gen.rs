@@ -1,7 +1,7 @@
 mod common;
 pub use common::*;
 
-use ibe_schemes::pes::hiberella::Hiberella;
+use ibe_schemes::idealized::hiberella::Hiberella;
 
 #[test]
 fn hiberella_auto_gen_test_0() {

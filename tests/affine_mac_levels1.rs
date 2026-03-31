@@ -1,6 +1,6 @@
 use rand::{Rng, thread_rng};
 
-use ibe_schemes::*;
+use ibe_schemes::standard::affine_mac_levels1::*;
 
 fn rand_string(len: usize) -> String {
     let mut rng = thread_rng();

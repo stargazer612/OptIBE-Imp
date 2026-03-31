@@ -1,7 +1,7 @@
 mod common;
 pub use common::*;
 
-use ibe_schemes::pes::bf::BF;
+use ibe_schemes::idealized::bf::BF;
 
 #[test]
 fn bf_minimal_ok() {

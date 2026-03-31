@@ -1,7 +1,7 @@
 mod common;
 pub use common::*;
 
-use ibe_schemes::pes::hiberella::Hiberella;
+use ibe_schemes::idealized::hiberella::Hiberella;
 
 #[test]
 fn hiberella_minimal_ok() {

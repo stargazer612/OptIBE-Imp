@@ -1,14 +1,15 @@
 use clap::{Arg, Command, value_parser};
 use criterion::Criterion;
 
-use ibe_schemes::hibkem1::HIBKEM1;
-use ibe_schemes::ibkem1::IBKEM1;
-use ibe_schemes::pes::a_lostw::ALOSTW;
-use ibe_schemes::pes::ac_lwr::ACLWR;
-use ibe_schemes::pes::bb::BB;
-use ibe_schemes::pes::bf::BF;
-use ibe_schemes::pes::gctc::GCTC;
-use ibe_schemes::pes::hiberella::Hiberella;
+use ibe_schemes::standard::hibkem1::HIBKEM1;
+use ibe_schemes::standard::ibkem1::IBKEM1;
+
+use ibe_schemes::idealized::a_lostw::ALOSTW;
+use ibe_schemes::idealized::ac_lwr::ACLWR;
+use ibe_schemes::idealized::bb::BB;
+use ibe_schemes::idealized::bf::BF;
+use ibe_schemes::idealized::gctc::GCTC;
+use ibe_schemes::idealized::hiberella::Hiberella;
 
 mod common;
 use common::*;

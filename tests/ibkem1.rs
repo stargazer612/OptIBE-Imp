@@ -1,7 +1,7 @@
 mod common;
 pub use common::*;
 
-use ibe_schemes::ibkem1::IBKEM1;
+use ibe_schemes::standard::ibkem1::IBKEM1;
 
 #[test]
 fn ibkem1_ok() {

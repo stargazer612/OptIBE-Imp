@@ -1,10 +1,12 @@
 use bit_vec::BitVec;
 
 use crate::HIBEScheme;
-use crate::affine_mac_levels1::{AffineMacLevels1, AffineMacLevels1SecretKey, AffineMacLevels1Tag};
-use crate::blake3_hash_to_bits;
+use crate::blake3::blake3_hash_to_bits;
 use crate::curve::*;
 use crate::field_utils::*;
+use crate::standard::affine_mac_levels1::{
+    AffineMacLevels1, AffineMacLevels1SecretKey, AffineMacLevels1Tag,
+};
 
 pub struct MPK {
     a_g1: Matrix<G1>,

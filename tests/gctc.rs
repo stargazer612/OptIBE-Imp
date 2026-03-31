@@ -1,7 +1,7 @@
 mod common;
 pub use common::*;
 
-use ibe_schemes::pes::gctc::GCTC;
+use ibe_schemes::idealized::gctc::GCTC;
 
 #[test]
 fn gctc_minimal_ok() {

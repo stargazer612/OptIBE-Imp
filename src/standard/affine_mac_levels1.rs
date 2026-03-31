@@ -1,6 +1,6 @@
 use bit_vec::BitVec;
 
-use crate::blake3_hash_to_bits;
+use crate::blake3::blake3_hash_to_bits;
 use crate::curve::*;
 use crate::field_utils::*;
 

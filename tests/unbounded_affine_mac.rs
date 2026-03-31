@@ -1,4 +1,4 @@
-use ibe_schemes::*;
+use ibe_schemes::standard::unbounded_affine_mac::*;
 use rand::{Rng, thread_rng};
 
 fn rand_string(len: usize) -> String {
