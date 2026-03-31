@@ -8,10 +8,10 @@ use crate::standard::unbounded_affine_mac::{
 };
 
 pub struct HIBEPublicKey {
-    pub a_g1: Matrix<G1>,
-    pub z_g1: Vec<Vec<Matrix<G1>>>,
-    pub z_tilde_g1: Vec<Matrix<G1>>,
-    pub z_prime_g1: Vec<G1>,
+    a_g1: Matrix<G1>,
+    z_g1: Vec<Vec<Matrix<G1>>>,
+    z_tilde_g1: Vec<Matrix<G1>>,
+    z_prime_g1: Vec<G1>,
     delegation_key: HIBEDelegationKey,
 }
 
@@ -25,35 +25,35 @@ struct HIBEDelegationKey {
 }
 
 pub struct HIBESecretKey {
-    pub sk_mac: UnboundedAffineMACSecretKey,
-    pub y_matrices: Vec<Vec<Matrix<Fr>>>,
-    pub y_tilde: Vec<Matrix<Fr>>,
-    pub y_prime: Vector<Fr>,
+    sk_mac: UnboundedAffineMACSecretKey,
+    y_matrices: Vec<Vec<Matrix<Fr>>>,
+    y_tilde: Vec<Matrix<Fr>>,
+    y_prime: Vector<Fr>,
 }
 
 pub struct HIBEUserSecretKey {
     pub identity: Vec<String>,
-    pub t_g2: Vec<Vec<G2>>,
-    pub t_tilde_g2: Vec<Vec<G2>>,
-    pub u_g2: Vec<Vec<G2>>,
-    pub v_g2: Vec<Vec<G2>>,
-    pub u_tilde_g2: Vec<G2>,
-    pub v_tilde_g2: Vec<G2>,
+    t_g2: Vec<Vec<G2>>,
+    t_tilde_g2: Vec<Vec<G2>>,
+    u_g2: Vec<Vec<G2>>,
+    v_g2: Vec<Vec<G2>>,
+    u_tilde_g2: Vec<G2>,
+    v_tilde_g2: Vec<G2>,
 }
 
 pub struct HIBECiphertext {
     pub identity: Vec<String>,
-    pub c1_g1: Vec<Vec<G1>>,
-    pub c2_g1: Vec<Vec<G1>>,
-    pub c3_g1: Vec<Vec<G1>>,
-    pub c4_g1: Vec<G1>,
+    c1_g1: Vec<Vec<G1>>,
+    c2_g1: Vec<Vec<G1>>,
+    c3_g1: Vec<Vec<G1>>,
+    c4_g1: Vec<G1>,
 }
 
 // Reference: https://eprint.iacr.org/2020/1099.pdf (page 28, figure 14)
 pub struct UnboundedHIBE {
-    pub k: usize,
-    pub gamma: usize,
-    pub mac: UnboundedAffineMAC,
+    k: usize,
+    gamma: usize,
+    mac: UnboundedAffineMAC,
 }
 
 impl UnboundedHIBE {
