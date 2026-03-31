@@ -1,6 +1,7 @@
 use clap::{Arg, Command, value_parser};
 use criterion::Criterion;
 
+use ibe_schemes::hibkem1::HIBKEM1;
 use ibe_schemes::ibkem1::IBKEM1;
 use ibe_schemes::pes::a_lostw::ALOSTW;
 use ibe_schemes::pes::ac_lwr::ACLWR;
@@ -49,6 +50,13 @@ enum BMOpts {
         id_len: usize,
         k: usize,
     },
+    HIBKEM1 {
+        algorithm: String,
+        id_len: usize,
+        k: usize,
+        depth: usize,
+        max_depth: usize,
+    },
 }
 
 fn parse_opts() -> BMOpts {
@@ -63,7 +71,7 @@ fn parse_opts() -> BMOpts {
         .arg(Arg::new("scheme")
              .long("scheme")
              .required(true)
-             .value_parser(["bb", "bf", "aclwr", "a_lostw", "gctc", "hiberella", "ibkem1"])
+             .value_parser(["bb", "bf", "aclwr", "a_lostw", "gctc", "hiberella", "ibkem1", "hibkem1"])
              .help("The name of the scheme to benchmark"))
 
 	// the algorithm to run
@@ -84,7 +92,13 @@ fn parse_opts() -> BMOpts {
         .arg(Arg::new("depth")
              .long("depth")
              .value_parser(value_parser!(usize))
-             .help("The depth of the policy hierarchy (ignored if scheme = 'bb' or 'bf')"))
+             .help("The depth of the policy hierarchy (ignored if scheme = 'bb', 'bf' or 'ibkem1')"))
+
+	// set the maximum hierarchy depth (for bounded schemes)
+        .arg(Arg::new("max_depth")
+             .long("max_depth")
+             .value_parser(value_parser!(usize))
+             .help("The maximum hierarchy depth for bounded schemes (ignored unless scheme = 'hibkem1')"))
 
 	// set the GCTC partition size
         .arg(Arg::new("l")
@@ -104,10 +118,11 @@ fn parse_opts() -> BMOpts {
              .value_parser(value_parser!(usize))
              .help("The ciphertext-partition size of Hiberella scheme (ignored unless scheme = 'hiberella')"))
 
+	// set the security parameter of the k-LIN assumption
         .arg(Arg::new("k")
              .long("k")
              .value_parser(value_parser!(usize))
-             .help("The security parameter k for the k-LIN assumption"));
+             .help("The security parameter k for the k-LIN assumption (ignored unless scheme = 'ibkem1' or 'hibkem1')"));
 
     let matches = cmd.get_matches();
 
@@ -195,6 +210,29 @@ fn parse_opts() -> BMOpts {
             algorithm,
             id_len,
             k,
+        };
+    } else if scheme == "hibkem1" {
+        let depth = matches
+            .get_one::<usize>("depth")
+            .map(|t| *t)
+            .expect("missing option: depth");
+        let max_depth = matches
+            .get_one::<usize>("max_depth")
+            .map(|t| *t)
+            .expect("missing option: max_depth");
+        let k = matches
+            .get_one::<usize>("k")
+            .map(|t| *t)
+            .expect("missing option: k");
+        if k < 1 || k > 2 {
+            panic!("invalid k: {}", k);
+        }
+        return BMOpts::HIBKEM1 {
+            algorithm,
+            id_len,
+            k,
+            depth,
+            max_depth,
         };
     } else {
         unreachable!();
@@ -289,6 +327,25 @@ fn bench_ibkem1_scheme(algorithm: String, id_len: usize, k: usize) {
     }
 }
 
+fn bench_hibkem1_scheme(
+    algorithm: String,
+    id_len: usize,
+    k: usize,
+    max_depth: usize,
+    depth: usize,
+) {
+    let mut c = Criterion::default();
+    let scheme = HIBKEM1::new(k, max_depth, id_len);
+    match algorithm.as_str() {
+        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
 fn main() {
     let opts = parse_opts();
     match opts {
@@ -322,5 +379,12 @@ fn main() {
             id_len,
             k,
         } => bench_ibkem1_scheme(algorithm, id_len, k),
+        BMOpts::HIBKEM1 {
+            algorithm,
+            id_len,
+            k,
+            depth,
+            max_depth,
+        } => bench_hibkem1_scheme(algorithm, id_len, k, max_depth, depth),
     }
 }
