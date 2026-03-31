@@ -1,6 +1,7 @@
 use clap::{Arg, Command, value_parser};
 use criterion::Criterion;
 
+use ibe_schemes::ibkem1::IBKEM1;
 use ibe_schemes::pes::a_lostw::ALOSTW;
 use ibe_schemes::pes::ac_lwr::ACLWR;
 use ibe_schemes::pes::bb::BB;
@@ -43,6 +44,11 @@ enum BMOpts {
         l_k: usize,
         l_c: usize,
     },
+    IBKEM1 {
+        algorithm: String,
+        id_len: usize,
+        k: usize,
+    },
 }
 
 fn parse_opts() -> BMOpts {
@@ -57,7 +63,7 @@ fn parse_opts() -> BMOpts {
         .arg(Arg::new("scheme")
              .long("scheme")
              .required(true)
-             .value_parser(["bb", "bf", "aclwr", "a_lostw", "gctc", "hiberella"])
+             .value_parser(["bb", "bf", "aclwr", "a_lostw", "gctc", "hiberella", "ibkem1"])
              .help("The name of the scheme to benchmark"))
 
 	// the algorithm to run
@@ -70,7 +76,7 @@ fn parse_opts() -> BMOpts {
         // set the identity length
         .arg(Arg::new("id_len")
              .long("id_len")
-             .default_value("10")
+             .default_value("128")
              .value_parser(value_parser!(usize))
              .help("The length of a single identity (per hierarchy level for HIBE)"))
 
@@ -96,7 +102,12 @@ fn parse_opts() -> BMOpts {
         .arg(Arg::new("l_c")
              .long("l_c")
              .value_parser(value_parser!(usize))
-             .help("The ciphertext-partition size of Hiberella scheme (ignored unless scheme = 'hiberella')"));
+             .help("The ciphertext-partition size of Hiberella scheme (ignored unless scheme = 'hiberella')"))
+
+        .arg(Arg::new("k")
+             .long("k")
+             .value_parser(value_parser!(usize))
+             .help("The security parameter k for the k-LIN assumption"));
 
     let matches = cmd.get_matches();
 
@@ -168,6 +179,22 @@ fn parse_opts() -> BMOpts {
             depth,
             l_k,
             l_c,
+        };
+    } else if scheme == "ibkem1" {
+        if algorithm == "delegate" {
+            panic!("invalid algorithm: delegate");
+        }
+        let k = matches
+            .get_one::<usize>("k")
+            .map(|t| *t)
+            .expect("missing option: k");
+        if k < 1 || k > 2 {
+            panic!("invalid k: {}", k);
+        }
+        return BMOpts::IBKEM1 {
+            algorithm,
+            id_len,
+            k,
         };
     } else {
         unreachable!();
@@ -250,6 +277,18 @@ fn bench_hiberella_scheme(algorithm: String, id_len: usize, depth: usize, l_k: u
     }
 }
 
+fn bench_ibkem1_scheme(algorithm: String, id_len: usize, k: usize) {
+    let mut c = Criterion::default();
+    let scheme = IBKEM1::new(k, id_len);
+    match algorithm.as_str() {
+        "setup" => bench_ibe_scheme_setup(scheme, id_len, &mut c),
+        "keygen" => bench_ibe_scheme_keygen(scheme, id_len, &mut c),
+        "encrypt" => bench_ibe_scheme_encrypt(scheme, id_len, &mut c),
+        "decrypt" => bench_ibe_scheme_decrypt(scheme, id_len, &mut c),
+        _ => unreachable!(),
+    }
+}
+
 fn main() {
     let opts = parse_opts();
     match opts {
@@ -278,5 +317,10 @@ fn main() {
             l_k,
             l_c,
         } => bench_hiberella_scheme(algorithm, id_len, depth, l_k, l_c),
+        BMOpts::IBKEM1 {
+            algorithm,
+            id_len,
+            k,
+        } => bench_ibkem1_scheme(algorithm, id_len, k),
     }
 }
