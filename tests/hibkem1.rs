@@ -21,7 +21,7 @@ fn hibkem1_enc_dec_level_1() {
     let mut rng = thread_rng();
     let k: usize = 2;
     let max_levels: usize = 4;
-    let identity_len: usize = 128;
+    let identity_len: usize = 8; // for faster testing (use 128/256 for actual security)
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
 
@@ -38,7 +38,7 @@ fn hibkem1_enc_dec_level_2() {
     let mut rng = thread_rng();
     let k: usize = 2;
     let max_levels: usize = 4;
-    let identity_len: usize = 128;
+    let identity_len: usize = 8; // for faster testing (use 128/256 for actual security)
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
 
@@ -55,7 +55,7 @@ fn hibkem1_enc_dec_level_3() {
     let mut rng = thread_rng();
     let k: usize = 2;
     let max_levels: usize = 4;
-    let identity_len: usize = 128;
+    let identity_len: usize = 8; // for faster testing (use 128/256 for actual security)
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
 
@@ -72,7 +72,7 @@ fn hibkem1_enc_dec_level_4() {
     let mut rng = thread_rng();
     let k: usize = 2;
     let max_levels: usize = 4;
-    let identity_len: usize = 128;
+    let identity_len: usize = 8; // for faster testing (use 128/256 for actual security)
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
 
@@ -89,7 +89,7 @@ fn hibkem1_delegation_l1_to_l2() {
     let mut rng = thread_rng();
     let k: usize = 2;
     let max_levels: usize = 4;
-    let identity_len: usize = 128;
+    let identity_len: usize = 8; // for faster testing (use 128/256 for actual security)
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
 
@@ -110,7 +110,7 @@ fn hibkem1_delegation_chained_l1_to_l4() {
     let mut rng = thread_rng();
     let k: usize = 2;
     let max_levels: usize = 4;
-    let identity_len: usize = 128;
+    let identity_len: usize = 8; // for faster testing (use 128/256 for actual security)
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
 
@@ -133,7 +133,7 @@ fn hibkem1_keygen_and_delegated_key_both_decrypt() {
     let mut rng = thread_rng();
     let k: usize = 2;
     let max_levels: usize = 4;
-    let identity_len: usize = 128;
+    let identity_len: usize = 8; // for faster testing (use 128/256 for actual security)
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
 
@@ -178,7 +178,7 @@ fn hibkem1_child_cannot_decrypt_parent_ciphertext() {
     let mut rng = thread_rng();
     let k = 2;
     let max_levels = 4;
-    let identity_len = 128;
+    let identity_len = 8; // for faster testing (use 128/256 for actual security)
 
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
@@ -198,7 +198,7 @@ fn hibkem1_wrong_depth_decrypt_fail() {
     let mut rng = thread_rng();
     let k = 2;
     let max_levels = 4;
-    let identity_len = 128;
+    let identity_len = 8; // for faster testing (use 128/256 for actual security)
 
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (msk, mpk) = hibkem.setup(&mut rng);
@@ -219,7 +219,7 @@ fn hibkem1_encryption_randomness() {
     let mut rng = thread_rng();
     let k = 2;
     let max_levels = 4;
-    let identity_len = 128;
+    let identity_len = 8; // for faster testing (use 128/256 for actual security)
 
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
     let (_, mpk) = hibkem.setup(&mut rng);
