@@ -1,5 +1,6 @@
 use bit_vec::BitVec;
 
+use crate::HIBEScheme;
 use crate::blake3::*;
 use crate::curve::*;
 use crate::field_utils::*;
@@ -7,15 +8,15 @@ use crate::standard::unbounded_affine_mac::{
     UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
 };
 
-pub struct HIBEPublicKey {
+pub struct MPK {
     a_g1: Matrix<G1>,
     z_g1: Vec<Vec<Matrix<G1>>>,
     z_tilde_g1: Vec<Matrix<G1>>,
     z_prime_g1: Vec<G1>,
-    delegation_key: HIBEDelegationKey,
+    delegation_key: DK,
 }
 
-struct HIBEDelegationKey {
+struct DK {
     b_g2: Matrix<G2>,
     b_tilde_g2: Matrix<G2>,
     d_g2: Vec<Vec<Matrix<G2>>>,
@@ -24,14 +25,14 @@ struct HIBEDelegationKey {
     e_tilde_g2: Vec<Matrix<G2>>,
 }
 
-pub struct HIBESecretKey {
+pub struct MSK {
     sk_mac: UnboundedAffineMACSecretKey,
     y_matrices: Vec<Vec<Matrix<Fr>>>,
     y_tilde: Vec<Matrix<Fr>>,
     y_prime: Vector<Fr>,
 }
 
-pub struct HIBEUserSecretKey {
+pub struct USK {
     pub identity: Vec<String>,
     t_g2: Vec<Vec<G2>>,
     t_tilde_g2: Vec<Vec<G2>>,
@@ -41,7 +42,7 @@ pub struct HIBEUserSecretKey {
     v_tilde_g2: Vec<G2>,
 }
 
-pub struct HIBECiphertext {
+pub struct CT {
     pub identity: Vec<String>,
     c1_g1: Vec<Vec<G1>>,
     c2_g1: Vec<Vec<G1>>,
@@ -72,8 +73,19 @@ impl UnboundedHIBE {
         }
         blake3_hash_to_bits(&bytes, self.gamma)
     }
+}
 
-    pub fn setup(&self, mut rng: impl Rng) -> (HIBEPublicKey, HIBESecretKey) {
+impl HIBEScheme for UnboundedHIBE {
+    type MPK = MPK;
+    type MSK = MSK;
+    type USK = USK;
+    type CT = CT;
+
+    fn name(&self) -> String {
+        format!("unbounded_hibe(k={}, gamma={})", self.k, self.gamma)
+    }
+
+    fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {
         let sk_mac = self.mac.gen_mac(&mut rng);
 
         let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
@@ -147,7 +159,7 @@ impl UnboundedHIBE {
         let b_tilde_g2 = matrix_lift_g2(&sk_mac.b_tilde);
         let a_g1 = matrix_lift_g1(&a_matrix);
 
-        let dk = HIBEDelegationKey {
+        let dk = DK {
             b_g2,
             b_tilde_g2,
             d_g2,
@@ -155,7 +167,7 @@ impl UnboundedHIBE {
             d_tilde_g2,
             e_tilde_g2,
         };
-        let pk = HIBEPublicKey {
+        let pk = MPK {
             a_g1,
             z_g1,
             z_tilde_g1,
@@ -163,24 +175,19 @@ impl UnboundedHIBE {
             delegation_key: dk,
         };
 
-        let sk = HIBESecretKey {
+        let sk = MSK {
             sk_mac,
             y_matrices,
             y_tilde,
             y_prime,
         };
 
-        (pk, sk)
+        (sk, pk)
     }
 
-    pub fn extract(
-        &self,
-        mut rng: impl Rng,
-        sk: &HIBESecretKey,
-        identity: Vec<String>,
-    ) -> HIBEUserSecretKey {
+    fn keygen(&self, mut rng: impl Rng, msk: &MSK, identity: Vec<String>) -> USK {
         let p = identity.len();
-        let tag: UnboundedAffineMACTag = self.mac.tag(&mut rng, &sk.sk_mac, identity.clone());
+        let tag: UnboundedAffineMACTag = self.mac.tag(&mut rng, &msk.sk_mac, identity.clone());
 
         let t_g2 = tag.t_g2;
         let t_tilde_g2 = tag.t_tilde_g2;
@@ -190,29 +197,29 @@ impl UnboundedHIBE {
         let t_tilde_fields = tag.t_tilde_fields;
 
         let mut v_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
-        let mut v_tilde = sk.y_prime.clone();
+        let mut v_tilde = msk.y_prime.clone();
 
         for i in 0..p {
             let hm_i = self.hash(&identity[0..i + 1]);
             let mut v_i = vector_zero::<Fr>(self.k);
             for (j, b) in hm_i.iter().enumerate() {
-                let y_j_b = &sk.y_matrices[j][b as usize];
+                let y_j_b = &msk.y_matrices[j][b as usize];
                 let yt = matrix_vector_mul(y_j_b, &t_fields[i]);
                 v_i = vector_add(&v_i, &yt);
             }
 
-            let y_tilde1_t = matrix_vector_mul(&sk.y_tilde[0], &t_tilde_fields[i]);
+            let y_tilde1_t = matrix_vector_mul(&msk.y_tilde[0], &t_tilde_fields[i]);
             v_i = vector_add(&v_i, &y_tilde1_t);
 
             v_g2.push(vector_lift_g2(&v_i));
 
-            let y_tilde2_t = matrix_vector_mul(&sk.y_tilde[1], &t_tilde_fields[i]);
+            let y_tilde2_t = matrix_vector_mul(&msk.y_tilde[1], &t_tilde_fields[i]);
             v_tilde = vector_add(&v_tilde, &y_tilde2_t);
         }
 
         let v_tilde_g2 = vector_lift_g2(&v_tilde);
 
-        HIBEUserSecretKey {
+        USK {
             identity,
             t_g2,
             t_tilde_g2,
@@ -223,14 +230,8 @@ impl UnboundedHIBE {
         }
     }
 
-    pub fn delegate(
-        &self,
-        mut rng: impl Rng,
-        mpk: &HIBEPublicKey,
-        usk: &HIBEUserSecretKey,
-        identity: Vec<String>,
-        id_extension: String,
-    ) -> HIBEUserSecretKey {
+    fn delegate(&self, mut rng: impl Rng, mpk: &MPK, usk: &USK, id_extension: String) -> USK {
+        let identity = usk.identity.clone();
         let p = identity.len();
         assert_eq!(usk.t_g2.len(), p);
 
@@ -254,7 +255,7 @@ impl UnboundedHIBE {
         let mut v_extended = usk.v_g2.clone();
         v_extended.push(v_zero);
 
-        let usk_extended = HIBEUserSecretKey {
+        let usk_extended = USK {
             identity: id_prime.clone(),
             t_g2: t_extended,
             t_tilde_g2: t_tilde_extended,
@@ -267,13 +268,103 @@ impl UnboundedHIBE {
         self.rerand_usk(&mut rng, mpk, id_prime, &usk_extended)
     }
 
+    fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: Vec<String>) -> (CT, Gt) {
+        let p = identity.len();
+
+        let r = random_vector(&mut rng, self.k);
+        let c4_g1 = group_matrix_vector_mul_msm(&pk.a_g1, &r);
+
+        let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
+
+        let mut c1_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
+        let mut c2_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
+        let mut c3_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
+
+        for i in 0..p {
+            let r_i = random_vector(&mut rng, self.k);
+
+            let c2_g1_i = group_matrix_vector_mul_msm(&pk.a_g1, &r_i);
+            c2_g1.push(c2_g1_i);
+
+            let hm_i = self.hash(&identity[0..i + 1]);
+
+            let rows = pk.z_g1[0][0].len();
+            let cols = pk.z_g1[0][0][0].len();
+            let mut z_i_sum = matrix_zero::<G1>(rows, cols);
+
+            for (j, b) in hm_i.iter().enumerate() {
+                let z_j_b = &pk.z_g1[j][b as usize];
+                z_i_sum = matrix_add(&z_i_sum, z_j_b);
+            }
+
+            let c1_g1_i = group_matrix_vector_mul_msm(&z_i_sum, &r_i);
+            c1_g1.push(c1_g1_i);
+
+            let z_tilde1_r_i = group_matrix_vector_mul_msm(&pk.z_tilde_g1[0], &r_i);
+            let z_tilde2_r = group_matrix_vector_mul_msm(&pk.z_tilde_g1[1], &r);
+
+            let c3_g1_i = vector_add_g1(&z_tilde1_r_i, &z_tilde2_r);
+            c3_g1.push(c3_g1_i);
+        }
+
+        let k_t = pairing(k_g1, G2::generator());
+
+        let ct = CT {
+            identity,
+            c1_g1,
+            c2_g1,
+            c3_g1,
+            c4_g1,
+        };
+
+        (ct, k_t)
+    }
+
+    fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
+        let p = usk.t_g2.len();
+
+        assert_eq!(ct.c1_g1.len(), p);
+        assert_eq!(ct.c2_g1.len(), p);
+        assert_eq!(ct.c3_g1.len(), p);
+
+        let mut all_pairing = Vec::new();
+
+        for i in 0..p {
+            let mut v_u_g2 = usk.v_g2[i].clone();
+            v_u_g2.extend_from_slice(&usk.u_g2[i]);
+
+            for l in 0..ct.c2_g1[i].len() {
+                all_pairing.push((ct.c2_g1[i][l], v_u_g2[l]));
+            }
+
+            for l in 0..ct.c1_g1[i].len() {
+                all_pairing.push((-ct.c1_g1[i][l], usk.t_g2[i][l]));
+            }
+
+            for l in 0..ct.c3_g1[i].len() {
+                all_pairing.push((-ct.c3_g1[i][l], usk.t_tilde_g2[i][l]));
+            }
+        }
+
+        let mut v_u_tilde_g2 = usk.v_tilde_g2.clone();
+        v_u_tilde_g2.extend_from_slice(&usk.u_tilde_g2);
+
+        for l in 0..ct.c4_g1.len() {
+            all_pairing.push((ct.c4_g1[l], v_u_tilde_g2[l]));
+        }
+
+        Some(multi_pairing_pairs(&all_pairing))
+    }
+}
+
+impl UnboundedHIBE {
     pub fn rerand_usk(
         &self,
         mut rng: impl Rng,
-        mpk: &HIBEPublicKey,
+        mpk: &MPK,
         identity: Vec<String>,
-        usk: &HIBEUserSecretKey,
-    ) -> HIBEUserSecretKey {
+        usk: &USK,
+    ) -> USK {
         let dk = &mpk.delegation_key;
         let p = identity.len();
 
@@ -321,7 +412,7 @@ impl UnboundedHIBE {
             v_tilde_prime_g2 = vector_add_g2(&v_tilde_prime_g2, &e_tilde2_s);
         }
 
-        HIBEUserSecretKey {
+        USK {
             identity,
             t_g2: t_prime_g2,
             t_tilde_g2: t_tilde_prime_g2,
@@ -330,98 +421,5 @@ impl UnboundedHIBE {
             u_tilde_g2: u_tilde_prime_g2,
             v_tilde_g2: v_tilde_prime_g2,
         }
-    }
-
-    pub fn encrypt(
-        &self,
-        mut rng: impl Rng,
-        pk: &HIBEPublicKey,
-        identity: Vec<String>,
-    ) -> (Gt, HIBECiphertext) {
-        let p = identity.len();
-
-        let r = random_vector(&mut rng, self.k);
-        let c4_g1 = group_matrix_vector_mul_msm(&pk.a_g1, &r);
-
-        let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
-
-        let mut c1_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
-        let mut c2_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
-        let mut c3_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
-
-        for i in 0..p {
-            let r_i = random_vector(&mut rng, self.k);
-
-            let c2_g1_i = group_matrix_vector_mul_msm(&pk.a_g1, &r_i);
-            c2_g1.push(c2_g1_i);
-
-            let hm_i = self.hash(&identity[0..i + 1]);
-
-            let rows = pk.z_g1[0][0].len();
-            let cols = pk.z_g1[0][0][0].len();
-            let mut z_i_sum = matrix_zero::<G1>(rows, cols);
-
-            for (j, b) in hm_i.iter().enumerate() {
-                let z_j_b = &pk.z_g1[j][b as usize];
-                z_i_sum = matrix_add(&z_i_sum, z_j_b);
-            }
-
-            let c1_g1_i = group_matrix_vector_mul_msm(&z_i_sum, &r_i);
-            c1_g1.push(c1_g1_i);
-
-            let z_tilde1_r_i = group_matrix_vector_mul_msm(&pk.z_tilde_g1[0], &r_i);
-            let z_tilde2_r = group_matrix_vector_mul_msm(&pk.z_tilde_g1[1], &r);
-
-            let c3_g1_i = vector_add_g1(&z_tilde1_r_i, &z_tilde2_r);
-            c3_g1.push(c3_g1_i);
-        }
-
-        let k_t = pairing(k_g1, G2::generator());
-
-        let ct = HIBECiphertext {
-            identity,
-            c1_g1,
-            c2_g1,
-            c3_g1,
-            c4_g1,
-        };
-
-        (k_t, ct)
-    }
-
-    pub fn decrypt(&self, usk: &HIBEUserSecretKey, ct: &HIBECiphertext) -> Gt {
-        let p = usk.t_g2.len();
-
-        assert_eq!(ct.c1_g1.len(), p);
-        assert_eq!(ct.c2_g1.len(), p);
-        assert_eq!(ct.c3_g1.len(), p);
-
-        let mut all_pairing = Vec::new();
-
-        for i in 0..p {
-            let mut v_u_g2 = usk.v_g2[i].clone();
-            v_u_g2.extend_from_slice(&usk.u_g2[i]);
-
-            for l in 0..ct.c2_g1[i].len() {
-                all_pairing.push((ct.c2_g1[i][l], v_u_g2[l]));
-            }
-
-            for l in 0..ct.c1_g1[i].len() {
-                all_pairing.push((-ct.c1_g1[i][l], usk.t_g2[i][l]));
-            }
-
-            for l in 0..ct.c3_g1[i].len() {
-                all_pairing.push((-ct.c3_g1[i][l], usk.t_tilde_g2[i][l]));
-            }
-        }
-
-        let mut v_u_tilde_g2 = usk.v_tilde_g2.clone();
-        v_u_tilde_g2.extend_from_slice(&usk.u_tilde_g2);
-
-        for l in 0..ct.c4_g1.len() {
-            all_pairing.push((ct.c4_g1[l], v_u_tilde_g2[l]));
-        }
-
-        multi_pairing_pairs(&all_pairing)
     }
 }
