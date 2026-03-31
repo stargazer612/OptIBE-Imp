@@ -37,6 +37,7 @@ pub struct HIBKEM1Ciphertext {
     pub c1_g1: Vector<G1>,
 }
 
+// Reference: https://eprint.iacr.org/2020/146.pdf (page 89, figure 37)
 pub struct HIBKEM1 {
     pub k: usize,
     pub max_levels: usize,

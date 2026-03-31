@@ -14,6 +14,7 @@ pub struct AffineMacLevels1Tag {
     pub t_field: Vector<Fr>,
 }
 
+// Reference: https://eprint.iacr.org/2020/146.pdf (page 26, figure 9)
 pub struct AffineMacLevels1 {
     pub k: usize,
     pub max_levels: usize,
