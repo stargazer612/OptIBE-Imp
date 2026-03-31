@@ -1,6 +1,7 @@
 use rand::{Rng, thread_rng};
 
-use ibe_schemes::*;
+use ibe_schemes::HIBEScheme;
+use ibe_schemes::hibkem1::*;
 
 fn rand_string(len: usize) -> String {
     let mut rng = thread_rng();
@@ -22,14 +23,14 @@ fn hibkem1_enc_dec_level_1() {
     let max_levels: usize = 4;
     let identity_len: usize = 128;
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(1, 5);
-    let usk = hibkem.extract(&mut rng, &sk, id.clone());
+    let usk = hibkem.keygen(&mut rng, &msk, id.clone());
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id);
     let k_dec = hibkem.decrypt(&usk, &ct);
-    assert_eq!(k_enc, k_dec);
+    assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
 #[test]
@@ -39,14 +40,14 @@ fn hibkem1_enc_dec_level_2() {
     let max_levels: usize = 4;
     let identity_len: usize = 128;
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(2, 5);
-    let usk = hibkem.extract(&mut rng, &sk, id.clone());
+    let usk = hibkem.keygen(&mut rng, &msk, id.clone());
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id);
     let k_dec = hibkem.decrypt(&usk, &ct);
-    assert_eq!(k_enc, k_dec);
+    assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
 #[test]
@@ -56,14 +57,14 @@ fn hibkem1_enc_dec_level_3() {
     let max_levels: usize = 4;
     let identity_len: usize = 128;
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(3, 5);
-    let usk = hibkem.extract(&mut rng, &sk, id.clone());
+    let usk = hibkem.keygen(&mut rng, &msk, id.clone());
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id);
     let k_dec = hibkem.decrypt(&usk, &ct);
-    assert_eq!(k_enc, k_dec);
+    assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
 #[test]
@@ -73,14 +74,14 @@ fn hibkem1_enc_dec_level_4() {
     let max_levels: usize = 4;
     let identity_len: usize = 128;
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(4, 5);
-    let usk = hibkem.extract(&mut rng, &sk, id.clone());
+    let usk = hibkem.keygen(&mut rng, &msk, id.clone());
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id);
     let k_dec = hibkem.decrypt(&usk, &ct);
-    assert_eq!(k_enc, k_dec);
+    assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
 #[test]
@@ -90,18 +91,18 @@ fn hibkem1_delegation_l1_to_l2() {
     let max_levels: usize = 4;
     let identity_len: usize = 128;
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(2, 5);
     let id_l1 = Vec::from(&id[..1]);
     let id_l2 = Vec::from(&id[..2]);
 
-    let usk1 = hibkem.extract(&mut rng, &sk, id_l1.clone());
-    let usk2 = hibkem.delegate(&mut rng, &pk, &usk1, id_l1, id[1].clone());
+    let usk1 = hibkem.keygen(&mut rng, &msk, id_l1.clone());
+    let usk2 = hibkem.delegate(&mut rng, &mpk, &usk1, id[1].clone());
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id_l2);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id_l2);
     let k_dec = hibkem.decrypt(&usk2, &ct);
-    assert_eq!(k_enc, k_dec);
+    assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
 #[test]
@@ -111,46 +112,47 @@ fn hibkem1_delegation_chained_l1_to_l4() {
     let max_levels: usize = 4;
     let identity_len: usize = 128;
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(4, 10);
     let id_l1 = Vec::from(&id[..1]);
-    let id_l2 = Vec::from(&id[..2]);
-    let id_l3 = Vec::from(&id[..3]);
     let id_l4 = Vec::from(&id[..4]);
 
-    let usk1 = hibkem.extract(&mut rng, &sk, id_l1.clone());
-    let usk2 = hibkem.delegate(&mut rng, &pk, &usk1, id_l1, id[1].clone());
-    let usk3 = hibkem.delegate(&mut rng, &pk, &usk2, id_l2, id[2].clone());
-    let usk4 = hibkem.delegate(&mut rng, &pk, &usk3, id_l3, id[3].clone());
+    let usk1 = hibkem.keygen(&mut rng, &msk, id_l1.clone());
+    let usk2 = hibkem.delegate(&mut rng, &mpk, &usk1, id[1].clone());
+    let usk3 = hibkem.delegate(&mut rng, &mpk, &usk2, id[2].clone());
+    let usk4 = hibkem.delegate(&mut rng, &mpk, &usk3, id[3].clone());
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id_l4);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id_l4);
     let k_dec = hibkem.decrypt(&usk4, &ct);
-    assert_eq!(k_enc, k_dec);
+    assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
 #[test]
-fn hibkem1_extract_and_delegated_key_both_decrypt() {
+fn hibkem1_keygen_and_delegated_key_both_decrypt() {
     let mut rng = thread_rng();
     let k: usize = 2;
     let max_levels: usize = 4;
     let identity_len: usize = 128;
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(2, 5);
     let id_l1 = Vec::from(&id[..1]);
     let id_l2 = Vec::from(&id[..2]);
 
-    let usk_direct = hibkem.extract(&mut rng, &sk, id_l2.clone());
+    let usk_direct = hibkem.keygen(&mut rng, &msk, id_l2.clone());
 
-    let usk1 = hibkem.extract(&mut rng, &sk, id_l1.clone());
-    let usk_delegated = hibkem.delegate(&mut rng, &pk, &usk1, id_l1, id[1].clone());
+    let usk1 = hibkem.keygen(&mut rng, &msk, id_l1.clone());
+    let usk_delegated = hibkem.delegate(&mut rng, &mpk, &usk1, id[1].clone());
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id_l2);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id_l2);
 
-    assert_eq!(k_enc, hibkem.decrypt(&usk_direct, &ct));
-    assert_eq!(k_enc, hibkem.decrypt(&usk_delegated, &ct));
+    let k_dec_direct = hibkem.decrypt(&usk_direct, &ct);
+    let k_dec_delegated = hibkem.decrypt(&usk_delegated, &ct);
+
+    assert!(k_dec_direct.is_some_and(|k| k == k_enc));
+    assert!(k_dec_delegated.is_some_and(|k| k == k_enc));
 }
 
 #[test]
@@ -160,15 +162,15 @@ fn hibkem1_wrong_identity_cannot_decrypt() {
     let max_levels: usize = 4;
     let identity_len: usize = 8;
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id_a = rand_hierarchy(3, 5);
     let id_b = rand_hierarchy(3, 6);
-    let usk = hibkem.extract(&mut rng, &sk, id_a);
+    let usk = hibkem.keygen(&mut rng, &msk, id_a);
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id_b);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id_b);
     let k_dec = hibkem.decrypt(&usk, &ct);
-    assert_ne!(k_enc, k_dec);
+    assert_ne!(k_enc, k_dec.unwrap());
 }
 
 #[test]
@@ -179,16 +181,16 @@ fn hibkem1_child_cannot_decrypt_parent_ciphertext() {
     let identity_len = 128;
 
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(3, 5);
     let id_parent = Vec::from(&id[0..2]);
-    let usk = hibkem.extract(&mut rng, &sk, id);
+    let usk = hibkem.keygen(&mut rng, &msk, id);
 
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id_parent);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id_parent);
     let k_dec = hibkem.decrypt(&usk, &ct);
 
-    assert_ne!(k_enc, k_dec);
+    assert_ne!(k_enc, k_dec.unwrap());
 }
 
 #[test]
@@ -199,17 +201,17 @@ fn hibkem1_wrong_depth_decrypt_fail() {
     let identity_len = 128;
 
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, sk) = hibkem.setup(&mut rng);
+    let (msk, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(2, 5);
     let id_l1 = Vec::from(&id[0..1]);
     let id_l2 = Vec::from(&id[0..2]);
 
-    let usk = hibkem.extract(&mut rng, &sk, id_l1);
-    let (k_enc, ct) = hibkem.encrypt(&mut rng, &pk, id_l2);
+    let usk = hibkem.keygen(&mut rng, &msk, id_l1);
+    let (ct, k_enc) = hibkem.encrypt(&mut rng, &mpk, id_l2);
 
     let k_dec = hibkem.decrypt(&usk, &ct);
-    assert_ne!(k_enc, k_dec);
+    assert_ne!(k_enc, k_dec.unwrap());
 }
 
 #[test]
@@ -220,11 +222,11 @@ fn hibkem1_encryption_randomness() {
     let identity_len = 128;
 
     let hibkem = HIBKEM1::new(k, max_levels, identity_len);
-    let (pk, _) = hibkem.setup(&mut rng);
+    let (_, mpk) = hibkem.setup(&mut rng);
 
     let id = rand_hierarchy(2, 5);
-    let (k1, ct1) = hibkem.encrypt(&mut rng, &pk, id.clone());
-    let (k2, ct2) = hibkem.encrypt(&mut rng, &pk, id);
+    let (ct1, k1) = hibkem.encrypt(&mut rng, &mpk, id.clone());
+    let (ct2, k2) = hibkem.encrypt(&mut rng, &mpk, id);
 
     assert_ne!(ct1.c0_g1, ct2.c0_g1);
     assert_ne!(k1, k2);

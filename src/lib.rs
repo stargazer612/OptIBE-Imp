@@ -65,7 +65,5 @@ pub use bit_utils::*;
 pub use blake3::*;
 pub use field_utils::*;
 pub use hashing::*;
-pub use hibkem1::*;
-pub use ibkem1::*;
 pub use unbounded_affine_mac::*;
 pub use unbounded_hibe::*;

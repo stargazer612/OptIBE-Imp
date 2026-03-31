@@ -1,42 +1,45 @@
 use bit_vec::BitVec;
 
+use crate::HIBEScheme;
 use crate::affine_mac_levels1::{AffineMacLevels1, AffineMacLevels1SecretKey, AffineMacLevels1Tag};
 use crate::blake3_hash_to_bits;
 use crate::curve::*;
 use crate::field_utils::*;
 
-pub struct HIBKEM1PublicKey {
+pub struct MPK {
     pub a_g1: Matrix<G1>,
     pub z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
     pub z_prime_g1: Vector<G1>,
-    delegation_key: HIBKEM1DelegationKey,
+    delegation_key: DK,
 }
 
-struct HIBKEM1DelegationKey {
+struct DK {
     b_g2: Matrix<G2>,
     d_g2: Vec<Vec<Vec<Matrix<G2>>>>,
     e_g2: Vec<Vec<Vec<Matrix<G2>>>>,
 }
 
-pub struct HIBKEM1SecretKey {
+pub struct MSK {
     pub sk_mac: AffineMacLevels1SecretKey,
     pub y_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
     pub y_prime: Vector<Fr>,
 }
 
-pub struct HIBKEM1UserSecretKey {
+pub struct USK {
+    pub identity: Vec<String>,
     pub t_g2: Vector<G2>,
     pub u_g2: Vector<G2>,
     pub v_g2: Vector<G2>,
-    delegation_key: HIBKEM1UserDelegationKey,
+    delegation_key: UDK,
 }
 
-struct HIBKEM1UserDelegationKey {
+struct UDK {
     d_g2: Vec<Vec<Vec<Vector<G2>>>>,
     e_g2: Vec<Vec<Vec<Vector<G2>>>>,
 }
 
-pub struct HIBKEM1Ciphertext {
+pub struct CT {
+    pub identity: Vec<String>,
     pub c0_g1: Vector<G1>,
     pub c1_g1: Vector<G1>,
 }
@@ -58,8 +61,22 @@ impl HIBKEM1 {
             mac: AffineMacLevels1::new(k, max_levels, identity_len),
         }
     }
+}
 
-    pub fn setup(&self, mut rng: impl Rng) -> (HIBKEM1PublicKey, HIBKEM1SecretKey) {
+impl HIBEScheme for HIBKEM1 {
+    type MPK = MPK;
+    type MSK = MSK;
+    type USK = USK;
+    type CT = CT;
+
+    fn name(&self) -> String {
+        format!(
+            "hibkem1(k={}, max_levels={}, id_len={})",
+            self.k, self.max_levels, self.identity_len
+        )
+    }
+
+    fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {
         let sk_mac = self.mac.gen_mac(&mut rng);
 
         let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
@@ -121,37 +138,32 @@ impl HIBKEM1 {
         let b_g2 = matrix_lift_g2(&sk_mac.b);
         let a_g1 = matrix_lift_g1(&a_matrix);
 
-        let dk = HIBKEM1DelegationKey { b_g2, d_g2, e_g2 };
-        let pk = HIBKEM1PublicKey {
+        let dk = DK { b_g2, d_g2, e_g2 };
+        let pk = MPK {
             a_g1,
             z_g1,
             z_prime_g1,
             delegation_key: dk,
         };
-        let sk = HIBKEM1SecretKey {
+        let sk = MSK {
             sk_mac,
             y_matrices,
             y_prime,
         };
 
-        (pk, sk)
+        (sk, pk)
     }
 
-    pub fn extract(
-        &self,
-        mut rng: impl Rng,
-        sk: &HIBKEM1SecretKey,
-        identity: Vec<String>,
-    ) -> HIBKEM1UserSecretKey {
+    fn keygen(&self, mut rng: impl Rng, msk: &MSK, identity: Vec<String>) -> USK {
         let p = identity.len();
         assert!(p > 0 && p <= self.max_levels);
 
-        let tag: AffineMacLevels1Tag = self.mac.tag(&mut rng, &sk.sk_mac, identity.clone());
+        let tag: AffineMacLevels1Tag = self.mac.tag(&mut rng, &msk.sk_mac, identity.clone());
         let t_field = tag.t_field;
         let t_g2 = tag.t_g2;
         let u_g2 = tag.u_g2;
 
-        let mut v = sk.y_prime.clone();
+        let mut v = msk.y_prime.clone();
 
         let mut id_bits = BitVec::with_capacity(p * self.identity_len);
         identity
@@ -166,7 +178,7 @@ impl HIBKEM1 {
                 // let b = bit_at(bit_in_msg, &id[msg_idx]);
                 let b = id_bits[j - 1];
 
-                let y_i_j_b = &sk.y_matrices[i - 1][j - 1][b as usize];
+                let y_i_j_b = &msk.y_matrices[i - 1][j - 1][b as usize];
 
                 let y_t = matrix_vector_mul(y_i_j_b, &t_field);
 
@@ -189,12 +201,12 @@ impl HIBKEM1 {
                 let mut j_e = Vec::with_capacity(2);
 
                 for b in 0..=1 {
-                    let x_i_j_b = &sk.sk_mac.x_matrices[i - 1][j - 1][b];
+                    let x_i_j_b = &msk.sk_mac.x_matrices[i - 1][j - 1][b];
                     let d_field = matrix_vector_mul(x_i_j_b, &t_field);
                     let d_g2_v = vector_lift_g2(&d_field);
                     j_d.push(d_g2_v);
 
-                    let y_i_j_b = &sk.y_matrices[i - 1][j - 1][b];
+                    let y_i_j_b = &msk.y_matrices[i - 1][j - 1][b];
                     let e_field = matrix_vector_mul(y_i_j_b, &t_field);
                     let e_g2_v = vector_lift_g2(&e_field);
                     j_e.push(e_g2_v);
@@ -208,8 +220,9 @@ impl HIBKEM1 {
             e_g2.push(i_e);
         }
 
-        let udk = HIBKEM1UserDelegationKey { d_g2, e_g2 };
-        let usk = HIBKEM1UserSecretKey {
+        let udk = UDK { d_g2, e_g2 };
+        let usk = USK {
+            identity,
             t_g2,
             u_g2,
             v_g2,
@@ -219,16 +232,16 @@ impl HIBKEM1 {
         usk
     }
 
-    pub fn delegate(
+    fn delegate(
         &self,
         mut rng: impl Rng,
-        mpk: &HIBKEM1PublicKey,
-        usk: &HIBKEM1UserSecretKey,
-        identity: Vec<String>,
+        mpk: &MPK,
+        usk: &USK,
         id_extension: String,
         // id_prefix: &[Vec<u8>],
         // id_next: Vec<u8>,
-    ) -> HIBKEM1UserSecretKey {
+    ) -> USK {
+        let identity = usk.identity.clone();
         let p = identity.len();
         assert!(p > 0 && p < self.max_levels);
 
@@ -345,11 +358,12 @@ impl HIBKEM1 {
             e_prime.push(i_e);
         }
 
-        let udk_prime = HIBKEM1UserDelegationKey {
+        let udk_prime = UDK {
             d_g2: d_prime,
             e_g2: e_prime,
         };
-        let usk_prime = HIBKEM1UserSecretKey {
+        let usk_prime = USK {
+            identity: id_prime,
             t_g2: t_prime_g2,
             u_g2: u_prime_g2,
             v_g2: v_prime_g2,
@@ -359,13 +373,13 @@ impl HIBKEM1 {
         usk_prime
     }
 
-    pub fn encrypt(
+    fn encrypt(
         &self,
         mut rng: impl Rng,
-        pk: &HIBKEM1PublicKey,
+        pk: &MPK,
         identity: Vec<String>,
         //id: &[Vec<u8>],
-    ) -> (Gt, HIBKEM1Ciphertext) {
+    ) -> (CT, Gt) {
         let p = identity.len();
         assert!(p > 0 && p <= self.max_levels);
 
@@ -398,12 +412,16 @@ impl HIBKEM1 {
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
         let k_t = pairing(k_g1, G2::generator());
 
-        let ct = HIBKEM1Ciphertext { c0_g1, c1_g1 };
+        let ct = CT {
+            identity,
+            c0_g1,
+            c1_g1,
+        };
 
-        (k_t, ct)
+        (ct, k_t)
     }
 
-    pub fn decrypt(&self, usk: &HIBKEM1UserSecretKey, ct: &HIBKEM1Ciphertext) -> Gt {
+    fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
         let mut w_g2 = usk.v_g2.clone();
         w_g2.extend_from_slice(&usk.u_g2);
 
@@ -426,6 +444,6 @@ impl HIBKEM1 {
             g2s.push(-t);
         }
 
-        multi_pairing(&g1s, &g2s)
+        Some(multi_pairing(&g1s, &g2s))
     }
 }
