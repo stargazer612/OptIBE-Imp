@@ -9,12 +9,13 @@ pub struct HIBKEM1PublicKey {
     pub a_g1: Matrix<G1>,
     pub z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
     pub z_prime_g1: Vector<G1>,
+    delegation_key: HIBKEM1DelegationKey,
 }
 
-pub struct HIBKEM1DelegationKey {
-    pub b_g2: Matrix<G2>,
-    pub d_g2: Vec<Vec<Vec<Matrix<G2>>>>,
-    pub e_g2: Vec<Vec<Vec<Matrix<G2>>>>,
+struct HIBKEM1DelegationKey {
+    b_g2: Matrix<G2>,
+    d_g2: Vec<Vec<Vec<Matrix<G2>>>>,
+    e_g2: Vec<Vec<Vec<Matrix<G2>>>>,
 }
 
 pub struct HIBKEM1SecretKey {
@@ -27,11 +28,12 @@ pub struct HIBKEM1UserSecretKey {
     pub t_g2: Vector<G2>,
     pub u_g2: Vector<G2>,
     pub v_g2: Vector<G2>,
+    delegation_key: HIBKEM1UserDelegationKey,
 }
 
-pub struct HIBKEM1UserDelegationKey {
-    pub d_g2: Vec<Vec<Vec<Vector<G2>>>>,
-    pub e_g2: Vec<Vec<Vec<Vector<G2>>>>,
+struct HIBKEM1UserDelegationKey {
+    d_g2: Vec<Vec<Vec<Vector<G2>>>>,
+    e_g2: Vec<Vec<Vec<Vector<G2>>>>,
 }
 
 pub struct HIBKEM1Ciphertext {
@@ -57,10 +59,7 @@ impl HIBKEM1 {
         }
     }
 
-    pub fn setup(
-        &self,
-        mut rng: impl Rng,
-    ) -> (HIBKEM1PublicKey, HIBKEM1DelegationKey, HIBKEM1SecretKey) {
+    pub fn setup(&self, mut rng: impl Rng) -> (HIBKEM1PublicKey, HIBKEM1SecretKey) {
         let sk_mac = self.mac.gen_mac(&mut rng);
 
         let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
@@ -122,19 +121,20 @@ impl HIBKEM1 {
         let b_g2 = matrix_lift_g2(&sk_mac.b);
         let a_g1 = matrix_lift_g1(&a_matrix);
 
+        let dk = HIBKEM1DelegationKey { b_g2, d_g2, e_g2 };
         let pk = HIBKEM1PublicKey {
             a_g1,
             z_g1,
             z_prime_g1,
+            delegation_key: dk,
         };
-        let dk = HIBKEM1DelegationKey { b_g2, d_g2, e_g2 };
         let sk = HIBKEM1SecretKey {
             sk_mac,
             y_matrices,
             y_prime,
         };
 
-        (pk, dk, sk)
+        (pk, sk)
     }
 
     pub fn extract(
@@ -142,7 +142,7 @@ impl HIBKEM1 {
         mut rng: impl Rng,
         sk: &HIBKEM1SecretKey,
         identity: Vec<String>,
-    ) -> (HIBKEM1UserSecretKey, HIBKEM1UserDelegationKey) {
+    ) -> HIBKEM1UserSecretKey {
         let p = identity.len();
         assert!(p > 0 && p <= self.max_levels);
 
@@ -208,25 +208,32 @@ impl HIBKEM1 {
             e_g2.push(i_e);
         }
 
-        let usk = HIBKEM1UserSecretKey { t_g2, u_g2, v_g2 };
         let udk = HIBKEM1UserDelegationKey { d_g2, e_g2 };
+        let usk = HIBKEM1UserSecretKey {
+            t_g2,
+            u_g2,
+            v_g2,
+            delegation_key: udk,
+        };
 
-        (usk, udk)
+        usk
     }
 
     pub fn delegate(
         &self,
         mut rng: impl Rng,
-        dk: &HIBKEM1DelegationKey,
+        mpk: &HIBKEM1PublicKey,
         usk: &HIBKEM1UserSecretKey,
-        udk: &HIBKEM1UserDelegationKey,
         identity: Vec<String>,
         id_extension: String,
         // id_prefix: &[Vec<u8>],
         // id_next: Vec<u8>,
-    ) -> (HIBKEM1UserSecretKey, HIBKEM1UserDelegationKey) {
+    ) -> HIBKEM1UserSecretKey {
         let p = identity.len();
         assert!(p > 0 && p < self.max_levels);
+
+        let dk = &mpk.delegation_key;
+        let udk = &usk.delegation_key;
 
         let s_prime = random_vector(&mut rng, self.k);
 
@@ -338,17 +345,18 @@ impl HIBKEM1 {
             e_prime.push(i_e);
         }
 
-        let usk_prime = HIBKEM1UserSecretKey {
-            t_g2: t_prime_g2,
-            u_g2: u_prime_g2,
-            v_g2: v_prime_g2,
-        };
         let udk_prime = HIBKEM1UserDelegationKey {
             d_g2: d_prime,
             e_g2: e_prime,
         };
+        let usk_prime = HIBKEM1UserSecretKey {
+            t_g2: t_prime_g2,
+            u_g2: u_prime_g2,
+            v_g2: v_prime_g2,
+            delegation_key: udk_prime,
+        };
 
-        (usk_prime, udk_prime)
+        usk_prime
     }
 
     pub fn encrypt(
