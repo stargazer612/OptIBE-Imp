@@ -17,6 +17,7 @@ pub struct Tag {
     pub t_field: Vector<Fr>,
 }
 
+// Reference: https://eprint.iacr.org/2018/834.pdf (page 8, unnumbered figure)
 pub struct AffineMAC {
     pub k: usize,
     pub msg_len: usize,

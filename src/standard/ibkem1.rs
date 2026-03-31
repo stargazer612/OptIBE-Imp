@@ -32,6 +32,7 @@ pub struct CT {
     c1_g1: Vector<G1>,
 }
 
+// Reference: https://eprint.iacr.org/2018/834.pdf (page 16, figure 11)
 pub struct IBKEM1 {
     k: usize,
     msg_len: usize,
