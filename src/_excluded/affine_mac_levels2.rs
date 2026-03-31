@@ -1,4 +1,5 @@
-use crate::bit_utils::bit_at;
+use bit_vec::BitVec;
+
 use crate::curve::*;
 use crate::field_utils::*;
 
@@ -152,4 +153,9 @@ impl AffineMacLevels2 {
             .zip(tag.u_g2.iter())
             .all(|(e, u)| e == u)
     }
+}
+
+fn bit_at(i: usize, m: &[u8]) -> usize {
+    let msg_bits = BitVec::from_bytes(m);
+    if msg_bits[i] { 1 } else { 0 }
 }

@@ -1,6 +1,7 @@
+use bit_vec::BitVec;
+
 use super::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
 use crate::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
-use crate::bit_utils::bit_at;
 use crate::blake3::*;
 use crate::curve::*;
 use crate::field_utils::*;
@@ -239,4 +240,9 @@ impl IBKEM2 {
 
         Some(multi_pairing_pairs(&first_term) / multi_pairing_pairs(&second_term))
     }
+}
+
+fn bit_at(i: usize, m: &[u8]) -> usize {
+    let msg_bits = BitVec::from_bytes(m);
+    if msg_bits[i] { 1 } else { 0 }
 }

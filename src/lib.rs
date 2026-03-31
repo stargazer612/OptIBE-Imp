@@ -48,7 +48,6 @@ pub mod _excluded;
 
 pub mod affine_mac;
 pub mod affine_mac_levels1;
-pub mod bit_utils;
 pub mod blake3;
 pub mod curve;
 pub mod field_utils;
@@ -60,7 +59,6 @@ pub mod unbounded_hibe;
 
 pub use affine_mac::*;
 pub use affine_mac_levels1::*;
-pub use bit_utils::*;
 pub use blake3::*;
 pub use field_utils::*;
 pub use unbounded_affine_mac::*;
