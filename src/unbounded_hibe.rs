@@ -45,6 +45,7 @@ pub struct HIBECiphertext {
     pub c4_g1: Vec<G1>,
 }
 
+// Reference: https://eprint.iacr.org/2020/1099.pdf (page 28, figure 14)
 pub struct UnboundedHIBE {
     pub k: usize,
     pub gamma: usize,
