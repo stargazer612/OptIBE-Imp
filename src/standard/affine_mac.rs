@@ -73,8 +73,8 @@ impl AffineMAC {
         let mut u_field = mul_vec(&x_m, &t_field);
         u_field = vector_add(&u_field, &sk.x_prime);
 
-        let t_g2: Vec<G2> = vector_lift_g2(&t_field);
-        let u_g2: Vec<G2> = vector_lift_g2(&u_field);
+        let t_g2 = G2::batch_lift(&t_field);
+        let u_g2 = G2::batch_lift(&u_field);
 
         Tag {
             t_g2,
@@ -96,7 +96,7 @@ impl AffineMAC {
         }
 
         let x_m = x_m.slice(s![.., ..]);
-        let x_prime = vector_lift_g2(&sk.x_prime);
+        let x_prime = G2::batch_lift(&sk.x_prime);
         let mut expected = mul_mat_vec_g2_msm(&x_m, &tag.t_g2);
         expected = vector_add_g2(&expected, &x_prime);
 
