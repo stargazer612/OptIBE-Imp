@@ -5,7 +5,10 @@ use crate::curve::*;
 use crate::nd_math::*;
 
 pub struct SecretKey {
-    pub b: Matrix<Fr>,
+    // b_matrix[[r, c]]
+    //  r: 0..k (row of matrix)
+    //  c: 0..k (column of matrix)
+    b: Array2<Fr>,
 
     // x_matrices[[i, b, r, c]]
     //  i: 0..msg_len
@@ -39,7 +42,7 @@ impl AffineMAC {
     pub fn gen_mac(&self, mut rng: impl Rng) -> SecretKey {
         let k = self.k;
 
-        let b = random_matrix(&mut rng, k, k);
+        let b = Array2::from_shape_simple_fn((k, k), || Fr::rand(&mut rng));
         let x_matrices =
             Array4::from_shape_simple_fn((self.msg_len, 2, 2 * k, k), || Fr::rand(&mut rng));
         let x_prime = random_vector(&mut rng, 2 * k);
@@ -61,7 +64,8 @@ impl AffineMAC {
         }
 
         let s = random_vector(&mut rng, self.k);
-        let t_field = matrix_vector_mul(&sk.b, &s);
+        let b = extract(&sk.b.slice(s![.., ..]));
+        let t_field = matrix_vector_mul(&b, &s);
 
         let mut u_field = matrix_vector_mul(&x_m, &t_field);
         u_field = vector_add(&u_field, &sk.x_prime);
