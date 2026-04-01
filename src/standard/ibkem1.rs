@@ -115,7 +115,7 @@ impl IBEScheme for IBKEM1 {
         let tmp = G1::batch_lift(&raw_zs);
         let z_matrices_g1 = Array4::from_shape_vec((self.msg_len, 2, k, k), tmp).unwrap();
 
-        let z_prime_g1 = vector_lift_g1(&z_prime);
+        let z_prime_g1 = G1::batch_lift(&z_prime);
 
         let pk = MPK {
             m_matrix: m_g1,
@@ -148,7 +148,7 @@ impl IBEScheme for IBKEM1 {
         // Specialized to l_prime = 0 and f'_0(m) = 1 based on the MAC we use
         v_field = vector_add(&v_field, &sk.y_prime);
 
-        let v_g2 = vector_lift_g2(&v_field);
+        let v_g2 = G2::batch_lift(&v_field);
 
         USK {
             identity: identity,
