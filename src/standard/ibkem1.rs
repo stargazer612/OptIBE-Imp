@@ -7,19 +7,25 @@ use crate::{IBEScheme, field_utils::*};
 use crate::curve::*;
 
 pub struct MPK {
-    m_matrix: Matrix<G1>,
+    // m_matrix[[r, c]]
+    //  r: 0..3k (row of matrix)
+    //  c: 0..k (column of matrix)
+    m_matrix: Array2<G1>,
+
     // z_matrices[[i, b, r, c]]
     //  i: 0..msg_len
     //  b: 0..2 (bit 0 or 1)
     //  r: 0..k (row of matrix)
     //  c: 0..k (column of matrix)
     z_matrices: Array4<G1>,
+
     // z_prime = z'_{0} (single vector only because we have l_prime = 0)
     z_prime: Vector<G1>,
 }
 
 pub struct MSK {
     mac_sk: MACSecretKey,
+
     // y_matrices[[i, b, r, c]]
     //   i: 0..msg_len
     //   b: 0..2 (bit 0 or 1)
@@ -72,9 +78,10 @@ impl IBEScheme for IBKEM1 {
 
     fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {
         // we fix eta = 2k s.t. matrix formats match for (y^T || x^T) * M
-        let eta = 2 * self.k;
-        let m_matrix = random_matrix(&mut rng, self.k + eta, self.k);
         let mac_sk = self.mac.gen_mac(&mut rng);
+
+        let m_matrix = Array2::from_shape_simple_fn((3 * self.k, self.k), || Fr::rand(&mut rng));
+        let m = extract(&m_matrix.slice(s![.., ..]));
 
         let k = self.k;
 
@@ -89,18 +96,22 @@ impl IBEScheme for IBKEM1 {
 
                 let j = 2 * i + b as usize;
                 let x_i_transposed = matrix_transpose(&mac_sk.x_matrices[j]);
-                let z_i = matrix_concat_multiply(&y_i_transposed, &x_i_transposed, &m_matrix);
+
+                let z_i = matrix_concat_multiply(&y_i_transposed, &x_i_transposed, &m);
 
                 inject(&mut z_matrices.slice_mut(s![i, b, .., ..]), z_i);
             }
         }
 
         // specialized to l_prime = 0 based on the MAC we use
-        let y_prime = random_vector(&mut rng, self.k);
+        let y_prime = random_vector(&mut rng, k);
         let combined = vector_concat(&y_prime, &mac_sk.x_prime);
-        let z_prime = matrix_transpose_vector_mul(&m_matrix, &combined);
+        let z_prime = matrix_transpose_vector_mul(&m, &combined);
 
-        let m_g1 = matrix_lift_g1(&m_matrix);
+        let (raw_m, offset) = m_matrix.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G1::batch_lift(&raw_m);
+        let m_g1 = Array2::from_shape_vec((3 * k, k), tmp).unwrap();
 
         let (raw_zs, offset) = z_matrices.into_raw_vec_and_offset();
         assert!(offset.is_some_and(|o| o == 0));
@@ -154,7 +165,8 @@ impl IBEScheme for IBKEM1 {
         let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
 
         let r = random_vector(&mut rng, self.k);
-        let c0_g1 = group_matrix_vector_mul_msm(&pk.m_matrix, &r);
+        let m = extract(&pk.m_matrix.slice(s![.., ..]));
+        let c0_g1 = group_matrix_vector_mul_msm(&m, &r);
 
         let n = self.k;
         let mut z_i_sum = matrix_zero::<G1>(n, self.k);
