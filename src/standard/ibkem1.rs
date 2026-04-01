@@ -92,9 +92,7 @@ impl IBEScheme for IBKEM1 {
         for i in 0..self.msg_len {
             for b in 0..2 {
                 let y_i_transposed = transpose(&y_matrices.slice(s![i, b, .., ..]));
-
-                let j = 2 * i + b as usize;
-                let x_i_transposed = matrix_transpose(&mac_sk.x_matrices[j]);
+                let x_i_transposed = transpose(&mac_sk.x_matrices.slice(s![i, b, .., ..]));
 
                 let z_i = matrix_concat_multiply(&y_i_transposed, &x_i_transposed, &m);
 

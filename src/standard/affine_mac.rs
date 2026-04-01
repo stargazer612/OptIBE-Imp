@@ -2,11 +2,18 @@ use crate::blake3::blake3_hash_to_bits;
 use crate::field_utils::*;
 
 use crate::curve::*;
+use crate::nd_math::*;
 
 pub struct SecretKey {
     pub b: Matrix<Fr>,
-    // x_matrices = [x_{0,0}, x_{0,1}, x_{1,0}, x_{1,1}, ..., x_{l-1,0}, x_{l-1,1}]
-    pub x_matrices: Vec<Matrix<Fr>>,
+
+    // x_matrices[[i, b, r, c]]
+    //  i: 0..msg_len
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..2k (row of matrix)
+    //  c: 0..k (column of matrix)
+    pub x_matrices: Array4<Fr>,
+
     // x_prime = x'_{0} (only one element because we use l_prime = 0)
     pub x_prime: Vector<Fr>,
 }
@@ -25,17 +32,18 @@ pub struct AffineMAC {
 
 impl AffineMAC {
     pub fn new(k: usize, msg_len: usize) -> Self {
-        assert_eq!(msg_len % 8, 0);
+        assert!(msg_len <= 256, "Blake3 only supports 256-bit outputs");
         Self { k, msg_len }
     }
 
     pub fn gen_mac(&self, mut rng: impl Rng) -> SecretKey {
-        let b = random_matrix(&mut rng, self.k, self.k);
-        let mut x_matrices = Vec::with_capacity(2 * self.msg_len);
-        for _ in 0..2 * self.msg_len {
-            x_matrices.push(random_matrix(&mut rng, 2 * self.k, self.k));
-        }
-        let x_prime = random_vector(&mut rng, 2 * self.k);
+        let k = self.k;
+
+        let b = random_matrix(&mut rng, k, k);
+        let x_matrices =
+            Array4::from_shape_simple_fn((self.msg_len, 2, 2 * k, k), || Fr::rand(&mut rng));
+        let x_prime = random_vector(&mut rng, 2 * k);
+
         SecretKey {
             b,
             x_matrices,
@@ -47,8 +55,9 @@ impl AffineMAC {
         let msg_bits = blake3_hash_to_bits(msg.as_bytes(), self.msg_len);
         let mut x_m = matrix_zero(2 * self.k, self.k);
         for (i, b) in msg_bits.iter().enumerate() {
-            let x_i = &sk.x_matrices[2 * i + b as usize];
-            x_m = matrix_add(&x_m, x_i);
+            //let x_i = &sk.x_matrices[2 * i + b as usize];
+            let x_i = extract(&sk.x_matrices.slice(s![i, b as usize, .., ..]));
+            x_m = matrix_add(&x_m, &x_i);
         }
 
         let s = random_vector(&mut rng, self.k);
@@ -73,8 +82,9 @@ impl AffineMAC {
         let msg_bits = blake3_hash_to_bits(msg.as_bytes(), self.msg_len);
         let mut x_m = matrix_zero(2 * self.k, self.k);
         for (i, b) in msg_bits.iter().enumerate() {
-            let x_i = &sk.x_matrices[2 * i + b as usize];
-            x_m = matrix_add(&x_m, x_i);
+            //let x_i = &sk.x_matrices[2 * i + b as usize];
+            let x_i = extract(&sk.x_matrices.slice(s![i, b as usize, .., ..]));
+            x_m = matrix_add(&x_m, &x_i);
         }
 
         let x_prime = vector_lift_g2(&sk.x_prime);

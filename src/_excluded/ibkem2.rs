@@ -4,7 +4,8 @@ use super::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
 use crate::blake3::*;
 use crate::curve::*;
 use crate::field_utils::*;
-use crate::standard::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
+
+use crate::_excluded::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 
 pub struct IBKEM2PublicKey {
     pub m_matrix: Matrix<G1>,
