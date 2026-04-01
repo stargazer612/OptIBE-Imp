@@ -114,10 +114,11 @@ impl HIBEScheme for UnboundedHIBE {
                 let z_matrix = matrix_multiply(&y_x, &a_matrix);
                 z_b.push(matrix_lift_g1(&z_matrix));
 
-                let d_matrix = matrix_multiply(&x, &sk_mac.b);
+                let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
+                let d_matrix = matrix_multiply(&x, &b);
                 d_b.push(matrix_lift_g2(&d_matrix));
 
-                let e_matrix = matrix_multiply(&y_matrix, &sk_mac.b);
+                let e_matrix = matrix_multiply(&y_matrix, &b);
                 e_b.push(matrix_lift_g2(&e_matrix));
 
                 y_b.push(y_matrix);
@@ -145,10 +146,11 @@ impl HIBEScheme for UnboundedHIBE {
             let z_tilde = matrix_multiply(&y_x_tilde, &a_matrix);
             z_tilde_g1.push(matrix_lift_g1(&z_tilde));
 
-            let d_tilde = matrix_multiply(&sk_x_tilde, &sk_mac.b_tilde);
+            let b_tilde = extract_matrix(&sk_mac.b_tilde.slice(s![.., ..]));
+            let d_tilde = matrix_multiply(&sk_x_tilde, &b_tilde);
             d_tilde_g2.push(matrix_lift_g2(&d_tilde));
 
-            let e_tilde = matrix_multiply(&y_tilde_matrix, &sk_mac.b_tilde);
+            let e_tilde = matrix_multiply(&y_tilde_matrix, &b_tilde);
             e_tilde_g2.push(matrix_lift_g2(&e_tilde));
 
             y_tilde.push(y_tilde_matrix);
@@ -159,8 +161,10 @@ impl HIBEScheme for UnboundedHIBE {
         let z_prime_field = vector_matrix_mul(&y_x_prime, &a_matrix);
         let z_prime_g1 = vector_lift_g1(&z_prime_field);
 
-        let b_g2 = matrix_lift_g2(&sk_mac.b);
-        let b_tilde_g2 = matrix_lift_g2(&sk_mac.b_tilde);
+        let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
+        let b_tilde = extract_matrix(&sk_mac.b_tilde.slice(s![.., ..]));
+        let b_g2 = matrix_lift_g2(&b);
+        let b_tilde_g2 = matrix_lift_g2(&b_tilde);
         let a_g1 = matrix_lift_g1(&a_matrix);
 
         let dk = DK {

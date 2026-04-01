@@ -1,4 +1,5 @@
 use bit_vec::BitVec;
+use ndarray::Array2;
 use ndarray::Array3;
 
 use crate::blake3::*;
@@ -8,8 +9,15 @@ use crate::curve::*;
 use crate::nd_math::*;
 
 pub struct UnboundedAffineMACSecretKey {
-    pub b: Matrix<Fr>,
-    pub b_tilde: Matrix<Fr>,
+    // b[[r, c]]
+    //  r: 0..3k (row of matrix)
+    //  c: 0..k (columns of matrix)
+    pub b: Array2<Fr>,
+
+    // b_tilde[[r, c]]
+    //  r: 0..2k (row of matrix)
+    //  c: 0..k (columns of matrix)
+    pub b_tilde: Array2<Fr>,
 
     // x_matrices[[j, b, r, c]]
     //  j: 0..gamma
@@ -48,8 +56,8 @@ impl UnboundedAffineMAC {
     }
 
     pub fn gen_mac(&self, mut rng: impl Rng) -> UnboundedAffineMACSecretKey {
-        let b = random_matrix(&mut rng, 3 * self.k, self.k);
-        let b_tilde = random_matrix(&mut rng, 2 * self.k, self.k);
+        let b = Array2::from_shape_simple_fn((3 * self.k, self.k), || Fr::rand(&mut rng));
+        let b_tilde = Array2::from_shape_simple_fn((2 * self.k, self.k), || Fr::rand(&mut rng));
 
         let x_matrices = Array4::from_shape_simple_fn((self.gamma, 2, self.k, 3 * self.k), || {
             Fr::rand(&mut rng)
@@ -93,12 +101,13 @@ impl UnboundedAffineMAC {
 
         for i in 0..p {
             let s_i = random_vector(&mut rng, self.k);
-            let t_i = matrix_vector_mul(&sk.b, &s_i);
+            let b = &sk.b.slice(s![.., ..]);
+            let t_i = mul_vec(b, &s_i);
             t_fields.push(t_i.clone());
 
             let s_tilde_i = random_vector(&mut rng, self.k);
-            let t_tilde_i = matrix_vector_mul(&sk.b_tilde, &s_tilde_i);
-
+            let b_tilde = &sk.b_tilde.slice(s![.., ..]);
+            let t_tilde_i = mul_vec(b_tilde, &s_tilde_i);
             t_tilde_fields.push(t_tilde_i.clone());
 
             let h_i = self.hash(&msgs[0..i + 1]);
