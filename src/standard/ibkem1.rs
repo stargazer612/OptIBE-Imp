@@ -91,12 +91,11 @@ impl IBEScheme for IBKEM1 {
 
         for i in 0..self.msg_len {
             for b in 0..2 {
-                let y_i_transposed = transpose(&y_matrices.slice(s![i, b, .., ..]));
-                let x_i_transposed = transpose(&mac_sk.x_matrices.slice(s![i, b, .., ..]));
-
-                let z_i = matrix_concat_multiply(&y_i_transposed, &x_i_transposed, &m);
-
-                inject(&mut z_matrices.slice_mut(s![i, b, .., ..]), z_i);
+                let y_i = &y_matrices.slice(s![i, b, .., ..]);
+                let x_i = &mac_sk.x_matrices.slice(s![i, b, .., ..]);
+                let z_i = &mut z_matrices.slice_mut(s![i, b, .., ..]);
+                let m = &m_matrix.slice(s![.., ..]);
+                transpose_hcat_mul_assign(z_i, y_i, x_i, m);
             }
         }
 

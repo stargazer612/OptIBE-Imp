@@ -89,3 +89,36 @@ pub fn add_assign(lhs: &mut MutMatrixView<Fr>, rhs: &MatrixView<Fr>) {
         }
     }
 }
+
+// computes z = (y^T | x^T) * m
+pub fn transpose_hcat_mul_assign(
+    z: &mut MutMatrixView<Fr>,
+    y: &MatrixView<Fr>,
+    x: &MatrixView<Fr>,
+    m: &MatrixView<Fr>,
+) {
+    let z_rows = z.shape()[0];
+    let z_cols = z.shape()[1];
+    let y_rows = y.shape()[0];
+    let y_cols = y.shape()[1];
+    let x_rows = x.shape()[0];
+    let x_cols = x.shape()[1];
+    let m_rows = m.shape()[0];
+    let m_cols = m.shape()[1];
+    assert_eq!(y_cols, x_cols);
+    assert_eq!(m_rows, x_rows + y_rows);
+    assert_eq!(z_rows, y_cols);
+    assert_eq!(z_cols, m_cols);
+    for i in 0..y_cols {
+        for j in 0..m_cols {
+            for k1 in 0..y_rows {
+                // indices to y are flipped for implicit transpose
+                z[[i, j]] += y[[k1, i]] * m[[k1, j]];
+            }
+            for k2 in 0..x_rows {
+                // indices to x are flipped for implicit transpose
+                z[[i, j]] += x[[k2, i]] * m[[y_rows + k2, j]];
+            }
+        }
+    }
+}
