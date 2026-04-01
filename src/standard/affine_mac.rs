@@ -62,7 +62,7 @@ impl AffineMAC {
         for (i, b) in msg_bits.iter().enumerate() {
             let x_i = &sk.x_matrices.slice(s![i, b as usize, .., ..]);
             let x_m = &mut x_m.slice_mut(s![.., ..]);
-            add_assign(x_m, x_i);
+            add_assign_fr(x_m, x_i);
         }
 
         let s = random_vector(&mut rng, self.k);
@@ -92,7 +92,7 @@ impl AffineMAC {
         for (i, b) in msg_bits.iter().enumerate() {
             let x_i = &sk.x_matrices.slice(s![i, b as usize, .., ..]);
             let x_m = &mut x_m.slice_mut(s![.., ..]);
-            add_assign(x_m, x_i);
+            add_assign_fr(x_m, x_i);
         }
 
         let x_m = x_m.slice(s![.., ..]);

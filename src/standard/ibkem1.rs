@@ -80,7 +80,7 @@ impl IBEScheme for IBKEM1 {
         let mac_sk = self.mac.gen_mac(&mut rng);
 
         let m_matrix = Array2::from_shape_simple_fn((3 * self.k, self.k), || Fr::rand(&mut rng));
-        let m = extract_matrix(&m_matrix.slice(s![.., ..]));
+        let m = &m_matrix.slice(s![.., ..]);
 
         let k = self.k;
 
@@ -94,15 +94,13 @@ impl IBEScheme for IBKEM1 {
                 let y_i = &y_matrices.slice(s![i, b, .., ..]);
                 let x_i = &mac_sk.x_matrices.slice(s![i, b, .., ..]);
                 let z_i = &mut z_matrices.slice_mut(s![i, b, .., ..]);
-                let m = &m_matrix.slice(s![.., ..]);
                 transpose_hcat_mul_assign(z_i, y_i, x_i, m);
             }
         }
 
         // specialized to l_prime = 0 based on the MAC we use
         let y_prime = random_vector(&mut rng, k);
-        let combined = vector_concat(&y_prime, &mac_sk.x_prime);
-        let z_prime = matrix_transpose_vector_mul(&m, &combined);
+        let z_prime = transpose_hcat_vec_mul(&y_prime, &mac_sk.x_prime, m);
 
         let (raw_m, offset) = m_matrix.into_raw_vec_and_offset();
         assert!(offset.is_some_and(|o| o == 0));
@@ -161,18 +159,20 @@ impl IBEScheme for IBKEM1 {
         let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
 
         let r = random_vector(&mut rng, self.k);
-        let m = extract_matrix(&pk.m_matrix.slice(s![.., ..]));
-        let c0_g1 = group_matrix_vector_mul_msm(&m, &r);
+        let m = pk.m_matrix.slice(s![.., ..]);
+        let c0_g1 = mul_mat_g1_vec_msm(&m, &r);
 
         let n = self.k;
-        let mut z_i_sum = matrix_zero::<G1>(n, self.k);
+        let mut z_i_sum = Array2::from_elem((n, self.k), G1::zero());
 
         // f_i(m) is specialized to the MAC we use here
         for (i, b) in id_bits.iter().enumerate() {
-            let z_i = extract_matrix(&pk.z_matrices.slice(s![i, b as usize, .., ..]));
-            z_i_sum = matrix_add(&z_i_sum, &z_i);
+            let z_i = &pk.z_matrices.slice(s![i, b as usize, .., ..]);
+            let z_i_sum = &mut z_i_sum.slice_mut(s![.., ..]);
+            add_assign_g1(z_i_sum, z_i);
         }
-        let c1_g1 = group_matrix_vector_mul_msm(&z_i_sum, &r);
+        let z_i_sum = &z_i_sum.slice(s![.., ..]);
+        let c1_g1 = mul_mat_g1_vec_msm(z_i_sum, &r);
 
         // Specialized to l_prime = 0 and f'_0(m) = 1 based on the MAC we use
         let k_g1 = vector_dot_g1(&r, &pk.z_prime);

@@ -76,7 +76,22 @@ pub fn mul_mat_vec_g2_msm(m: &MatrixView<Fr>, v: &Vec<G2>) -> Vec<G2> {
     res
 }
 
-pub fn add_assign(lhs: &mut MutMatrixView<Fr>, rhs: &MatrixView<Fr>) {
+pub fn mul_mat_g1_vec_msm(m: &MatrixView<G1>, v: &Vec<Fr>) -> Vec<G1> {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    assert_eq!(cols, v.len());
+    let mut res = vec![G1::zero(); rows];
+    for r in 0..rows {
+        let mut bases = Vec::with_capacity(cols);
+        for c in 0..cols {
+            bases.push(m[[r, c]]);
+        }
+        res[r] = G1::msm(&bases, &v);
+    }
+    res
+}
+
+pub fn add_assign_fr(lhs: &mut MutMatrixView<Fr>, rhs: &MatrixView<Fr>) {
     let lhs_rows = lhs.shape()[0];
     let lhs_cols = lhs.shape()[1];
     let rhs_rows = rhs.shape()[0];
@@ -90,7 +105,21 @@ pub fn add_assign(lhs: &mut MutMatrixView<Fr>, rhs: &MatrixView<Fr>) {
     }
 }
 
-// computes z = (y^T | x^T) * m
+pub fn add_assign_g1(lhs: &mut MutMatrixView<G1>, rhs: &MatrixView<G1>) {
+    let lhs_rows = lhs.shape()[0];
+    let lhs_cols = lhs.shape()[1];
+    let rhs_rows = rhs.shape()[0];
+    let rhs_cols = rhs.shape()[1];
+    assert_eq!(lhs_rows, rhs_rows);
+    assert_eq!(lhs_cols, rhs_cols);
+    for r in 0..lhs_rows {
+        for c in 0..lhs_cols {
+            lhs[[r, c]] += rhs[[r, c]];
+        }
+    }
+}
+
+// Computes z = (y^T | x^T) * m
 pub fn transpose_hcat_mul_assign(
     z: &mut MutMatrixView<Fr>,
     y: &MatrixView<Fr>,
@@ -121,4 +150,25 @@ pub fn transpose_hcat_mul_assign(
             }
         }
     }
+}
+
+// Computes z = (y^T | x^T) * m
+pub fn transpose_hcat_vec_mul(y: &Vec<Fr>, x: &Vec<Fr>, m: &MatrixView<Fr>) -> Vec<Fr> {
+    let y_len = y.len();
+    let x_len = x.len();
+    let m_rows = m.shape()[0];
+    let m_cols = m.shape()[1];
+    assert_eq!(m_rows, x_len + y_len);
+    let mut res = vec![Fr::zero(); m_cols];
+    for j in 0..m_cols {
+        for k1 in 0..y_len {
+            // indices to y are flipped for implicit transpose
+            res[j] += y[k1] * m[[k1, j]];
+        }
+        for k2 in 0..x_len {
+            // indices to x are flipped for implicit transpose
+            res[j] += x[k2] * m[[y_len + k2, j]];
+        }
+    }
+    res
 }
