@@ -1,10 +1,9 @@
-use ndarray::*;
-
 use crate::blake3::*;
 use crate::standard::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 use crate::{IBEScheme, field_utils::*};
 
 use crate::curve::*;
+use crate::nd_math::*;
 
 pub struct MPK {
     // m_matrix[[r, c]]
@@ -219,55 +218,4 @@ impl IBEScheme for IBKEM1 {
 
         Some(multi_pairing(&g1s, &g2s))
     }
-}
-
-type MatrixView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 2]>, T>;
-
-type MutMatrixView<'a, T> = ArrayBase<ViewRepr<&'a mut T>, Dim<[usize; 2]>, T>;
-
-fn extract<T: Zero + Copy>(m: &MatrixView<T>) -> Matrix<T> {
-    let rows = m.shape()[0];
-    let cols = m.shape()[1];
-    let mut res = matrix_zero(rows, cols);
-    for r in 0..rows {
-        for c in 0..cols {
-            res[r][c] = m[[r, c]];
-        }
-    }
-    res
-}
-
-fn inject(m: &mut MutMatrixView<Fr>, src: Matrix<Fr>) {
-    let rows = m.shape()[0];
-    let cols = m.shape()[1];
-    for r in 0..rows {
-        for c in 0..cols {
-            m[[r, c]] = src[r][c];
-        }
-    }
-}
-
-fn transpose(m: &MatrixView<Fr>) -> Vec<Vec<Fr>> {
-    let rows = m.shape()[0];
-    let cols = m.shape()[1];
-    let mut res = matrix_zero(cols, rows);
-    for r in 0..rows {
-        for c in 0..cols {
-            res[c][r] = m[[r, c]];
-        }
-    }
-    res
-}
-
-fn mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
-    let rows = m.shape()[0];
-    let cols = m.shape()[1];
-    assert_eq!(cols, v.len());
-    let mut res = vec![Fr::zero(); rows];
-    for r in 0..rows {
-        for c in 0..cols {
-            res[r] += m[[r, c]] * v[c];
-        }
-    }
-    res
 }
