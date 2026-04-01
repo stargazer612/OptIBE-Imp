@@ -1,4 +1,5 @@
 use bit_vec::BitVec;
+use ndarray::Array3;
 
 use crate::blake3::*;
 use crate::field_utils::*;
@@ -17,7 +18,12 @@ pub struct UnboundedAffineMACSecretKey {
     //  c: 0..3k (column of matrix)
     pub x_matrices: Array4<Fr>,
 
-    pub x_tilde: Vec<Matrix<Fr>>,
+    // x_tilde[[i, r, c]]
+    //  i: 0..2 (x_0 or x_1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..2k (columns of matrix)
+    pub x_tilde: Array3<Fr>,
+
     pub x_prime: Vector<Fr>,
 }
 
@@ -49,11 +55,7 @@ impl UnboundedAffineMAC {
             Fr::rand(&mut rng)
         });
 
-        let x_tilde1 = random_matrix(&mut rng, self.k, 2 * self.k);
-        let x_tilde2 = random_matrix(&mut rng, self.k, 2 * self.k);
-        let mut x_tilde = Vec::with_capacity(2);
-        x_tilde.push(x_tilde1);
-        x_tilde.push(x_tilde2);
+        let x_tilde = Array3::from_shape_simple_fn((2, self.k, 2 * self.k), || Fr::rand(&mut rng));
 
         let x_prime = random_vector(&mut rng, self.k);
 
@@ -107,7 +109,8 @@ impl UnboundedAffineMAC {
                 u_i = vector_add(&u_i, &x_t);
             }
 
-            let x_tilde = matrix_vector_mul(&sk.x_tilde[0], &t_tilde_i);
+            let sk_x_tilde_0 = extract_matrix(&sk.x_tilde.slice(s![0, .., ..]));
+            let x_tilde = matrix_vector_mul(&sk_x_tilde_0, &t_tilde_i);
             u_i = vector_add(&u_i, &x_tilde);
 
             t_g2.push(vector_lift_g2(&t_i));
@@ -117,8 +120,9 @@ impl UnboundedAffineMAC {
 
         let mut u_tilde = sk.x_prime.clone();
 
+        let sk_x_tilde_1 = extract_matrix(&sk.x_tilde.slice(s![1, .., ..]));
         for i in 0..p {
-            let tmp = matrix_vector_mul(&sk.x_tilde[1], &t_tilde_fields[i]);
+            let tmp = matrix_vector_mul(&sk_x_tilde_1, &t_tilde_fields[i]);
             u_tilde = vector_add(&u_tilde, &tmp);
         }
 
@@ -164,8 +168,10 @@ impl UnboundedAffineMAC {
                 h0_i = vector_add(&h0_i, &xt_hi);
             }
 
-            let x1_term = matrix_transpose_vector_mul(&sk.x_tilde[0], &h_i);
-            let x2_term = matrix_transpose_vector_mul(&sk.x_tilde[1], &h_tilde);
+            let sk_x_tilde_0 = extract_matrix(&sk.x_tilde.slice(s![0, .., ..]));
+            let sk_x_tilde_1 = extract_matrix(&sk.x_tilde.slice(s![1, .., ..]));
+            let x1_term = matrix_transpose_vector_mul(&sk_x_tilde_0, &h_i);
+            let x2_term = matrix_transpose_vector_mul(&sk_x_tilde_1, &h_tilde);
 
             let h0_tilde_i = vector_add(&x1_term, &x2_term);
 

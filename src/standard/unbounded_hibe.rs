@@ -137,14 +137,15 @@ impl HIBEScheme for UnboundedHIBE {
         for delta in 0..2 {
             let y_tilde_matrix = random_matrix(&mut rng, self.k, 2 * self.k);
 
-            let x_tilde_t = matrix_transpose(&sk_mac.x_tilde[delta]);
+            let sk_x_tilde = extract_matrix(&sk_mac.x_tilde.slice(s![delta, .., ..]));
+            let x_tilde_t = matrix_transpose(&sk_x_tilde);
             let y_tilde_t = matrix_transpose(&y_tilde_matrix);
             let y_x_tilde = matrix_concat(&y_tilde_t, &x_tilde_t);
 
             let z_tilde = matrix_multiply(&y_x_tilde, &a_matrix);
             z_tilde_g1.push(matrix_lift_g1(&z_tilde));
 
-            let d_tilde = matrix_multiply(&sk_mac.x_tilde[delta], &sk_mac.b_tilde);
+            let d_tilde = matrix_multiply(&sk_x_tilde, &sk_mac.b_tilde);
             d_tilde_g2.push(matrix_lift_g2(&d_tilde));
 
             let e_tilde = matrix_multiply(&y_tilde_matrix, &sk_mac.b_tilde);
