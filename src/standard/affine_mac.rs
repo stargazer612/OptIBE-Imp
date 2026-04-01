@@ -55,19 +55,22 @@ impl AffineMAC {
     }
 
     pub fn tag(&self, mut rng: impl Rng, sk: &SecretKey, msg: String) -> Tag {
+        let k = self.k;
         let msg_bits = blake3_hash_to_bits(msg.as_bytes(), self.msg_len);
-        let mut x_m = matrix_zero(2 * self.k, self.k);
+
+        let mut x_m = Array2::from_elem((2 * k, k), Fr::zero());
         for (i, b) in msg_bits.iter().enumerate() {
-            //let x_i = &sk.x_matrices[2 * i + b as usize];
-            let x_i = extract(&sk.x_matrices.slice(s![i, b as usize, .., ..]));
-            x_m = matrix_add(&x_m, &x_i);
+            let x_i = &sk.x_matrices.slice(s![i, b as usize, .., ..]);
+            let x_m = &mut x_m.slice_mut(s![.., ..]);
+            add_assign(x_m, x_i);
         }
 
         let s = random_vector(&mut rng, self.k);
-        let b = extract(&sk.b.slice(s![.., ..]));
-        let t_field = matrix_vector_mul(&b, &s);
+        let b = sk.b.slice(s![.., ..]);
+        let t_field = mul_vec(&b, &s);
 
-        let mut u_field = matrix_vector_mul(&x_m, &t_field);
+        let x_m = &x_m.slice(s![.., ..]);
+        let mut u_field = mul_vec(&x_m, &t_field);
         u_field = vector_add(&u_field, &sk.x_prime);
 
         let t_g2: Vec<G2> = vector_lift_g2(&t_field);
@@ -81,18 +84,20 @@ impl AffineMAC {
     }
 
     pub fn verify(&self, sk: &SecretKey, msg: String, tag: &Tag) -> bool {
-        assert_eq!(tag.u_g2.len(), 2 * self.k);
-
+        let k = self.k;
+        assert_eq!(tag.u_g2.len(), 2 * k);
         let msg_bits = blake3_hash_to_bits(msg.as_bytes(), self.msg_len);
-        let mut x_m = matrix_zero(2 * self.k, self.k);
+
+        let mut x_m = Array2::from_elem((2 * k, k), Fr::zero());
         for (i, b) in msg_bits.iter().enumerate() {
-            //let x_i = &sk.x_matrices[2 * i + b as usize];
-            let x_i = extract(&sk.x_matrices.slice(s![i, b as usize, .., ..]));
-            x_m = matrix_add(&x_m, &x_i);
+            let x_i = &sk.x_matrices.slice(s![i, b as usize, .., ..]);
+            let x_m = &mut x_m.slice_mut(s![.., ..]);
+            add_assign(x_m, x_i);
         }
 
+        let x_m = x_m.slice(s![.., ..]);
         let x_prime = vector_lift_g2(&sk.x_prime);
-        let mut expected = matrix_vector_g2_mul_msm(&x_m, &tag.t_g2);
+        let mut expected = mul_mat_vec_g2_msm(&x_m, &tag.t_g2);
         expected = vector_add_g2(&expected, &x_prime);
 
         expected.iter().zip(tag.u_g2.iter()).all(|(e, u)| e == u)

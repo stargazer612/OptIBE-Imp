@@ -60,3 +60,32 @@ pub fn mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
     }
     res
 }
+
+pub fn mul_mat_vec_g2_msm(m: &MatrixView<Fr>, v: &Vec<G2>) -> Vec<G2> {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    assert_eq!(cols, v.len());
+    let mut res = vec![G2::zero(); rows];
+    for r in 0..rows {
+        let mut scalars = Vec::with_capacity(cols);
+        for c in 0..cols {
+            scalars.push(m[[r, c]]);
+        }
+        res[r] = G2::msm(&v, &scalars);
+    }
+    res
+}
+
+pub fn add_assign(lhs: &mut MutMatrixView<Fr>, rhs: &MatrixView<Fr>) {
+    let lhs_rows = lhs.shape()[0];
+    let lhs_cols = lhs.shape()[1];
+    let rhs_rows = rhs.shape()[0];
+    let rhs_cols = rhs.shape()[1];
+    assert_eq!(lhs_rows, rhs_rows);
+    assert_eq!(lhs_cols, rhs_cols);
+    for r in 0..lhs_rows {
+        for c in 0..lhs_cols {
+            lhs[[r, c]] += rhs[[r, c]];
+        }
+    }
+}
