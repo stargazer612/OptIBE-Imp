@@ -21,7 +21,7 @@ pub struct UnboundedAffineMACTag {
     pub t_tilde_fields: Vec<Vector<Fr>>,
 }
 
-// Reference: https://eprint.iacr.org/2020/1099.pdf (page 28, figure 4)
+// Reference: https://eprint.iacr.org/2020/1099.pdf (page 16, figure 4)
 pub struct UnboundedAffineMAC {
     pub k: usize,
     pub gamma: usize,
