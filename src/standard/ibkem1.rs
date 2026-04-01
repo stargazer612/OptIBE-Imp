@@ -80,7 +80,7 @@ impl IBEScheme for IBKEM1 {
         let mac_sk = self.mac.gen_mac(&mut rng);
 
         let m_matrix = Array2::from_shape_simple_fn((3 * self.k, self.k), || Fr::rand(&mut rng));
-        let m = extract(&m_matrix.slice(s![.., ..]));
+        let m = extract_matrix(&m_matrix.slice(s![.., ..]));
 
         let k = self.k;
 
@@ -161,7 +161,7 @@ impl IBEScheme for IBKEM1 {
         let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
 
         let r = random_vector(&mut rng, self.k);
-        let m = extract(&pk.m_matrix.slice(s![.., ..]));
+        let m = extract_matrix(&pk.m_matrix.slice(s![.., ..]));
         let c0_g1 = group_matrix_vector_mul_msm(&m, &r);
 
         let n = self.k;
@@ -169,7 +169,7 @@ impl IBEScheme for IBKEM1 {
 
         // f_i(m) is specialized to the MAC we use here
         for (i, b) in id_bits.iter().enumerate() {
-            let z_i = extract(&pk.z_matrices.slice(s![i, b as usize, .., ..]));
+            let z_i = extract_matrix(&pk.z_matrices.slice(s![i, b as usize, .., ..]));
             z_i_sum = matrix_add(&z_i_sum, &z_i);
         }
         let c1_g1 = group_matrix_vector_mul_msm(&z_i_sum, &r);
