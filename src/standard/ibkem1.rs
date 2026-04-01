@@ -8,8 +8,12 @@ use crate::curve::*;
 
 pub struct MPK {
     m_matrix: Matrix<G1>,
-    // z_matrices = [z_{0,0}, z_{0,1}, z_{1,0}, z_{1,1}, ..., z_{l-1,0}, z_{l-1,1}]
-    z_matrices: Vec<Matrix<G1>>,
+    // z_matrices[[i, b, r, c]]
+    //  i: 0..msg_len
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..k (column of matrix)
+    z_matrices: Array4<G1>,
     // z_prime = z'_{0} (single vector only because we have l_prime = 0)
     z_prime: Vector<G1>,
 }
@@ -72,12 +76,12 @@ impl IBEScheme for IBKEM1 {
         let m_matrix = random_matrix(&mut rng, self.k + eta, self.k);
         let mac_sk = self.mac.gen_mac(&mut rng);
 
-        let l = mac_sk.x_matrices.len();
         let k = self.k;
 
         let y_matrices =
             Array4::from_shape_simple_fn((self.msg_len, 2, k, k), || Fr::rand(&mut rng));
-        let mut z_matrices = Vec::with_capacity(l);
+
+        let mut z_matrices = Array4::from_elem((self.msg_len, 2, k, k), Fr::zero());
 
         for i in 0..self.msg_len {
             for b in 0..2 {
@@ -87,7 +91,7 @@ impl IBEScheme for IBKEM1 {
                 let x_i_transposed = matrix_transpose(&mac_sk.x_matrices[j]);
                 let z_i = matrix_concat_multiply(&y_i_transposed, &x_i_transposed, &m_matrix);
 
-                z_matrices.push(z_i);
+                inject(&mut z_matrices.slice_mut(s![i, b, .., ..]), z_i);
             }
         }
 
@@ -98,10 +102,10 @@ impl IBEScheme for IBKEM1 {
 
         let m_g1 = matrix_lift_g1(&m_matrix);
 
-        let z_matrices_g1: Vec<Matrix<G1>> = z_matrices
-            .iter()
-            .map(|matrix| matrix_lift_g1(&matrix))
-            .collect();
+        let (raw_zs, offset) = z_matrices.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G1::batch_lift(&raw_zs);
+        let z_matrices_g1 = Array4::from_shape_vec((self.msg_len, 2, k, k), tmp).unwrap();
 
         let z_prime_g1 = vector_lift_g1(&z_prime);
 
@@ -152,12 +156,12 @@ impl IBEScheme for IBKEM1 {
         let r = random_vector(&mut rng, self.k);
         let c0_g1 = group_matrix_vector_mul_msm(&pk.m_matrix, &r);
 
-        let n = pk.z_matrices[0].len();
+        let n = self.k;
         let mut z_i_sum = matrix_zero::<G1>(n, self.k);
 
         // f_i(m) is specialized to the MAC we use here
         for (i, b) in id_bits.iter().enumerate() {
-            let z_i = &pk.z_matrices[2 * i + b as usize];
+            let z_i = extract(&pk.z_matrices.slice(s![i, b as usize, .., ..]));
             z_i_sum = matrix_add(&z_i_sum, &z_i);
         }
         let c1_g1 = group_matrix_vector_mul_msm(&z_i_sum, &r);
@@ -207,7 +211,9 @@ impl IBEScheme for IBKEM1 {
 
 type MatrixView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 2]>, T>;
 
-fn extract(m: &MatrixView<Fr>) -> Matrix<Fr> {
+type MutMatrixView<'a, T> = ArrayBase<ViewRepr<&'a mut T>, Dim<[usize; 2]>, T>;
+
+fn extract<T: Zero + Copy>(m: &MatrixView<T>) -> Matrix<T> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
     let mut res = matrix_zero(rows, cols);
@@ -217,6 +223,16 @@ fn extract(m: &MatrixView<Fr>) -> Matrix<Fr> {
         }
     }
     res
+}
+
+fn inject(m: &mut MutMatrixView<Fr>, src: Matrix<Fr>) {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    for r in 0..rows {
+        for c in 0..cols {
+            m[[r, c]] = src[r][c];
+        }
+    }
 }
 
 fn transpose(m: &MatrixView<Fr>) -> Vec<Vec<Fr>> {
