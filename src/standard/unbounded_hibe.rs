@@ -2,11 +2,13 @@ use bit_vec::BitVec;
 
 use crate::HIBEScheme;
 use crate::blake3::*;
-use crate::curve::*;
 use crate::field_utils::*;
 use crate::standard::unbounded_affine_mac::{
     UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
 };
+
+use crate::curve::*;
+use crate::nd_math::*;
 
 pub struct MPK {
     a_g1: Matrix<G1>,
@@ -104,14 +106,15 @@ impl HIBEScheme for UnboundedHIBE {
             for b in 0..2 {
                 let y_matrix = random_matrix(&mut rng, self.k, 3 * self.k);
 
-                let x_t = matrix_transpose(&sk_mac.x_matrices[j][b]);
+                let x = extract_matrix(&sk_mac.x_matrices.slice(s![j, b, .., ..]));
+                let x_t = matrix_transpose(&x);
                 let y_t = matrix_transpose(&y_matrix);
                 let y_x = matrix_concat(&y_t, &x_t);
 
                 let z_matrix = matrix_multiply(&y_x, &a_matrix);
                 z_b.push(matrix_lift_g1(&z_matrix));
 
-                let d_matrix = matrix_multiply(&sk_mac.x_matrices[j][b], &sk_mac.b);
+                let d_matrix = matrix_multiply(&x, &sk_mac.b);
                 d_b.push(matrix_lift_g2(&d_matrix));
 
                 let e_matrix = matrix_multiply(&y_matrix, &sk_mac.b);

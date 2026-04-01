@@ -1,13 +1,22 @@
 use bit_vec::BitVec;
 
 use crate::blake3::*;
-use crate::curve::*;
 use crate::field_utils::*;
+
+use crate::curve::*;
+use crate::nd_math::*;
 
 pub struct UnboundedAffineMACSecretKey {
     pub b: Matrix<Fr>,
     pub b_tilde: Matrix<Fr>,
-    pub x_matrices: Vec<Vec<Matrix<Fr>>>,
+
+    // x_matrices[[j, b, r, c]]
+    //  j: 0..gamma
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..3k (column of matrix)
+    pub x_matrices: Array4<Fr>,
+
     pub x_tilde: Vec<Matrix<Fr>>,
     pub x_prime: Vector<Fr>,
 }
@@ -36,14 +45,9 @@ impl UnboundedAffineMAC {
         let b = random_matrix(&mut rng, 3 * self.k, self.k);
         let b_tilde = random_matrix(&mut rng, 2 * self.k, self.k);
 
-        let mut x_matrices = Vec::with_capacity(self.gamma);
-        for _ in 0..self.gamma {
-            let mut x_matrix = Vec::with_capacity(2);
-            for _ in 0..2 {
-                x_matrix.push(random_matrix(&mut rng, self.k, 3 * self.k));
-            }
-            x_matrices.push(x_matrix);
-        }
+        let x_matrices = Array4::from_shape_simple_fn((self.gamma, 2, self.k, 3 * self.k), || {
+            Fr::rand(&mut rng)
+        });
 
         let x_tilde1 = random_matrix(&mut rng, self.k, 2 * self.k);
         let x_tilde2 = random_matrix(&mut rng, self.k, 2 * self.k);
@@ -98,8 +102,8 @@ impl UnboundedAffineMAC {
             let h_i = self.hash(&msgs[0..i + 1]);
             let mut u_i = vector_zero::<Fr>(self.k);
             for (j, b) in h_i.iter().enumerate() {
-                let x_j_b = &sk.x_matrices[j][b as usize];
-                let x_t = matrix_vector_mul(x_j_b, &t_i);
+                let x_j_b = extract_matrix(&sk.x_matrices.slice(s![j, b as usize, .., ..]));
+                let x_t = matrix_vector_mul(&x_j_b, &t_i);
                 u_i = vector_add(&u_i, &x_t);
             }
 
@@ -155,8 +159,8 @@ impl UnboundedAffineMAC {
             let h_bits = self.hash(&msgs[0..i + 1]);
             let mut h0_i = vector_zero::<Fr>(3 * self.k);
             for (j, b) in h_bits.iter().enumerate() {
-                let x_j_b = &sk.x_matrices[j][b as usize];
-                let xt_hi = matrix_transpose_vector_mul(x_j_b, &h_i);
+                let x_j_b = extract_matrix(&sk.x_matrices.slice(s![j, b as usize, .., ..]));
+                let xt_hi = matrix_transpose_vector_mul(&x_j_b, &h_i);
                 h0_i = vector_add(&h0_i, &xt_hi);
             }
 
