@@ -1,3 +1,5 @@
+use ndarray::*;
+
 use crate::blake3::*;
 use crate::standard::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 use crate::{IBEScheme, field_utils::*};
@@ -14,7 +16,12 @@ pub struct MPK {
 
 pub struct MSK {
     mac_sk: MACSecretKey,
-    y_matrices: Vec<Matrix<Fr>>,
+    // y_matrices[[i, b, r, c]]
+    //   i: 0..msg_len
+    //   b: 0..2 (bit 0 or 1)
+    //   r: 0..k (row of matrix)
+    //   c: 0..k (column of matrix)
+    y_matrices: Array4<Fr>,
     // y_prime = y'_{0} (single vector only because we have l_prime = 0)
     y_prime: Vector<Fr>,
 }
@@ -66,19 +73,22 @@ impl IBEScheme for IBKEM1 {
         let mac_sk = self.mac.gen_mac(&mut rng);
 
         let l = mac_sk.x_matrices.len();
+        let k = self.k;
 
-        let mut y_matrices = Vec::with_capacity(l);
+        let y_matrices =
+            Array4::from_shape_simple_fn((self.msg_len, 2, k, k), || Fr::rand(&mut rng));
         let mut z_matrices = Vec::with_capacity(l);
 
-        for i in 0..l {
-            // we use (k x k) instead of (k x n) to ensure format of y_i and x_i matches for concat
-            let y_i = random_matrix(&mut rng, self.k, self.k);
-            let y_i_transposed = matrix_transpose(&y_i);
-            let x_i_transposed = matrix_transpose(&mac_sk.x_matrices[i]);
-            let z_i = matrix_concat_multiply(&y_i_transposed, &x_i_transposed, &m_matrix);
+        for i in 0..self.msg_len {
+            for b in 0..2 {
+                let y_i_transposed = transpose(&y_matrices.slice(s![i, b, .., ..]));
 
-            y_matrices.push(y_i);
-            z_matrices.push(z_i);
+                let j = 2 * i + b as usize;
+                let x_i_transposed = matrix_transpose(&mac_sk.x_matrices[j]);
+                let z_i = matrix_concat_multiply(&y_i_transposed, &x_i_transposed, &m_matrix);
+
+                z_matrices.push(z_i);
+            }
         }
 
         // specialized to l_prime = 0 based on the MAC we use
@@ -118,9 +128,8 @@ impl IBEScheme for IBKEM1 {
         // f_i(m) is specialized to the MAC we use
         let mut v_field = vector_zero::<Fr>(self.k);
         for (i, b) in id_bits.iter().enumerate() {
-            let y_i = &sk.y_matrices[2 * i + b as usize];
-
-            let y_i_t = matrix_vector_mul(&y_i, &tag.t_field);
+            let y_i = sk.y_matrices.slice(s![i, b as usize, .., ..]);
+            let y_i_t = mul_vec(&y_i, &tag.t_field);
             v_field = vector_add(&v_field, &y_i_t);
         }
 
@@ -194,4 +203,43 @@ impl IBEScheme for IBKEM1 {
 
         Some(multi_pairing(&g1s, &g2s))
     }
+}
+
+type MatrixView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 2]>, T>;
+
+fn extract(m: &MatrixView<Fr>) -> Matrix<Fr> {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    let mut res = matrix_zero(rows, cols);
+    for r in 0..rows {
+        for c in 0..cols {
+            res[r][c] = m[[r, c]];
+        }
+    }
+    res
+}
+
+fn transpose(m: &MatrixView<Fr>) -> Vec<Vec<Fr>> {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    let mut res = matrix_zero(cols, rows);
+    for r in 0..rows {
+        for c in 0..cols {
+            res[c][r] = m[[r, c]];
+        }
+    }
+    res
+}
+
+fn mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    assert_eq!(cols, v.len());
+    let mut res = vec![Fr::zero(); rows];
+    for r in 0..rows {
+        for c in 0..cols {
+            res[r] += m[[r, c]] * v[c];
+        }
+    }
+    res
 }
