@@ -1,6 +1,4 @@
 use bit_vec::BitVec;
-use ndarray::Array2;
-use ndarray::Array3;
 
 use crate::blake3::*;
 use crate::field_utils::*;
