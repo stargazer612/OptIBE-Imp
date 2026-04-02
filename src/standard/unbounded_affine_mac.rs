@@ -221,37 +221,41 @@ impl UnboundedAffineMAC {
         }
 
         let h_k_scalar = vector_dot_product(&sk.x_prime, &h_tilde);
-        let h_k_g1 = G1::lift(h_k_scalar);
 
-        let h_tilde_g1 = vector_lift_g1(&h_tilde);
+        let h_tilde_g1 = G1::batch_lift(&h_tilde);
 
-        let mut all_pairing = Vec::new();
+        let cap = p * 6 * self.k;
+        let mut g1s = Vec::with_capacity(cap);
+        let mut g2s = Vec::with_capacity(cap);
 
         for i in 0..p {
             // e(h_i, u_i)
-            for (j, &h_elem) in h_g1[i].iter().enumerate() {
-                all_pairing.push((h_elem, tag.u_g2[[i, j]]));
+            g1s.extend_from_slice(&h_g1[i]);
+            for j in 0..self.k {
+                g2s.push(tag.u_g2[[i, j]]);
             }
 
             // -e(h0_i, t_i)
-            for (j, &h0_elem) in h0_g1[i].iter().enumerate() {
-                all_pairing.push((-h0_elem, tag.t_g2[[i, j]]));
+            g1s.extend_from_slice(&h0_g1[i].iter().map(|x| -x).collect::<Vec<_>>());
+            for j in 0..3 * self.k {
+                g2s.push(tag.t_g2[[i, j]]);
             }
 
             // -e(h0_tilde_i, t_tilde_i)
-            for (j, &h0_tilde_elem) in h0_tilde_g1[i].iter().enumerate() {
-                all_pairing.push((-h0_tilde_elem, tag.t_tilde_g2[[i, j]]));
+            g1s.extend_from_slice(&h0_tilde_g1[i].iter().map(|x| -x).collect::<Vec<_>>());
+            for j in 0..2 * self.k {
+                g2s.push(tag.t_tilde_g2[[i, j]]);
             }
         }
 
         // e(h_tilde, u_tilde)
-        for (j, &h_tilde_elem) in h_tilde_g1.iter().enumerate() {
-            all_pairing.push((h_tilde_elem, tag.u_tilde_g2[j]));
-        }
+        g1s.extend_from_slice(&h_tilde_g1);
+        g2s.extend_from_slice(&tag.u_tilde_g2);
 
-        all_pairing.push((-h_k_g1, G2::generator()));
+        assert!(!g1s.is_empty());
+        assert!(!g2s.is_empty());
 
-        assert!(!all_pairing.is_empty());
-        multi_pairing_pairs(&all_pairing) == Gt::one()
+        let res = multi_pairing(&g1s, &g2s);
+        res == Gt::lift(h_k_scalar)
     }
 }
