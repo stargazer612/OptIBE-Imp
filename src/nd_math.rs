@@ -169,6 +169,15 @@ pub fn add_assign_vec_fr(lhs: &mut MutVectorView<Fr>, rhs: &Vec<Fr>) {
     }
 }
 
+pub fn add_assign_vec_g2(lhs: &mut MutVectorView<G2>, rhs: &Vec<G2>) {
+    let lhs_len = lhs.shape()[0];
+    let rhs_len = rhs.len();
+    assert_eq!(lhs_len, rhs_len);
+    for i in 0..lhs_len {
+        lhs[[i]] += rhs[i];
+    }
+}
+
 pub fn mul_assign_vec_fr(trgt: &mut MutVectorView<Fr>, lhs: &MatrixView<Fr>, rhs: &Vec<Fr>) {
     let trgt_rows = trgt.shape()[0];
     let lhs_rows = lhs.shape()[0];

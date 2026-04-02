@@ -158,7 +158,7 @@ fn unbounded_hibe_rerand_preserves_decryption_ok() {
     let id_l2 = Vec::from(&id[0..2]);
 
     let usk = hibe.keygen(&mut rng, &sk, id_l2.clone());
-    let usk_rerand = hibe.rerand_usk(&mut rng, &pk, id_l2.clone(), &usk);
+    let usk_rerand = hibe.rerand_usk(&mut rng, &pk, id_l2.clone(), usk);
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id_l2.clone());
     let k_dec = hibe.decrypt(&usk_rerand, &ct);

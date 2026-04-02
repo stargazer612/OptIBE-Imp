@@ -3,9 +3,7 @@ use bit_vec::BitVec;
 use crate::HIBEScheme;
 use crate::blake3::*;
 use crate::field_utils::*;
-use crate::standard::unbounded_affine_mac::{
-    UnboundedAffineMAC, UnboundedAffineMACSecretKey, UnboundedAffineMACTag,
-};
+use crate::standard::unbounded_affine_mac::{UnboundedAffineMAC, UnboundedAffineMACSecretKey};
 
 use crate::curve::*;
 use crate::nd_math::*;
@@ -92,7 +90,12 @@ pub struct MSK {
 
 pub struct USK {
     pub identity: Vec<String>,
-    t_g2: Vec<Vec<G2>>,
+
+    // t_g2[[j, n]]
+    //  j: 0..p (current hierarchy level)
+    //  n: 0..3k (entry in vector)
+    t_g2: Array2<G2>,
+
     t_tilde_g2: Vec<Vec<G2>>,
     u_g2: Vec<Vec<G2>>,
     v_g2: Vec<Vec<G2>>,
@@ -269,9 +272,9 @@ impl HIBEScheme for UnboundedHIBE {
 
     fn keygen(&self, mut rng: impl Rng, msk: &MSK, identity: Vec<String>) -> USK {
         let p = identity.len();
-        let tag: UnboundedAffineMACTag = self.mac.tag(&mut rng, &msk.sk_mac, identity.clone());
+        let tag = self.mac.tag(&mut rng, &msk.sk_mac, identity.clone());
 
-        let t_g2 = extract_matrix(&tag.t_g2.slice(s![.., ..]));
+        let t_g2 = tag.t_g2;
         let t_tilde_g2 = extract_matrix(&tag.t_tilde_g2.slice(s![.., ..]));
         let u_g2 = extract_matrix(&tag.u_g2.slice(s![.., ..]));
         let u_tilde_g2 = tag.u_tilde_g2;
@@ -319,18 +322,18 @@ impl HIBEScheme for UnboundedHIBE {
     fn delegate(&self, mut rng: impl Rng, mpk: &MPK, usk: &USK, id_extension: String) -> USK {
         let identity = usk.identity.clone();
         let p = identity.len();
-        assert_eq!(usk.t_g2.len(), p);
+        assert_eq!(usk.t_g2.shape()[0], p);
 
         let mut id_prime = identity.clone();
         id_prime.push(id_extension);
 
-        let t_zero = vec![G2::zero(); 3 * self.k];
+        let t_zero = Array1::from_elem(3 * self.k, G2::zero());
         let t_tilde_zero = vec![G2::zero(); 2 * self.k];
         let u_zero = vec![G2::zero(); self.k];
         let v_zero = vec![G2::zero(); self.k];
 
         let mut t_extended = usk.t_g2.clone();
-        t_extended.push(t_zero);
+        t_extended.push(Axis(0), t_zero.view()).unwrap();
 
         let mut t_tilde_extended = usk.t_tilde_g2.clone();
         t_tilde_extended.push(t_tilde_zero);
@@ -351,7 +354,7 @@ impl HIBEScheme for UnboundedHIBE {
             v_tilde_g2: usk.v_tilde_g2.clone(),
         };
 
-        self.rerand_usk(&mut rng, mpk, id_prime, &usk_extended)
+        self.rerand_usk(&mut rng, mpk, id_prime, usk_extended)
     }
 
     fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: Vec<String>) -> (CT, Gt) {
@@ -410,7 +413,7 @@ impl HIBEScheme for UnboundedHIBE {
     }
 
     fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
-        let p = usk.t_g2.len();
+        let p = usk.t_g2.shape()[0];
 
         assert_eq!(ct.c1_g1.len(), p);
         assert_eq!(ct.c2_g1.len(), p);
@@ -427,7 +430,7 @@ impl HIBEScheme for UnboundedHIBE {
             }
 
             for l in 0..ct.c1_g1[i].len() {
-                all_pairing.push((-ct.c1_g1[i][l], usk.t_g2[i][l]));
+                all_pairing.push((-ct.c1_g1[i][l], usk.t_g2[[i, l]]));
             }
 
             for l in 0..ct.c3_g1[i].len() {
@@ -452,12 +455,11 @@ impl UnboundedHIBE {
         mut rng: impl Rng,
         mpk: &MPK,
         identity: Vec<String>,
-        usk: &USK,
+        mut usk: USK,
     ) -> USK {
         let dk = &mpk.delegation_key;
         let p = identity.len();
 
-        let mut t_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
         let mut t_tilde_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
         let mut u_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
         let mut v_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
@@ -469,7 +471,8 @@ impl UnboundedHIBE {
             let s_tilde_prime_i = random_vector(&mut rng, self.k);
 
             let b_s = mul_mat_g2_vec_msm(&dk.b_g2.slice(s![.., ..]), &s_prime_i);
-            t_prime_g2.push(vector_add_g2(&usk.t_g2[i], &b_s));
+            let t_prime_i = &mut usk.t_g2.slice_mut(s![i, ..]);
+            add_assign_vec_g2(t_prime_i, &b_s);
 
             let b_tilde_s = mul_mat_g2_vec_msm(&dk.b_tilde_g2.slice(s![.., ..]), &s_tilde_prime_i);
             t_tilde_prime_g2.push(vector_add_g2(&usk.t_tilde_g2[i], &b_tilde_s));
@@ -483,7 +486,6 @@ impl UnboundedHIBE {
             }
             let d_tilde1_s =
                 mul_mat_g2_vec_msm(&dk.d_tilde_g2.slice(s![0, .., ..]), &s_tilde_prime_i);
-            //let d_tilde1_s = group2_matrix_vector_mul_msm(&dk.d_tilde_g2[0], &s_tilde_prime_i);
             u_i_prime = vector_add_g2(&u_i_prime, &d_tilde1_s);
             u_prime_g2.push(u_i_prime);
 
@@ -494,29 +496,23 @@ impl UnboundedHIBE {
             }
             let e_tilde1_s =
                 mul_mat_g2_vec_msm(&dk.e_tilde_g2.slice(s![0, .., ..]), &s_tilde_prime_i);
-            //let e_tilde1_s = group2_matrix_vector_mul_msm(&dk.e_tilde_g2[0], &s_tilde_prime_i);
             v_i_prime = vector_add_g2(&v_i_prime, &e_tilde1_s);
             v_prime_g2.push(v_i_prime);
 
             let d_tilde2_s =
                 mul_mat_g2_vec_msm(&dk.d_tilde_g2.slice(s![1, .., ..]), &s_tilde_prime_i);
-            //let d_tilde2_s = group2_matrix_vector_mul_msm(&dk.d_tilde_g2[1], &s_tilde_prime_i);
             u_tilde_prime_g2 = vector_add_g2(&u_tilde_prime_g2, &d_tilde2_s);
 
             let e_tilde2_s =
                 mul_mat_g2_vec_msm(&dk.e_tilde_g2.slice(s![1, .., ..]), &s_tilde_prime_i);
-            //let e_tilde2_s = group2_matrix_vector_mul_msm(&dk.e_tilde_g2[1], &s_tilde_prime_i);
             v_tilde_prime_g2 = vector_add_g2(&v_tilde_prime_g2, &e_tilde2_s);
         }
 
-        USK {
-            identity,
-            t_g2: t_prime_g2,
-            t_tilde_g2: t_tilde_prime_g2,
-            u_g2: u_prime_g2,
-            v_g2: v_prime_g2,
-            u_tilde_g2: u_tilde_prime_g2,
-            v_tilde_g2: v_tilde_prime_g2,
-        }
+        usk.t_tilde_g2 = t_tilde_prime_g2;
+        usk.u_g2 = u_prime_g2;
+        usk.v_g2 = v_prime_g2;
+        usk.u_tilde_g2 = u_tilde_prime_g2;
+        usk.v_tilde_g2 = v_tilde_prime_g2;
+        usk
     }
 }
