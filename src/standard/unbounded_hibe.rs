@@ -37,7 +37,12 @@ pub struct MSK {
     //  c: 0..3k (column of matrix)
     y_matrices: Array4<Fr>,
 
-    y_tilde: Vec<Matrix<Fr>>,
+    // y_tilde[[b, r, c]]
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..2k (column of matrix)
+    y_tilde: Array3<Fr>,
+
     y_prime: Vector<Fr>,
 }
 
@@ -135,13 +140,13 @@ impl HIBEScheme for UnboundedHIBE {
             e_g2.push(e_b);
         }
 
-        let mut y_tilde: Vec<Matrix<Fr>> = Vec::with_capacity(2);
+        let y_tilde = Array3::from_shape_simple_fn((2, self.k, 2 * self.k), || Fr::rand(&mut rng));
         let mut z_tilde_g1: Vec<Matrix<G1>> = Vec::with_capacity(2);
         let mut d_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
         let mut e_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
 
         for delta in 0..2 {
-            let y_tilde_matrix = random_matrix(&mut rng, self.k, 2 * self.k);
+            let y_tilde_matrix = extract_matrix(&y_tilde.slice(s![delta, .., ..]));
 
             let sk_x_tilde = extract_matrix(&sk_mac.x_tilde.slice(s![delta, .., ..]));
             let x_tilde_t = matrix_transpose(&sk_x_tilde);
@@ -157,8 +162,6 @@ impl HIBEScheme for UnboundedHIBE {
 
             let e_tilde = matrix_multiply(&y_tilde_matrix, &b_tilde);
             e_tilde_g2.push(matrix_lift_g2(&e_tilde));
-
-            y_tilde.push(y_tilde_matrix);
         }
 
         let y_prime = random_vector(&mut rng, self.k);
@@ -223,12 +226,14 @@ impl HIBEScheme for UnboundedHIBE {
             }
 
             let t_tilde_fields_i = extract_vector(&t_tilde_fields.slice(s![i, ..]));
-            let y_tilde1_t = matrix_vector_mul(&msk.y_tilde[0], &t_tilde_fields_i);
+            let y_tilde_0 = extract_matrix(&msk.y_tilde.slice(s![0, .., ..]));
+            let y_tilde1_t = matrix_vector_mul(&y_tilde_0, &t_tilde_fields_i);
             v_i = vector_add(&v_i, &y_tilde1_t);
 
             v_g2.push(vector_lift_g2(&v_i));
 
-            let y_tilde2_t = matrix_vector_mul(&msk.y_tilde[1], &t_tilde_fields_i);
+            let y_tilde_1 = extract_matrix(&msk.y_tilde.slice(s![1, .., ..]));
+            let y_tilde2_t = matrix_vector_mul(&y_tilde_1, &t_tilde_fields_i);
             v_tilde = vector_add(&v_tilde, &y_tilde2_t);
         }
 
