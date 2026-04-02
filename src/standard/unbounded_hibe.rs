@@ -34,8 +34,16 @@ pub struct MPK {
 }
 
 struct DK {
-    b_g2: Matrix<G2>,
-    b_tilde_g2: Matrix<G2>,
+    // b_g2[[r, c]]
+    //  r: 0..3k (row of matrix)
+    //  c: 0..k (column of matrix)
+    b_g2: Array2<G2>,
+
+    // b_tilde_g2[[r, c]]
+    //  r: 0..2k (row of matrix)
+    //  c: 0..k (column of matrix)
+    b_tilde_g2: Array2<G2>,
+
     d_g2: Vec<Vec<Matrix<G2>>>,
     e_g2: Vec<Vec<Matrix<G2>>>,
     d_tilde_g2: Vec<Matrix<G2>>,
@@ -180,10 +188,15 @@ impl HIBEScheme for UnboundedHIBE {
         let z_prime_field = vector_matrix_mul(&y_x_prime, &a_matrix_tmp);
         let z_prime_g1 = G1::batch_lift(&z_prime_field);
 
-        let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
-        let b_tilde = extract_matrix(&sk_mac.b_tilde.slice(s![.., ..]));
-        let b_g2 = matrix_lift_g2(&b);
-        let b_tilde_g2 = matrix_lift_g2(&b_tilde);
+        let (raw_b, offset) = sk_mac.b.clone().into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_b);
+        let b_g2 = Array2::from_shape_vec((3 * self.k, self.k), tmp).unwrap();
+
+        let (raw_b_tilde, offset) = sk_mac.b_tilde.clone().into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_b_tilde);
+        let b_tilde_g2 = Array2::from_shape_vec((2 * self.k, self.k), tmp).unwrap();
 
         let (raw_a_matrix, offset) = a_matrix.clone().into_raw_vec_and_offset();
         assert!(offset.is_some_and(|o| o == 0));
@@ -427,10 +440,10 @@ impl UnboundedHIBE {
             let s_prime_i = random_vector(&mut rng, self.k);
             let s_tilde_prime_i = random_vector(&mut rng, self.k);
 
-            let b_s = group2_matrix_vector_mul_msm(&dk.b_g2, &s_prime_i);
+            let b_s = mul_mat_g2_vec_msm(&dk.b_g2.slice(s![.., ..]), &s_prime_i);
             t_prime_g2.push(vector_add_g2(&usk.t_g2[i], &b_s));
 
-            let b_tilde_s = group2_matrix_vector_mul_msm(&dk.b_tilde_g2, &s_tilde_prime_i);
+            let b_tilde_s = mul_mat_g2_vec_msm(&dk.b_tilde_g2.slice(s![.., ..]), &s_tilde_prime_i);
             t_tilde_prime_g2.push(vector_add_g2(&usk.t_tilde_g2[i], &b_tilde_s));
 
             let hid_i = self.hash(&identity[0..i + 1]);
