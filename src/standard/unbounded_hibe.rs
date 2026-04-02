@@ -219,9 +219,7 @@ impl HIBEScheme for UnboundedHIBE {
         }
 
         let y_prime = random_vector(&mut rng, self.k);
-        let y_x_prime = vector_concat(&y_prime, &sk_mac.x_prime);
-        let a_matrix_tmp = extract_matrix(&a_matrix.slice(s![.., ..]));
-        let z_prime_field = vector_matrix_mul(&y_x_prime, &a_matrix_tmp);
+	let z_prime_field = transpose_hcat_vec_mul(&y_prime, &sk_mac.x_prime, &a_matrix.slice(s![.., ..]));
         let z_prime_g1 = G1::batch_lift(&z_prime_field);
 
         let (raw_b, offset) = sk_mac.b.clone().into_raw_vec_and_offset();
@@ -319,13 +317,13 @@ impl HIBEScheme for UnboundedHIBE {
                 add_assign_vec_fr(v, &yt);
             }
 
-            let t_tilde_fields_i = extract_vector(&t_tilde_fields.slice(s![i, ..]));
-            let y_tilde_0 = extract_matrix(&msk.y_tilde.slice(s![0, .., ..]));
-            let y_tilde1_t = matrix_vector_mul(&y_tilde_0, &t_tilde_fields_i);
+            let t_tilde_fields_i = &t_tilde_fields.slice(s![i, ..]);
+            let y_tilde_0 = &msk.y_tilde.slice(s![0, .., ..]);
+            let y_tilde1_t = mul_vec_view(&y_tilde_0, t_tilde_fields_i);
             add_assign_vec_fr(v, &y_tilde1_t);
 
-            let y_tilde_1 = extract_matrix(&msk.y_tilde.slice(s![1, .., ..]));
-            let y_tilde2_t = matrix_vector_mul(&y_tilde_1, &t_tilde_fields_i);
+            let y_tilde_1 = &msk.y_tilde.slice(s![1, .., ..]);
+            let y_tilde2_t = mul_vec_view(&y_tilde_1, &t_tilde_fields_i);
             v_tilde = vector_add(&v_tilde, &y_tilde2_t);
         }
 
