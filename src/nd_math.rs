@@ -183,6 +183,25 @@ pub fn mul_assign_vec_fr(trgt: &mut MutVectorView<Fr>, lhs: &MatrixView<Fr>, rhs
     }
 }
 
+pub fn mul_assign_mat_fr(trgt: &mut MutMatrixView<Fr>, lhs: &MatrixView<Fr>, rhs: &MatrixView<Fr>) {
+    let trgt_rows = trgt.shape()[0];
+    let trgt_cols = trgt.shape()[1];
+    let lhs_rows = lhs.shape()[0];
+    let lhs_cols = lhs.shape()[1];
+    let rhs_rows = rhs.shape()[0];
+    let rhs_cols = rhs.shape()[1];
+    assert_eq!(lhs_rows, trgt_rows);
+    assert_eq!(rhs_cols, trgt_cols);
+    assert_eq!(lhs_cols, rhs_rows);
+    for r in 0..lhs_rows {
+        for c in 0..rhs_cols {
+            for k in 0..lhs_cols {
+                trgt[[r, c]] += lhs[[r, k]] * rhs[[k, c]];
+            }
+        }
+    }
+}
+
 pub fn add_assign_g1(lhs: &mut MutMatrixView<G1>, rhs: &MatrixView<G1>) {
     let lhs_rows = lhs.shape()[0];
     let lhs_cols = lhs.shape()[1];

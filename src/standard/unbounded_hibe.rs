@@ -44,7 +44,13 @@ struct DK {
     //  c: 0..k (column of matrix)
     b_tilde_g2: Array2<G2>,
 
-    d_g2: Vec<Vec<Matrix<G2>>>,
+    // d_g2[[j, b, r, c]]
+    //  j: 0..gamma
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..k (column of matrix)
+    d_g2: Array4<G2>,
+
     e_g2: Vec<Vec<Matrix<G2>>>,
     d_tilde_g2: Vec<Matrix<G2>>,
     e_tilde_g2: Vec<Matrix<G2>>,
@@ -131,11 +137,10 @@ impl HIBEScheme for UnboundedHIBE {
         });
         let mut z_matrices = Array4::from_elem((self.gamma, 2, 3 * self.k, self.k), Fr::zero());
 
-        let mut d_g2 = Vec::with_capacity(self.gamma);
+        let mut d_matrices = Array4::from_elem((self.gamma, 2, self.k, self.k), Fr::zero());
         let mut e_g2 = Vec::with_capacity(self.gamma);
 
         for j in 0..self.gamma {
-            let mut d_b = Vec::with_capacity(2);
             let mut e_b = Vec::with_capacity(2);
 
             for b in 0..2 {
@@ -145,17 +150,16 @@ impl HIBEScheme for UnboundedHIBE {
                 let a = &a_matrix.slice(s![.., ..]);
                 transpose_hcat_mul_assign(z, y, x, a);
 
-                let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
-                let x = extract_matrix(x);
-                let d_matrix = matrix_multiply(&x, &b);
-                d_b.push(matrix_lift_g2(&d_matrix));
+                let d = &mut d_matrices.slice_mut(s![j, b, .., ..]);
+                let b = &sk_mac.b.slice(s![.., ..]);
+                mul_assign_mat_fr(d, x, b);
 
                 let y = extract_matrix(y);
+                let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
                 let e_matrix = matrix_multiply(&y, &b);
                 e_b.push(matrix_lift_g2(&e_matrix));
             }
 
-            d_g2.push(d_b);
             e_g2.push(e_b);
         }
 
@@ -212,6 +216,11 @@ impl HIBEScheme for UnboundedHIBE {
         assert!(offset.is_some_and(|o| o == 0));
         let tmp = G1::batch_lift(&raw_z_tilde);
         let z_tilde_g1 = Array3::from_shape_vec((2, 2 * self.k, self.k), tmp).unwrap();
+
+        let (raw_d_matrices, offset) = d_matrices.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_d_matrices);
+        let d_g2 = Array4::from_shape_vec((self.gamma, 2, self.k, self.k), tmp).unwrap();
 
         let dk = DK {
             b_g2,
@@ -450,7 +459,7 @@ impl UnboundedHIBE {
 
             let mut u_i_prime = usk.u_g2[i].clone();
             for (j, b) in hid_i.iter().enumerate() {
-                let d_s = group2_matrix_vector_mul_msm(&dk.d_g2[j][b as usize], &s_prime_i);
+                let d_s = mul_mat_g2_vec_msm(&dk.d_g2.slice(s![j, b as usize, .., ..]), &s_prime_i);
                 u_i_prime = vector_add_g2(&u_i_prime, &d_s);
             }
             let d_tilde1_s = group2_matrix_vector_mul_msm(&dk.d_tilde_g2[0], &s_tilde_prime_i);
