@@ -29,7 +29,14 @@ struct DK {
 
 pub struct MSK {
     sk_mac: UnboundedAffineMACSecretKey,
-    y_matrices: Vec<Vec<Matrix<Fr>>>,
+
+    // y_matrices[[j, b, r, c]]
+    //  j: 0..gamma
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..3k (column of matrix)
+    y_matrices: Array4<Fr>,
+
     y_tilde: Vec<Matrix<Fr>>,
     y_prime: Vector<Fr>,
 }
@@ -92,19 +99,20 @@ impl HIBEScheme for UnboundedHIBE {
 
         let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
 
-        let mut y_matrices = Vec::with_capacity(self.gamma);
+        let y_matrices = Array4::from_shape_simple_fn((self.gamma, 2, self.k, 3 * self.k), || {
+            Fr::rand(&mut rng)
+        });
         let mut z_g1 = Vec::with_capacity(self.gamma);
         let mut d_g2 = Vec::with_capacity(self.gamma);
         let mut e_g2 = Vec::with_capacity(self.gamma);
 
         for j in 0..self.gamma {
-            let mut y_b = Vec::with_capacity(2);
             let mut z_b = Vec::with_capacity(2);
             let mut d_b = Vec::with_capacity(2);
             let mut e_b = Vec::with_capacity(2);
 
             for b in 0..2 {
-                let y_matrix = random_matrix(&mut rng, self.k, 3 * self.k);
+                let y_matrix = extract_matrix(&y_matrices.slice(s![j, b, .., ..]));
 
                 let x = extract_matrix(&sk_mac.x_matrices.slice(s![j, b, .., ..]));
                 let x_t = matrix_transpose(&x);
@@ -120,11 +128,8 @@ impl HIBEScheme for UnboundedHIBE {
 
                 let e_matrix = matrix_multiply(&y_matrix, &b);
                 e_b.push(matrix_lift_g2(&e_matrix));
-
-                y_b.push(y_matrix);
             }
 
-            y_matrices.push(y_b);
             z_g1.push(z_b);
             d_g2.push(d_b);
             e_g2.push(e_b);
@@ -211,9 +216,9 @@ impl HIBEScheme for UnboundedHIBE {
             let hm_i = self.hash(&identity[0..i + 1]);
             let mut v_i = vector_zero::<Fr>(self.k);
             for (j, b) in hm_i.iter().enumerate() {
-                let y_j_b = &msk.y_matrices[j][b as usize];
-                let t_fields_i = extract_vector(&t_fields.slice(s![i, ..]));
-                let yt = matrix_vector_mul(y_j_b, &t_fields_i);
+                let y_j_b = &msk.y_matrices.slice(s![j, b as usize, .., ..]);
+                let t_fields_i = &t_fields.slice(s![i, ..]);
+                let yt = mul_vec_view(y_j_b, t_fields_i);
                 v_i = vector_add(&v_i, &yt);
             }
 
