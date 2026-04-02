@@ -166,7 +166,7 @@ impl UnboundedAffineMAC {
             u_tilde = vector_add(&u_tilde, &tmp);
         }
 
-        let u_tilde_g2 = vector_lift_g2(&u_tilde);
+        let u_tilde_g2 = G2::batch_lift(&u_tilde);
 
         UnboundedAffineMACTag {
             t_g2,
