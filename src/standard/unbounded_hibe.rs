@@ -123,7 +123,11 @@ pub struct CT {
     //  n: 0..3k (entry in vector)
     c1_g1: Array2<G1>,
 
-    c2_g1: Vec<Vec<G1>>,
+    // c2_g1[[j, n]]
+    //  j: 0..p (current hierarchy level)
+    //  n: 0..2k (entry in vector)
+    c2_g1: Array2<G1>,
+
     c3_g1: Vec<Vec<G1>>,
     c4_g1: Vector<G1>,
 }
@@ -387,14 +391,13 @@ impl HIBEScheme for UnboundedHIBE {
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
 
         let mut c1_g1 = Array2::from_elem((p, 3 * self.k), G1::zero());
-        let mut c2_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
+        let mut c2_g1 = Array2::from_elem((p, 2 * self.k), G1::zero());
         let mut c3_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
 
         for i in 0..p {
             let r_i = random_vector(&mut rng, self.k);
 
-            let c2_g1_i = mul_mat_g1_vec_msm(&a, &r_i);
-            c2_g1.push(c2_g1_i);
+            mul_assign_mat_g1_vec_msm(&mut c2_g1.slice_mut(s![i, ..]), &a, &r_i);
 
             let hm_i = self.hash(&identity[0..i + 1]);
 
@@ -438,7 +441,7 @@ impl HIBEScheme for UnboundedHIBE {
         let p = usk.t_g2.shape()[0];
 
         assert_eq!(ct.c1_g1.shape()[0], p);
-        assert_eq!(ct.c2_g1.len(), p);
+        assert_eq!(ct.c2_g1.shape()[0], p);
         assert_eq!(ct.c3_g1.len(), p);
 
         let mut all_pairing = Vec::new();
@@ -452,8 +455,8 @@ impl HIBEScheme for UnboundedHIBE {
                 acc.push(usk.u_g2[[i, j]]);
             }
 
-            for l in 0..ct.c2_g1[i].len() {
-                all_pairing.push((ct.c2_g1[i][l], acc[l]));
+            for l in 0..ct.c2_g1.shape()[1] {
+                all_pairing.push((ct.c2_g1[[i, l]], acc[l]));
             }
 
             for l in 0..ct.c1_g1.shape()[1] {
