@@ -101,7 +101,11 @@ pub struct USK {
     //  n: 0..2k (entry in vector)
     t_tilde_g2: Array2<G2>,
 
-    u_g2: Vec<Vec<G2>>,
+    // u_g2[[i, n]]
+    //  i: 0..p (current hierarchy level)
+    //  n: 0..k (entry in vector)
+    u_g2: Array2<G2>,
+
     v_g2: Vec<Vec<G2>>,
     u_tilde_g2: Vec<G2>,
     v_tilde_g2: Vec<G2>,
@@ -280,7 +284,7 @@ impl HIBEScheme for UnboundedHIBE {
 
         let t_g2 = tag.t_g2;
         let t_tilde_g2 = tag.t_tilde_g2;
-        let u_g2 = extract_matrix(&tag.u_g2.slice(s![.., ..]));
+        let u_g2 = tag.u_g2;
         let u_tilde_g2 = tag.u_tilde_g2;
         let t_fields = tag.t_fields;
         let t_tilde_fields = tag.t_tilde_fields;
@@ -333,7 +337,7 @@ impl HIBEScheme for UnboundedHIBE {
 
         let t_zero = Array1::from_elem(3 * self.k, G2::zero());
         let t_tilde_zero = Array1::from_elem(2 * self.k, G2::zero());
-        let u_zero = vec![G2::zero(); self.k];
+        let u_zero = Array1::from_elem(self.k, G2::zero());
         let v_zero = vec![G2::zero(); self.k];
 
         let mut t_extended = usk.t_g2.clone();
@@ -343,7 +347,7 @@ impl HIBEScheme for UnboundedHIBE {
         t_tilde_extended.push(Axis(0), t_tilde_zero.view()).unwrap();
 
         let mut u_extended = usk.u_g2.clone();
-        u_extended.push(u_zero);
+        u_extended.push(Axis(0), u_zero.view()).unwrap();
 
         let mut v_extended = usk.v_g2.clone();
         v_extended.push(v_zero);
@@ -427,7 +431,9 @@ impl HIBEScheme for UnboundedHIBE {
 
         for i in 0..p {
             let mut v_u_g2 = usk.v_g2[i].clone();
-            v_u_g2.extend_from_slice(&usk.u_g2[i]);
+            for j in 0..usk.u_g2.shape()[1] {
+                v_u_g2.push(usk.u_g2[[i, j]]);
+            }
 
             for l in 0..ct.c2_g1[i].len() {
                 all_pairing.push((ct.c2_g1[i][l], v_u_g2[l]));
@@ -464,7 +470,7 @@ impl UnboundedHIBE {
         let dk = &mpk.delegation_key;
         let p = identity.len();
 
-        let mut u_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
+        //let mut u_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
         let mut v_prime_g2: Vec<Vec<G2>> = Vec::with_capacity(p);
         let mut u_tilde_prime_g2 = usk.u_tilde_g2.clone();
         let mut v_tilde_prime_g2 = usk.v_tilde_g2.clone();
@@ -483,15 +489,14 @@ impl UnboundedHIBE {
 
             let hid_i = self.hash(&identity[0..i + 1]);
 
-            let mut u_i_prime = usk.u_g2[i].clone();
+            let u_i_prime = &mut usk.u_g2.slice_mut(s![i, ..]);
             for (j, b) in hid_i.iter().enumerate() {
                 let d_s = mul_mat_g2_vec_msm(&dk.d_g2.slice(s![j, b as usize, .., ..]), &s_prime_i);
-                u_i_prime = vector_add_g2(&u_i_prime, &d_s);
+                add_assign_vec_g2(u_i_prime, &d_s);
             }
             let d_tilde1_s =
                 mul_mat_g2_vec_msm(&dk.d_tilde_g2.slice(s![0, .., ..]), &s_tilde_prime_i);
-            u_i_prime = vector_add_g2(&u_i_prime, &d_tilde1_s);
-            u_prime_g2.push(u_i_prime);
+            add_assign_vec_g2(u_i_prime, &d_tilde1_s);
 
             let mut v_i_prime = usk.v_g2[i].clone();
             for (j, b) in hid_i.iter().enumerate() {
@@ -512,7 +517,6 @@ impl UnboundedHIBE {
             v_tilde_prime_g2 = vector_add_g2(&v_tilde_prime_g2, &e_tilde2_s);
         }
 
-        usk.u_g2 = u_prime_g2;
         usk.v_g2 = v_prime_g2;
         usk.u_tilde_g2 = u_tilde_prime_g2;
         usk.v_tilde_g2 = v_tilde_prime_g2;
