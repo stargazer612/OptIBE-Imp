@@ -219,7 +219,8 @@ impl HIBEScheme for UnboundedHIBE {
         }
 
         let y_prime = random_vector(&mut rng, self.k);
-	let z_prime_field = transpose_hcat_vec_mul(&y_prime, &sk_mac.x_prime, &a_matrix.slice(s![.., ..]));
+        let z_prime_field =
+            transpose_hcat_vec_mul(&y_prime, &sk_mac.x_prime, &a_matrix.slice(s![.., ..]));
         let z_prime_g1 = G1::batch_lift(&z_prime_field);
 
         let (raw_b, offset) = sk_mac.b.clone().into_raw_vec_and_offset();
@@ -445,7 +446,9 @@ impl HIBEScheme for UnboundedHIBE {
         assert_eq!(ct.c2_g1.shape()[0], p);
         assert_eq!(ct.c3_g1.shape()[0], p);
 
-        let mut all_pairing = Vec::new();
+        let cap = 7 * self.k;
+        let mut g1s = Vec::with_capacity(cap);
+        let mut g2s = Vec::with_capacity(cap);
 
         for i in 0..p {
             let mut acc = Vec::with_capacity(2 * self.k);
@@ -456,27 +459,28 @@ impl HIBEScheme for UnboundedHIBE {
                 acc.push(usk.u_g2[[i, j]]);
             }
 
-            for l in 0..ct.c2_g1.shape()[1] {
-                all_pairing.push((ct.c2_g1[[i, l]], acc[l]));
+            for l in 0..2 * self.k {
+                g1s.push(ct.c2_g1[[i, l]]);
+                g2s.push(acc[l]);
             }
 
-            for l in 0..ct.c1_g1.shape()[1] {
-                all_pairing.push((-ct.c1_g1[[i, l]], usk.t_g2[[i, l]]));
+            for l in 0..2 * self.k {
+                g1s.push(-ct.c3_g1[[i, l]]);
+                g2s.push(usk.t_tilde_g2[[i, l]]);
             }
 
-            for l in 0..ct.c3_g1.shape()[1] {
-                all_pairing.push((-ct.c3_g1[[i, l]], usk.t_tilde_g2[[i, l]]));
+            for l in 0..3 * self.k {
+                g1s.push(-ct.c1_g1[[i, l]]);
+                g2s.push(usk.t_g2[[i, l]]);
             }
         }
 
-        let mut v_u_tilde_g2 = usk.v_tilde_g2.clone();
-        v_u_tilde_g2.extend_from_slice(&usk.u_tilde_g2);
+        g1s.extend_from_slice(&ct.c4_g1);
 
-        for l in 0..ct.c4_g1.len() {
-            all_pairing.push((ct.c4_g1[l], v_u_tilde_g2[l]));
-        }
+        g2s.extend_from_slice(&usk.v_tilde_g2);
+        g2s.extend_from_slice(&usk.u_tilde_g2);
 
-        Some(multi_pairing_pairs(&all_pairing))
+        Some(multi_pairing(&g1s, &g2s))
     }
 }
 
