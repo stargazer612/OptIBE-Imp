@@ -199,7 +199,7 @@ impl HIBEScheme for UnboundedHIBE {
 
         let t_g2 = extract_matrix(&tag.t_g2.slice(s![.., ..]));
         let t_tilde_g2 = extract_matrix(&tag.t_tilde_g2.slice(s![.., ..]));
-        let u_g2 = tag.u_g2;
+        let u_g2 = extract_matrix(&tag.u_g2.slice(s![.., ..]));
         let u_tilde_g2 = tag.u_tilde_g2;
         let t_fields = tag.t_fields;
         let t_tilde_fields = tag.t_tilde_fields;

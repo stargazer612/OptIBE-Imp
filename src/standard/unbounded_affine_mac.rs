@@ -46,7 +46,11 @@ pub struct UnboundedAffineMACTag {
     //  n: 0..2k (entry in vector)
     pub t_tilde_g2: Array2<G2>,
 
-    pub u_g2: Vec<Vec<G2>>,
+    // u_g2[[i, n]]
+    //  i: 0..p (current hierarchy level)
+    //  n: 0..k (entry in vector)
+    pub u_g2: Array2<G2>,
+
     pub u_tilde_g2: Vec<G2>,
 
     // t_fields[[i, n]]
@@ -107,8 +111,7 @@ impl UnboundedAffineMAC {
         msgs: Vec<String>,
     ) -> UnboundedAffineMACTag {
         let p = msgs.len();
-        let mut u_g2 = Vec::with_capacity(p);
-
+        let mut u_fields = Array2::from_elem((p, self.k), Fr::zero());
         let mut t_fields = Array2::from_elem((p, 3 * self.k), Fr::zero());
         let mut t_tilde_fields = Array2::from_elem((p, 2 * self.k), Fr::zero());
 
@@ -127,18 +130,16 @@ impl UnboundedAffineMAC {
             let t_tilde_i = &t_tilde_fields.slice(s![i, ..]);
 
             let h_i = self.hash(&msgs[0..i + 1]);
-            let mut u_i = vector_zero::<Fr>(self.k);
+            let u_i = &mut u_fields.slice_mut(s![i, ..]);
             for (j, b) in h_i.iter().enumerate() {
                 let x_j_b = &sk.x_matrices.slice(s![j, b as usize, .., ..]);
                 let x_t = mul_vec_view(x_j_b, &t_i);
-                u_i = vector_add(&u_i, &x_t);
+                add_assign_vec_fr(u_i, &x_t);
             }
 
             let sk_x_tilde_0 = &sk.x_tilde.slice(s![0, .., ..]);
             let x_tilde = mul_vec_view(&sk_x_tilde_0, &t_tilde_i);
-            u_i = vector_add(&u_i, &x_tilde);
-
-            u_g2.push(vector_lift_g2(&u_i));
+            add_assign_vec_fr(u_i, &x_tilde);
         }
 
         let (raw_t_fields, offset) = t_fields.clone().into_raw_vec_and_offset();
@@ -150,6 +151,11 @@ impl UnboundedAffineMAC {
         assert!(offset.is_some_and(|o| o == 0));
         let tmp = G2::batch_lift(&raw_t_tilde_fields);
         let t_tilde_g2 = Array2::from_shape_vec((p, 2 * self.k), tmp).unwrap();
+
+        let (raw_u_fields, offset) = u_fields.clone().into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_u_fields);
+        let u_g2 = Array2::from_shape_vec((p, self.k), tmp).unwrap();
 
         let mut u_tilde = sk.x_prime.clone();
 
@@ -181,7 +187,7 @@ impl UnboundedAffineMAC {
     ) -> bool {
         let p = msgs.len();
 
-        if tag.t_g2.shape()[0] != p || tag.u_g2.len() != p {
+        if tag.t_g2.shape()[0] != p || tag.u_g2.shape()[0] != p {
             return false;
         }
 
@@ -224,7 +230,7 @@ impl UnboundedAffineMAC {
         for i in 0..p {
             // e(h_i, u_i)
             for (j, &h_elem) in h_g1[i].iter().enumerate() {
-                all_pairing.push((h_elem, tag.u_g2[i][j]));
+                all_pairing.push((h_elem, tag.u_g2[[i, j]]));
             }
 
             // -e(h0_i, t_i)
