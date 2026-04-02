@@ -51,7 +51,7 @@ pub struct UnboundedAffineMACTag {
     //  n: 0..k (entry in vector)
     pub u_g2: Array2<G2>,
 
-    pub u_tilde_g2: Vec<G2>,
+    pub u_tilde_g2: Vector<G2>,
 
     // t_fields[[i, n]]
     //  i: 0..p (current hierarchy level)
