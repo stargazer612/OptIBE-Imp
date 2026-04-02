@@ -117,10 +117,15 @@ pub struct USK {
 
 pub struct CT {
     pub identity: Vec<String>,
-    c1_g1: Vec<Vec<G1>>,
+
+    // c1_g1[[j, n]]
+    //  j: 0..p (current hierarchy level)
+    //  n: 0..3k (entry in vector)
+    c1_g1: Array2<G1>,
+
     c2_g1: Vec<Vec<G1>>,
     c3_g1: Vec<Vec<G1>>,
-    c4_g1: Vec<G1>,
+    c4_g1: Vector<G1>,
 }
 
 // Reference: https://eprint.iacr.org/2020/1099.pdf (page 28, figure 14)
@@ -381,7 +386,7 @@ impl HIBEScheme for UnboundedHIBE {
 
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
 
-        let mut c1_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
+        let mut c1_g1 = Array2::from_elem((p, 3 * self.k), G1::zero());
         let mut c2_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
         let mut c3_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
 
@@ -395,15 +400,17 @@ impl HIBEScheme for UnboundedHIBE {
 
             let rows = 3 * self.k;
             let cols = self.k;
-            let mut z_i_sum = matrix_zero::<G1>(rows, cols);
+            let mut z_i_sum = Array2::from_elem((rows, cols), G1::zero());
+            let z_i_sum_tmp = &mut z_i_sum.slice_mut(s![.., ..]);
 
             for (j, b) in hm_i.iter().enumerate() {
-                let z_j_b = extract_matrix(&pk.z_g1.slice(s![j, b as usize, .., ..]));
-                z_i_sum = matrix_add(&z_i_sum, &z_j_b);
+                let z_j_b = &pk.z_g1.slice(s![j, b as usize, .., ..]);
+                add_assign_g1(z_i_sum_tmp, &z_j_b);
             }
 
-            let c1_g1_i = group_matrix_vector_mul_msm(&z_i_sum, &r_i);
-            c1_g1.push(c1_g1_i);
+            let tmp = &mut c1_g1.slice_mut(s![i, ..]);
+            let z_i_sum_tmp = z_i_sum.slice(s![.., ..]);
+            mul_assign_mat_g1_vec_msm(tmp, &z_i_sum_tmp, &r_i);
 
             let z_tilde_g1_0 = &pk.z_tilde_g1.slice(s![0, .., ..]);
             let z_tilde1_r_i = mul_mat_g1_vec_msm(z_tilde_g1_0, &r_i);
@@ -430,7 +437,7 @@ impl HIBEScheme for UnboundedHIBE {
     fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
         let p = usk.t_g2.shape()[0];
 
-        assert_eq!(ct.c1_g1.len(), p);
+        assert_eq!(ct.c1_g1.shape()[0], p);
         assert_eq!(ct.c2_g1.len(), p);
         assert_eq!(ct.c3_g1.len(), p);
 
@@ -449,8 +456,8 @@ impl HIBEScheme for UnboundedHIBE {
                 all_pairing.push((ct.c2_g1[i][l], acc[l]));
             }
 
-            for l in 0..ct.c1_g1[i].len() {
-                all_pairing.push((-ct.c1_g1[i][l], usk.t_g2[[i, l]]));
+            for l in 0..ct.c1_g1.shape()[1] {
+                all_pairing.push((-ct.c1_g1[[i, l]], usk.t_g2[[i, l]]));
             }
 
             for l in 0..ct.c3_g1[i].len() {

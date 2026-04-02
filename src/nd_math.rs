@@ -131,6 +131,20 @@ pub fn mul_mat_g1_vec_msm(m: &MatrixView<G1>, v: &Vec<Fr>) -> Vec<G1> {
     res
 }
 
+pub fn mul_assign_mat_g1_vec_msm(trgt: &mut MutVectorView<G1>, m: &MatrixView<G1>, v: &Vec<Fr>) {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    assert_eq!(cols, v.len());
+    assert_eq!(rows, trgt.shape()[0]);
+    for r in 0..rows {
+        let mut bases = Vec::with_capacity(cols);
+        for c in 0..cols {
+            bases.push(m[[r, c]]);
+        }
+        trgt[r] = G1::msm(&bases, &v);
+    }
+}
+
 pub fn mul_mat_g2_vec_msm(m: &MatrixView<G2>, v: &Vec<Fr>) -> Vec<G2> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
