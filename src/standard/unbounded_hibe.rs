@@ -23,7 +23,12 @@ pub struct MPK {
     //  c: 0..k (column of matrix)
     z_g1: Array4<G1>,
 
-    z_tilde_g1: Vec<Matrix<G1>>,
+    // z_tilde_g1[[b, r, c]]
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..2k (row of matrix)
+    //  c: 0..k (column of matrix)
+    z_tilde_g1: Array3<G1>,
+
     z_prime_g1: Vector<G1>,
     delegation_key: DK,
 }
@@ -147,27 +152,25 @@ impl HIBEScheme for UnboundedHIBE {
         }
 
         let y_tilde = Array3::from_shape_simple_fn((2, self.k, 2 * self.k), || Fr::rand(&mut rng));
-        let mut z_tilde_g1: Vec<Matrix<G1>> = Vec::with_capacity(2);
+        let mut z_tilde = Array3::from_elem((2, 2 * self.k, self.k), Fr::zero());
         let mut d_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
         let mut e_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
 
         for delta in 0..2 {
-            let y_tilde_matrix = extract_matrix(&y_tilde.slice(s![delta, .., ..]));
+            let z = &mut z_tilde.slice_mut(s![delta, .., ..]);
+            let y_tilde = &y_tilde.slice(s![delta, .., ..]);
+            let x_tilde = &sk_mac.x_tilde.slice(s![delta, .., ..]);
+            let a = &a_matrix.slice(s![.., ..]);
+            transpose_hcat_mul_assign(z, y_tilde, x_tilde, a);
 
-            let sk_x_tilde = extract_matrix(&sk_mac.x_tilde.slice(s![delta, .., ..]));
-            let x_tilde_t = matrix_transpose(&sk_x_tilde);
-            let y_tilde_t = matrix_transpose(&y_tilde_matrix);
-            let y_x_tilde = matrix_concat(&y_tilde_t, &x_tilde_t);
-
-            let a_matrix = extract_matrix(&a_matrix.slice(s![.., ..]));
-            let z_tilde = matrix_multiply(&y_x_tilde, &a_matrix);
-            z_tilde_g1.push(matrix_lift_g1(&z_tilde));
+            let x_tilde = extract_matrix(x_tilde);
+            let y_tilde = extract_matrix(y_tilde);
 
             let b_tilde = extract_matrix(&sk_mac.b_tilde.slice(s![.., ..]));
-            let d_tilde = matrix_multiply(&sk_x_tilde, &b_tilde);
+            let d_tilde = matrix_multiply(&x_tilde, &b_tilde);
             d_tilde_g2.push(matrix_lift_g2(&d_tilde));
 
-            let e_tilde = matrix_multiply(&y_tilde_matrix, &b_tilde);
+            let e_tilde = matrix_multiply(&y_tilde, &b_tilde);
             e_tilde_g2.push(matrix_lift_g2(&e_tilde));
         }
 
@@ -191,6 +194,11 @@ impl HIBEScheme for UnboundedHIBE {
         assert!(offset.is_some_and(|o| o == 0));
         let tmp = G1::batch_lift(&raw_z_matrix);
         let z_g1 = Array4::from_shape_vec((self.gamma, 2, 3 * self.k, self.k), tmp).unwrap();
+
+        let (raw_z_tilde, offset) = z_tilde.clone().into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G1::batch_lift(&raw_z_tilde);
+        let z_tilde_g1 = Array3::from_shape_vec((2, 2 * self.k, self.k), tmp).unwrap();
 
         let dk = DK {
             b_g2,
@@ -338,8 +346,10 @@ impl HIBEScheme for UnboundedHIBE {
             let c1_g1_i = group_matrix_vector_mul_msm(&z_i_sum, &r_i);
             c1_g1.push(c1_g1_i);
 
-            let z_tilde1_r_i = group_matrix_vector_mul_msm(&pk.z_tilde_g1[0], &r_i);
-            let z_tilde2_r = group_matrix_vector_mul_msm(&pk.z_tilde_g1[1], &r);
+            let z_tilde_g1_0 = &pk.z_tilde_g1.slice(s![0, .., ..]);
+            let z_tilde1_r_i = mul_mat_g1_vec_msm(z_tilde_g1_0, &r_i);
+            let z_tilde_g1_1 = &pk.z_tilde_g1.slice(s![1, .., ..]);
+            let z_tilde2_r = mul_mat_g1_vec_msm(z_tilde_g1_1, &r);
 
             let c3_g1_i = vector_add_g1(&z_tilde1_r_i, &z_tilde2_r);
             c3_g1.push(c3_g1_i);
