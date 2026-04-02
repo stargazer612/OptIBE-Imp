@@ -11,7 +11,11 @@ use crate::curve::*;
 use crate::nd_math::*;
 
 pub struct MPK {
-    a_g1: Matrix<G1>,
+    // a_g1[[r, c]]
+    //  r: 0..2k (row of matrix)
+    //  c: 0..k (column of matrix)
+    a_g1: Array2<G1>,
+
     z_g1: Vec<Vec<Matrix<G1>>>,
     z_tilde_g1: Vec<Matrix<G1>>,
     z_prime_g1: Vec<G1>,
@@ -102,8 +106,7 @@ impl HIBEScheme for UnboundedHIBE {
     fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {
         let sk_mac = self.mac.gen_mac(&mut rng);
 
-        let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
-
+        let a_matrix = Array2::from_shape_simple_fn((2 * self.k, self.k), || Fr::rand(&mut rng));
         let y_matrices = Array4::from_shape_simple_fn((self.gamma, 2, self.k, 3 * self.k), || {
             Fr::rand(&mut rng)
         });
@@ -124,6 +127,7 @@ impl HIBEScheme for UnboundedHIBE {
                 let y_t = matrix_transpose(&y_matrix);
                 let y_x = matrix_concat(&y_t, &x_t);
 
+                let a_matrix = extract_matrix(&a_matrix.slice(s![.., ..]));
                 let z_matrix = matrix_multiply(&y_x, &a_matrix);
                 z_b.push(matrix_lift_g1(&z_matrix));
 
@@ -153,6 +157,7 @@ impl HIBEScheme for UnboundedHIBE {
             let y_tilde_t = matrix_transpose(&y_tilde_matrix);
             let y_x_tilde = matrix_concat(&y_tilde_t, &x_tilde_t);
 
+            let a_matrix = extract_matrix(&a_matrix.slice(s![.., ..]));
             let z_tilde = matrix_multiply(&y_x_tilde, &a_matrix);
             z_tilde_g1.push(matrix_lift_g1(&z_tilde));
 
@@ -166,14 +171,19 @@ impl HIBEScheme for UnboundedHIBE {
 
         let y_prime = random_vector(&mut rng, self.k);
         let y_x_prime = vector_concat(&y_prime, &sk_mac.x_prime);
-        let z_prime_field = vector_matrix_mul(&y_x_prime, &a_matrix);
+        let a_matrix_tmp = extract_matrix(&a_matrix.slice(s![.., ..]));
+        let z_prime_field = vector_matrix_mul(&y_x_prime, &a_matrix_tmp);
         let z_prime_g1 = vector_lift_g1(&z_prime_field);
 
         let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
         let b_tilde = extract_matrix(&sk_mac.b_tilde.slice(s![.., ..]));
         let b_g2 = matrix_lift_g2(&b);
         let b_tilde_g2 = matrix_lift_g2(&b_tilde);
-        let a_g1 = matrix_lift_g1(&a_matrix);
+
+        let (raw_a_matrix, offset) = a_matrix.clone().into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G1::batch_lift(&raw_a_matrix);
+        let a_g1 = Array2::from_shape_vec((2 * self.k, self.k), tmp).unwrap();
 
         let dk = DK {
             b_g2,
@@ -291,8 +301,9 @@ impl HIBEScheme for UnboundedHIBE {
     fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: Vec<String>) -> (CT, Gt) {
         let p = identity.len();
 
+        let a = &pk.a_g1.slice(s![.., ..]);
         let r = random_vector(&mut rng, self.k);
-        let c4_g1 = group_matrix_vector_mul_msm(&pk.a_g1, &r);
+        let c4_g1 = mul_mat_g1_vec_msm(&a, &r);
 
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
 
@@ -303,7 +314,7 @@ impl HIBEScheme for UnboundedHIBE {
         for i in 0..p {
             let r_i = random_vector(&mut rng, self.k);
 
-            let c2_g1_i = group_matrix_vector_mul_msm(&pk.a_g1, &r_i);
+            let c2_g1_i = mul_mat_g1_vec_msm(&a, &r_i);
             c2_g1.push(c2_g1_i);
 
             let hm_i = self.hash(&identity[0..i + 1]);
