@@ -58,8 +58,17 @@ struct DK {
     //  c: 0..k (column of matrix)
     e_g2: Array4<G2>,
 
-    d_tilde_g2: Vec<Matrix<G2>>,
-    e_tilde_g2: Vec<Matrix<G2>>,
+    // d_tilde[[b, r, c]]
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..k (column of matrix)
+    d_tilde_g2: Array3<G2>,
+
+    // e_tilde[[b, r, c]]
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..k (column of matrix)
+    e_tilde_g2: Array3<G2>,
 }
 
 pub struct MSK {
@@ -164,8 +173,8 @@ impl HIBEScheme for UnboundedHIBE {
 
         let y_tilde = Array3::from_shape_simple_fn((2, self.k, 2 * self.k), || Fr::rand(&mut rng));
         let mut z_tilde = Array3::from_elem((2, 2 * self.k, self.k), Fr::zero());
-        let mut d_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
-        let mut e_tilde_g2: Vec<Matrix<G2>> = Vec::with_capacity(2);
+        let mut d_tilde = Array3::from_elem((2, self.k, self.k), Fr::zero());
+        let mut e_tilde = Array3::from_elem((2, self.k, self.k), Fr::zero());
 
         for delta in 0..2 {
             let z = &mut z_tilde.slice_mut(s![delta, .., ..]);
@@ -174,15 +183,11 @@ impl HIBEScheme for UnboundedHIBE {
             let a = &a_matrix.slice(s![.., ..]);
             transpose_hcat_mul_assign(z, y_tilde, x_tilde, a);
 
-            let x_tilde = extract_matrix(x_tilde);
-            let y_tilde = extract_matrix(y_tilde);
-
-            let b_tilde = extract_matrix(&sk_mac.b_tilde.slice(s![.., ..]));
-            let d_tilde = matrix_multiply(&x_tilde, &b_tilde);
-            d_tilde_g2.push(matrix_lift_g2(&d_tilde));
-
-            let e_tilde = matrix_multiply(&y_tilde, &b_tilde);
-            e_tilde_g2.push(matrix_lift_g2(&e_tilde));
+            let d_tilde = &mut d_tilde.slice_mut(s![delta, .., ..]);
+            let e_tilde = &mut e_tilde.slice_mut(s![delta, .., ..]);
+            let b_tilde = &sk_mac.b_tilde.slice(s![.., ..]);
+            mul_assign_mat_fr(d_tilde, x_tilde, b_tilde);
+            mul_assign_mat_fr(e_tilde, y_tilde, b_tilde);
         }
 
         let y_prime = random_vector(&mut rng, self.k);
@@ -225,6 +230,16 @@ impl HIBEScheme for UnboundedHIBE {
         assert!(offset.is_some_and(|o| o == 0));
         let tmp = G2::batch_lift(&raw_e_matrices);
         let e_g2 = Array4::from_shape_vec((self.gamma, 2, self.k, self.k), tmp).unwrap();
+
+        let (raw_d_tilde, offset) = d_tilde.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_d_tilde);
+        let d_tilde_g2 = Array3::from_shape_vec((2, self.k, self.k), tmp).unwrap();
+
+        let (raw_e_tilde, offset) = e_tilde.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_e_tilde);
+        let e_tilde_g2 = Array3::from_shape_vec((2, self.k, self.k), tmp).unwrap();
 
         let dk = DK {
             b_g2,
@@ -466,7 +481,9 @@ impl UnboundedHIBE {
                 let d_s = mul_mat_g2_vec_msm(&dk.d_g2.slice(s![j, b as usize, .., ..]), &s_prime_i);
                 u_i_prime = vector_add_g2(&u_i_prime, &d_s);
             }
-            let d_tilde1_s = group2_matrix_vector_mul_msm(&dk.d_tilde_g2[0], &s_tilde_prime_i);
+            let d_tilde1_s =
+                mul_mat_g2_vec_msm(&dk.d_tilde_g2.slice(s![0, .., ..]), &s_tilde_prime_i);
+            //let d_tilde1_s = group2_matrix_vector_mul_msm(&dk.d_tilde_g2[0], &s_tilde_prime_i);
             u_i_prime = vector_add_g2(&u_i_prime, &d_tilde1_s);
             u_prime_g2.push(u_i_prime);
 
@@ -475,14 +492,20 @@ impl UnboundedHIBE {
                 let e_s = mul_mat_g2_vec_msm(&dk.e_g2.slice(s![j, b as usize, .., ..]), &s_prime_i);
                 v_i_prime = vector_add_g2(&v_i_prime, &e_s);
             }
-            let e_tilde1_s = group2_matrix_vector_mul_msm(&dk.e_tilde_g2[0], &s_tilde_prime_i);
+            let e_tilde1_s =
+                mul_mat_g2_vec_msm(&dk.e_tilde_g2.slice(s![0, .., ..]), &s_tilde_prime_i);
+            //let e_tilde1_s = group2_matrix_vector_mul_msm(&dk.e_tilde_g2[0], &s_tilde_prime_i);
             v_i_prime = vector_add_g2(&v_i_prime, &e_tilde1_s);
             v_prime_g2.push(v_i_prime);
 
-            let d_tilde2_s = group2_matrix_vector_mul_msm(&dk.d_tilde_g2[1], &s_tilde_prime_i);
+            let d_tilde2_s =
+                mul_mat_g2_vec_msm(&dk.d_tilde_g2.slice(s![1, .., ..]), &s_tilde_prime_i);
+            //let d_tilde2_s = group2_matrix_vector_mul_msm(&dk.d_tilde_g2[1], &s_tilde_prime_i);
             u_tilde_prime_g2 = vector_add_g2(&u_tilde_prime_g2, &d_tilde2_s);
 
-            let e_tilde2_s = group2_matrix_vector_mul_msm(&dk.e_tilde_g2[1], &s_tilde_prime_i);
+            let e_tilde2_s =
+                mul_mat_g2_vec_msm(&dk.e_tilde_g2.slice(s![1, .., ..]), &s_tilde_prime_i);
+            //let e_tilde2_s = group2_matrix_vector_mul_msm(&dk.e_tilde_g2[1], &s_tilde_prime_i);
             v_tilde_prime_g2 = vector_add_g2(&v_tilde_prime_g2, &e_tilde2_s);
         }
 
