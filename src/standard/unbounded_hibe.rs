@@ -16,7 +16,13 @@ pub struct MPK {
     //  c: 0..k (column of matrix)
     a_g1: Array2<G1>,
 
-    z_g1: Vec<Vec<Matrix<G1>>>,
+    // z_g1[[j, b, r, c]]
+    //  j: 0..gamma
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..3k (row of matrix)
+    //  c: 0..k (column of matrix)
+    z_g1: Array4<G1>,
+
     z_tilde_g1: Vec<Matrix<G1>>,
     z_prime_g1: Vec<G1>,
     delegation_key: DK,
@@ -110,36 +116,32 @@ impl HIBEScheme for UnboundedHIBE {
         let y_matrices = Array4::from_shape_simple_fn((self.gamma, 2, self.k, 3 * self.k), || {
             Fr::rand(&mut rng)
         });
-        let mut z_g1 = Vec::with_capacity(self.gamma);
+        let mut z_matrices = Array4::from_elem((self.gamma, 2, 3 * self.k, self.k), Fr::zero());
+
         let mut d_g2 = Vec::with_capacity(self.gamma);
         let mut e_g2 = Vec::with_capacity(self.gamma);
 
         for j in 0..self.gamma {
-            let mut z_b = Vec::with_capacity(2);
             let mut d_b = Vec::with_capacity(2);
             let mut e_b = Vec::with_capacity(2);
 
             for b in 0..2 {
-                let y_matrix = extract_matrix(&y_matrices.slice(s![j, b, .., ..]));
-
-                let x = extract_matrix(&sk_mac.x_matrices.slice(s![j, b, .., ..]));
-                let x_t = matrix_transpose(&x);
-                let y_t = matrix_transpose(&y_matrix);
-                let y_x = matrix_concat(&y_t, &x_t);
-
-                let a_matrix = extract_matrix(&a_matrix.slice(s![.., ..]));
-                let z_matrix = matrix_multiply(&y_x, &a_matrix);
-                z_b.push(matrix_lift_g1(&z_matrix));
+                let z = &mut z_matrices.slice_mut(s![j, b, .., ..]);
+                let y = &y_matrices.slice(s![j, b, .., ..]);
+                let x = &sk_mac.x_matrices.slice(s![j, b, .., ..]);
+                let a = &a_matrix.slice(s![.., ..]);
+                transpose_hcat_mul_assign(z, y, x, a);
 
                 let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
+                let x = extract_matrix(x);
                 let d_matrix = matrix_multiply(&x, &b);
                 d_b.push(matrix_lift_g2(&d_matrix));
 
-                let e_matrix = matrix_multiply(&y_matrix, &b);
+                let y = extract_matrix(y);
+                let e_matrix = matrix_multiply(&y, &b);
                 e_b.push(matrix_lift_g2(&e_matrix));
             }
 
-            z_g1.push(z_b);
             d_g2.push(d_b);
             e_g2.push(e_b);
         }
@@ -184,6 +186,11 @@ impl HIBEScheme for UnboundedHIBE {
         assert!(offset.is_some_and(|o| o == 0));
         let tmp = G1::batch_lift(&raw_a_matrix);
         let a_g1 = Array2::from_shape_vec((2 * self.k, self.k), tmp).unwrap();
+
+        let (raw_z_matrix, offset) = z_matrices.clone().into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G1::batch_lift(&raw_z_matrix);
+        let z_g1 = Array4::from_shape_vec((self.gamma, 2, 3 * self.k, self.k), tmp).unwrap();
 
         let dk = DK {
             b_g2,
@@ -319,13 +326,13 @@ impl HIBEScheme for UnboundedHIBE {
 
             let hm_i = self.hash(&identity[0..i + 1]);
 
-            let rows = pk.z_g1[0][0].len();
-            let cols = pk.z_g1[0][0][0].len();
+            let rows = 3 * self.k;
+            let cols = self.k;
             let mut z_i_sum = matrix_zero::<G1>(rows, cols);
 
             for (j, b) in hm_i.iter().enumerate() {
-                let z_j_b = &pk.z_g1[j][b as usize];
-                z_i_sum = matrix_add(&z_i_sum, z_j_b);
+                let z_j_b = extract_matrix(&pk.z_g1.slice(s![j, b as usize, .., ..]));
+                z_i_sum = matrix_add(&z_i_sum, &z_j_b);
             }
 
             let c1_g1_i = group_matrix_vector_mul_msm(&z_i_sum, &r_i);
