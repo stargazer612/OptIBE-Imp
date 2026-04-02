@@ -128,7 +128,11 @@ pub struct CT {
     //  n: 0..2k (entry in vector)
     c2_g1: Array2<G1>,
 
-    c3_g1: Vec<Vec<G1>>,
+    // c3_g1[[j, n]]
+    //  j: 0..p (current hierarchy level)
+    //  n: 0..2k (entry in vector)
+    c3_g1: Array2<G1>,
+
     c4_g1: Vector<G1>,
 }
 
@@ -392,7 +396,7 @@ impl HIBEScheme for UnboundedHIBE {
 
         let mut c1_g1 = Array2::from_elem((p, 3 * self.k), G1::zero());
         let mut c2_g1 = Array2::from_elem((p, 2 * self.k), G1::zero());
-        let mut c3_g1: Vec<Vec<G1>> = Vec::with_capacity(p);
+        let mut c3_g1 = Array2::from_elem((p, 2 * self.k), G1::zero());
 
         for i in 0..p {
             let r_i = random_vector(&mut rng, self.k);
@@ -416,12 +420,11 @@ impl HIBEScheme for UnboundedHIBE {
             mul_assign_mat_g1_vec_msm(tmp, &z_i_sum_tmp, &r_i);
 
             let z_tilde_g1_0 = &pk.z_tilde_g1.slice(s![0, .., ..]);
-            let z_tilde1_r_i = mul_mat_g1_vec_msm(z_tilde_g1_0, &r_i);
+            let tmp = &mut c3_g1.slice_mut(s![i, ..]);
+            mul_assign_mat_g1_vec_msm(tmp, z_tilde_g1_0, &r_i);
             let z_tilde_g1_1 = &pk.z_tilde_g1.slice(s![1, .., ..]);
             let z_tilde2_r = mul_mat_g1_vec_msm(z_tilde_g1_1, &r);
-
-            let c3_g1_i = vector_add_g1(&z_tilde1_r_i, &z_tilde2_r);
-            c3_g1.push(c3_g1_i);
+            add_assign_vec_g1(tmp, &z_tilde2_r);
         }
 
         let k_t = pairing(k_g1, G2::generator());
@@ -442,7 +445,7 @@ impl HIBEScheme for UnboundedHIBE {
 
         assert_eq!(ct.c1_g1.shape()[0], p);
         assert_eq!(ct.c2_g1.shape()[0], p);
-        assert_eq!(ct.c3_g1.len(), p);
+        assert_eq!(ct.c3_g1.shape()[0], p);
 
         let mut all_pairing = Vec::new();
 
@@ -463,8 +466,8 @@ impl HIBEScheme for UnboundedHIBE {
                 all_pairing.push((-ct.c1_g1[[i, l]], usk.t_g2[[i, l]]));
             }
 
-            for l in 0..ct.c3_g1[i].len() {
-                all_pairing.push((-ct.c3_g1[i][l], usk.t_tilde_g2[[i, l]]));
+            for l in 0..ct.c3_g1.shape()[1] {
+                all_pairing.push((-ct.c3_g1[[i, l]], usk.t_tilde_g2[[i, l]]));
             }
         }
 
