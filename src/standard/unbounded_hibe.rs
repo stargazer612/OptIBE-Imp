@@ -24,7 +24,7 @@ pub struct MPK {
     z_g1: Array4<G1>,
 
     z_tilde_g1: Vec<Matrix<G1>>,
-    z_prime_g1: Vec<G1>,
+    z_prime_g1: Vector<G1>,
     delegation_key: DK,
 }
 
@@ -175,7 +175,7 @@ impl HIBEScheme for UnboundedHIBE {
         let y_x_prime = vector_concat(&y_prime, &sk_mac.x_prime);
         let a_matrix_tmp = extract_matrix(&a_matrix.slice(s![.., ..]));
         let z_prime_field = vector_matrix_mul(&y_x_prime, &a_matrix_tmp);
-        let z_prime_g1 = vector_lift_g1(&z_prime_field);
+        let z_prime_g1 = G1::batch_lift(&z_prime_field);
 
         let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
         let b_tilde = extract_matrix(&sk_mac.b_tilde.slice(s![.., ..]));
