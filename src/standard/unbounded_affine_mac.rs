@@ -193,9 +193,8 @@ impl UnboundedAffineMAC {
 
         let h_tilde = random_vector(&mut rng, self.k);
 
-        let mut h_g1 = Vec::with_capacity(p);
-        let mut h0_g1 = Vec::with_capacity(p);
-        let mut h0_tilde_g1 = Vec::with_capacity(p);
+        // contains h and h0 and h0_tilde in interleaved order
+        let mut hs = Vec::with_capacity(6 * p * self.k);
 
         for i in 0..p {
             let h_i = random_vector(&mut rng, self.k);
@@ -215,41 +214,33 @@ impl UnboundedAffineMAC {
 
             let h0_tilde_i = vector_add(&x1_term, &x2_term);
 
-            h_g1.push(vector_lift_g1(&h_i));
-            h0_g1.push(vector_lift_g1(&h0_i));
-            h0_tilde_g1.push(vector_lift_g1(&h0_tilde_i));
+            hs.extend_from_slice(&h_i);
+            hs.extend_from_slice(&h0_i.into_iter().map(|x| -x).collect::<Vec<_>>());
+            hs.extend_from_slice(&h0_tilde_i.into_iter().map(|x| -x).collect::<Vec<_>>());
         }
 
         let h_k_scalar = vector_dot_product(&sk.x_prime, &h_tilde);
 
-        let h_tilde_g1 = G1::batch_lift(&h_tilde);
-
         let cap = p * 6 * self.k;
         let mut g1s = Vec::with_capacity(cap);
-        let mut g2s = Vec::with_capacity(cap);
+        g1s.extend_from_slice(&G1::batch_lift(&hs));
 
+        let mut g2s = Vec::with_capacity(cap);
         for i in 0..p {
-            // e(h_i, u_i)
-            g1s.extend_from_slice(&h_g1[i]);
             for j in 0..self.k {
                 g2s.push(tag.u_g2[[i, j]]);
             }
 
-            // -e(h0_i, t_i)
-            g1s.extend_from_slice(&h0_g1[i].iter().map(|x| -x).collect::<Vec<_>>());
             for j in 0..3 * self.k {
                 g2s.push(tag.t_g2[[i, j]]);
             }
 
-            // -e(h0_tilde_i, t_tilde_i)
-            g1s.extend_from_slice(&h0_tilde_g1[i].iter().map(|x| -x).collect::<Vec<_>>());
             for j in 0..2 * self.k {
                 g2s.push(tag.t_tilde_g2[[i, j]]);
             }
         }
 
-        // e(h_tilde, u_tilde)
-        g1s.extend_from_slice(&h_tilde_g1);
+        g1s.extend_from_slice(&G1::batch_lift(&h_tilde));
         g2s.extend_from_slice(&tag.u_tilde_g2);
 
         assert!(!g1s.is_empty());
