@@ -14,6 +14,10 @@ type MatrixView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 2]>, T>;
 
 type MutMatrixView<'a, T> = ArrayBase<ViewRepr<&'a mut T>, Dim<[usize; 2]>, T>;
 
+type VectorView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 1]>, T>;
+
+type MutVectorView<'a, T> = ArrayBase<ViewRepr<&'a mut T>, Dim<[usize; 1]>, T>;
+
 pub fn extract_matrix<T: Zero + Copy>(m: &MatrixView<T>) -> Matrix<T> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
@@ -22,6 +26,15 @@ pub fn extract_matrix<T: Zero + Copy>(m: &MatrixView<T>) -> Matrix<T> {
         for c in 0..cols {
             res[r][c] = m[[r, c]];
         }
+    }
+    res
+}
+
+pub fn extract_vector<T: Zero + Copy>(v: &VectorView<T>) -> Vec<T> {
+    let len = v.shape()[0];
+    let mut res = vec![T::zero(); len];
+    for i in 0..len {
+        res[i] = v[[i]]
     }
     res
 }
@@ -56,6 +69,19 @@ pub fn mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
     for r in 0..rows {
         for c in 0..cols {
             res[r] += m[[r, c]] * v[c];
+        }
+    }
+    res
+}
+
+pub fn mul_vec_view(m: &MatrixView<Fr>, v: &VectorView<Fr>) -> Vec<Fr> {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    assert_eq!(cols, v.len());
+    let mut res = vec![Fr::zero(); rows];
+    for r in 0..rows {
+        for c in 0..cols {
+            res[r] += m[[r, c]] * v[[c]];
         }
     }
     res
@@ -101,6 +127,20 @@ pub fn add_assign_fr(lhs: &mut MutMatrixView<Fr>, rhs: &MatrixView<Fr>) {
     for r in 0..lhs_rows {
         for c in 0..lhs_cols {
             lhs[[r, c]] += rhs[[r, c]];
+        }
+    }
+}
+
+pub fn mul_assign_vec_fr(trgt: &mut MutVectorView<Fr>, lhs: &MatrixView<Fr>, rhs: &Vec<Fr>) {
+    let trgt_rows = trgt.shape()[0];
+    let lhs_rows = lhs.shape()[0];
+    let lhs_cols = lhs.shape()[1];
+    let rhs_rows = rhs.len();
+    assert_eq!(lhs_rows, trgt_rows);
+    assert_eq!(lhs_cols, rhs_rows);
+    for r in 0..lhs_rows {
+        for c in 0..lhs_cols {
+            trgt[[r]] += lhs[[r, c]] * rhs[c];
         }
     }
 }

@@ -36,12 +36,28 @@ pub struct UnboundedAffineMACSecretKey {
 }
 
 pub struct UnboundedAffineMACTag {
-    pub t_g2: Vec<Vec<G2>>,
-    pub t_tilde_g2: Vec<Vec<G2>>,
+    // t_g2[[i, n]]
+    //  i: 0..p (current hierarchy level)
+    //  n: 0..3k (entry in vector)
+    pub t_g2: Array2<G2>,
+
+    // t_tilde_g2[[i, n]]
+    //  i: 0..p (current hierarchy level)
+    //  n: 0..2k (entry in vector)
+    pub t_tilde_g2: Array2<G2>,
+
     pub u_g2: Vec<Vec<G2>>,
     pub u_tilde_g2: Vec<G2>,
-    pub t_fields: Vec<Vector<Fr>>,
-    pub t_tilde_fields: Vec<Vector<Fr>>,
+
+    // t_fields[[i, n]]
+    //  i: 0..p (current hierarchy level)
+    //  n: 0..3k (entry in vector)
+    pub t_fields: Array2<Fr>,
+
+    // t_tilde_fields[[i, n]]
+    //  i: 0..p (current hierarchy level)
+    //  n: 0..2k (entry in vector)
+    pub t_tilde_fields: Array2<Fr>,
 }
 
 // Reference: https://eprint.iacr.org/2020/1099.pdf (page 16, figure 4)
@@ -91,47 +107,56 @@ impl UnboundedAffineMAC {
         msgs: Vec<String>,
     ) -> UnboundedAffineMACTag {
         let p = msgs.len();
-
-        let mut t_g2 = Vec::with_capacity(p);
-        let mut t_tilde_g2 = Vec::with_capacity(p);
         let mut u_g2 = Vec::with_capacity(p);
 
-        let mut t_fields: Vec<Vector<Fr>> = Vec::with_capacity(p);
-        let mut t_tilde_fields: Vec<Vector<Fr>> = Vec::with_capacity(p);
+        let mut t_fields = Array2::from_elem((p, 3 * self.k), Fr::zero());
+        let mut t_tilde_fields = Array2::from_elem((p, 2 * self.k), Fr::zero());
 
         for i in 0..p {
             let s_i = random_vector(&mut rng, self.k);
             let b = &sk.b.slice(s![.., ..]);
-            let t_i = mul_vec(b, &s_i);
-            t_fields.push(t_i.clone());
+            let t_i = &mut t_fields.slice_mut(s![i, ..]);
+            mul_assign_vec_fr(t_i, b, &s_i);
+            let t_i = &t_fields.slice(s![i, ..]);
 
             let s_tilde_i = random_vector(&mut rng, self.k);
             let b_tilde = &sk.b_tilde.slice(s![.., ..]);
-            let t_tilde_i = mul_vec(b_tilde, &s_tilde_i);
-            t_tilde_fields.push(t_tilde_i.clone());
+            let t_tilde_i = &mut t_tilde_fields.slice_mut(s![i, ..]);
+            mul_assign_vec_fr(t_tilde_i, b_tilde, &s_tilde_i);
+
+            let t_tilde_i = &t_tilde_fields.slice(s![i, ..]);
 
             let h_i = self.hash(&msgs[0..i + 1]);
             let mut u_i = vector_zero::<Fr>(self.k);
             for (j, b) in h_i.iter().enumerate() {
-                let x_j_b = extract_matrix(&sk.x_matrices.slice(s![j, b as usize, .., ..]));
-                let x_t = matrix_vector_mul(&x_j_b, &t_i);
+                let x_j_b = &sk.x_matrices.slice(s![j, b as usize, .., ..]);
+                let x_t = mul_vec_view(x_j_b, &t_i);
                 u_i = vector_add(&u_i, &x_t);
             }
 
-            let sk_x_tilde_0 = extract_matrix(&sk.x_tilde.slice(s![0, .., ..]));
-            let x_tilde = matrix_vector_mul(&sk_x_tilde_0, &t_tilde_i);
+            let sk_x_tilde_0 = &sk.x_tilde.slice(s![0, .., ..]);
+            let x_tilde = mul_vec_view(&sk_x_tilde_0, &t_tilde_i);
             u_i = vector_add(&u_i, &x_tilde);
 
-            t_g2.push(vector_lift_g2(&t_i));
-            t_tilde_g2.push(vector_lift_g2(&t_tilde_i));
             u_g2.push(vector_lift_g2(&u_i));
         }
 
+        let (raw_t_fields, offset) = t_fields.clone().into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_t_fields);
+        let t_g2 = Array2::from_shape_vec((p, 3 * self.k), tmp).unwrap();
+
+        let (raw_t_tilde_fields, offset) = t_tilde_fields.clone().into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_t_tilde_fields);
+        let t_tilde_g2 = Array2::from_shape_vec((p, 2 * self.k), tmp).unwrap();
+
         let mut u_tilde = sk.x_prime.clone();
 
-        let sk_x_tilde_1 = extract_matrix(&sk.x_tilde.slice(s![1, .., ..]));
+        let sk_x_tilde_1 = &sk.x_tilde.slice(s![1, .., ..]);
         for i in 0..p {
-            let tmp = matrix_vector_mul(&sk_x_tilde_1, &t_tilde_fields[i]);
+            let t_tilde_i = &t_tilde_fields.slice(s![i, ..]);
+            let tmp = mul_vec_view(&sk_x_tilde_1, &t_tilde_i);
             u_tilde = vector_add(&u_tilde, &tmp);
         }
 
@@ -156,7 +181,7 @@ impl UnboundedAffineMAC {
     ) -> bool {
         let p = msgs.len();
 
-        if tag.t_g2.len() != p || tag.u_g2.len() != p {
+        if tag.t_g2.shape()[0] != p || tag.u_g2.len() != p {
             return false;
         }
 
@@ -204,12 +229,12 @@ impl UnboundedAffineMAC {
 
             // -e(h0_i, t_i)
             for (j, &h0_elem) in h0_g1[i].iter().enumerate() {
-                all_pairing.push((-h0_elem, tag.t_g2[i][j]));
+                all_pairing.push((-h0_elem, tag.t_g2[[i, j]]));
             }
 
             // -e(h0_tilde_i, t_tilde_i)
             for (j, &h0_tilde_elem) in h0_tilde_g1[i].iter().enumerate() {
-                all_pairing.push((-h0_tilde_elem, tag.t_tilde_g2[i][j]));
+                all_pairing.push((-h0_tilde_elem, tag.t_tilde_g2[[i, j]]));
             }
         }
 

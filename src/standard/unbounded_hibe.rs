@@ -197,8 +197,8 @@ impl HIBEScheme for UnboundedHIBE {
         let p = identity.len();
         let tag: UnboundedAffineMACTag = self.mac.tag(&mut rng, &msk.sk_mac, identity.clone());
 
-        let t_g2 = tag.t_g2;
-        let t_tilde_g2 = tag.t_tilde_g2;
+        let t_g2 = extract_matrix(&tag.t_g2.slice(s![.., ..]));
+        let t_tilde_g2 = extract_matrix(&tag.t_tilde_g2.slice(s![.., ..]));
         let u_g2 = tag.u_g2;
         let u_tilde_g2 = tag.u_tilde_g2;
         let t_fields = tag.t_fields;
@@ -212,16 +212,18 @@ impl HIBEScheme for UnboundedHIBE {
             let mut v_i = vector_zero::<Fr>(self.k);
             for (j, b) in hm_i.iter().enumerate() {
                 let y_j_b = &msk.y_matrices[j][b as usize];
-                let yt = matrix_vector_mul(y_j_b, &t_fields[i]);
+                let t_fields_i = extract_vector(&t_fields.slice(s![i, ..]));
+                let yt = matrix_vector_mul(y_j_b, &t_fields_i);
                 v_i = vector_add(&v_i, &yt);
             }
 
-            let y_tilde1_t = matrix_vector_mul(&msk.y_tilde[0], &t_tilde_fields[i]);
+            let t_tilde_fields_i = extract_vector(&t_tilde_fields.slice(s![i, ..]));
+            let y_tilde1_t = matrix_vector_mul(&msk.y_tilde[0], &t_tilde_fields_i);
             v_i = vector_add(&v_i, &y_tilde1_t);
 
             v_g2.push(vector_lift_g2(&v_i));
 
-            let y_tilde2_t = matrix_vector_mul(&msk.y_tilde[1], &t_tilde_fields[i]);
+            let y_tilde2_t = matrix_vector_mul(&msk.y_tilde[1], &t_tilde_fields_i);
             v_tilde = vector_add(&v_tilde, &y_tilde2_t);
         }
 

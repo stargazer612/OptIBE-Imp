@@ -129,8 +129,8 @@ fn unbounded_affine_mac_randomness_check_ok() {
 
     assert!(mac.verify(&mut rng, &sk, msgs.clone(), &tag1));
     assert!(mac.verify(&mut rng, &sk, msgs, &tag2));
-    assert_ne!(tag1.t_g2[0], tag2.t_g2[0]);
-    assert_ne!(tag1.t_tilde_g2[0], tag2.t_tilde_g2[0]);
+    assert_ne!(tag1.t_g2[[0, 0]], tag2.t_g2[[0, 0]]);
+    assert_ne!(tag1.t_tilde_g2[[0, 0]], tag2.t_tilde_g2[[0, 0]]);
     assert_ne!(tag1.u_g2[0], tag2.u_g2[0]);
 }
 
