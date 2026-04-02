@@ -74,6 +74,20 @@ pub fn mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
     res
 }
 
+// Computes m^T * v
+pub fn trans_mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
+    let rows = m.shape()[0];
+    let cols = m.shape()[1];
+    assert_eq!(rows, v.len());
+    let mut res = vec![Fr::zero(); cols];
+    for r in 0..cols {
+        for c in 0..rows {
+            res[r] += m[[c, r]] * v[c];
+        }
+    }
+    res
+}
+
 pub fn mul_vec_view(m: &MatrixView<Fr>, v: &VectorView<Fr>) -> Vec<Fr> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];

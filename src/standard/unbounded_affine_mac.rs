@@ -203,15 +203,15 @@ impl UnboundedAffineMAC {
             let h_bits = self.hash(&msgs[0..i + 1]);
             let mut h0_i = vector_zero::<Fr>(3 * self.k);
             for (j, b) in h_bits.iter().enumerate() {
-                let x_j_b = extract_matrix(&sk.x_matrices.slice(s![j, b as usize, .., ..]));
-                let xt_hi = matrix_transpose_vector_mul(&x_j_b, &h_i);
+                let x_j_b = &sk.x_matrices.slice(s![j, b as usize, .., ..]);
+                let xt_hi = trans_mul_vec(x_j_b, &h_i);
                 h0_i = vector_add(&h0_i, &xt_hi);
             }
 
-            let sk_x_tilde_0 = extract_matrix(&sk.x_tilde.slice(s![0, .., ..]));
-            let sk_x_tilde_1 = extract_matrix(&sk.x_tilde.slice(s![1, .., ..]));
-            let x1_term = matrix_transpose_vector_mul(&sk_x_tilde_0, &h_i);
-            let x2_term = matrix_transpose_vector_mul(&sk_x_tilde_1, &h_tilde);
+            let sk_x_tilde_0 = &sk.x_tilde.slice(s![0, .., ..]);
+            let sk_x_tilde_1 = &sk.x_tilde.slice(s![1, .., ..]);
+            let x1_term = trans_mul_vec(sk_x_tilde_0, &h_i);
+            let x2_term = trans_mul_vec(sk_x_tilde_1, &h_tilde);
 
             let h0_tilde_i = vector_add(&x1_term, &x2_term);
 
