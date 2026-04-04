@@ -356,7 +356,7 @@ fn bench_bf_scheme(algorithm: String, id_len: usize) {
     }
 }
 
-fn bench_lw_scheme(algorithm: String, id_len: usize, usk_depth: usize, ct_depth: usize) {
+fn bew_aclwr_scheme(algorithm: String, id_len: usize, usk_depth: usize, ct_depth: usize) {
     let mut c = Criterion::default();
     let scheme = ACLWR::new();
     match algorithm.as_str() {
@@ -484,7 +484,7 @@ fn main() {
             id_len,
             usk_depth,
             ct_depth,
-        } => bench_lw_scheme(algorithm, id_len, usk_depth, ct_depth),
+        } => bew_aclwr_scheme(algorithm, id_len, usk_depth, ct_depth),
         BMOpts::ALOSTW {
             algorithm,
             id_len,
