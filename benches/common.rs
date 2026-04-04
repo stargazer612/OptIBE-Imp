@@ -102,7 +102,7 @@ pub fn bench_ibe_scheme_decrypt<T: IBEScheme>(scheme: T, id_len: usize, c: &mut 
     });
 }
 
-pub fn bench_hibe_scheme_setup<T: HIBEScheme>(scheme: T, _depth: usize, c: &mut Criterion) {
+pub fn bench_hibe_scheme_setup<T: HIBEScheme>(scheme: T, c: &mut Criterion) {
     let desc = format!("{}_setup", scheme.name());
     let mut rng = thread_rng();
     c.bench_function(&desc, |b| b.iter(|| scheme.setup(&mut rng)));

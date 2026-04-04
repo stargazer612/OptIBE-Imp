@@ -305,7 +305,7 @@ fn bench_lw_scheme(algorithm: String, id_len: usize, depth: usize) {
     let mut c = Criterion::default();
     let scheme = ACLWR::new();
     match algorithm.as_str() {
-        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "setup" => bench_hibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
         "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
         "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
@@ -318,7 +318,7 @@ fn bench_alostw_scheme(algorithm: String, id_len: usize, depth: usize) {
     let mut c = Criterion::default();
     let scheme = ALOSTW::new();
     match algorithm.as_str() {
-        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "setup" => bench_hibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
         "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
         "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
@@ -331,7 +331,7 @@ fn bench_gctc_scheme(algorithm: String, id_len: usize, depth: usize, l: usize) {
     let mut c = Criterion::default();
     let scheme = GCTC::new(l);
     match algorithm.as_str() {
-        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "setup" => bench_hibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
         "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
         "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
@@ -344,7 +344,7 @@ fn bench_hiberella_scheme(algorithm: String, id_len: usize, depth: usize, l_k: u
     let mut c = Criterion::default();
     let scheme = Hiberella::new(l_k, l_c);
     match algorithm.as_str() {
-        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "setup" => bench_hibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
         "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
         "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
@@ -375,7 +375,7 @@ fn bench_hibkem1_scheme(
     let mut c = Criterion::default();
     let scheme = HIBKEM1::new(k, max_depth, id_len);
     match algorithm.as_str() {
-        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "setup" => bench_hibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
         "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
         "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
@@ -394,7 +394,7 @@ fn bench_unbounded_hibe_scheme(
     let mut c = Criterion::default();
     let scheme = UnboundedHIBE::new(k, gamma);
     match algorithm.as_str() {
-        "setup" => bench_hibe_scheme_setup(scheme, depth, &mut c),
+        "setup" => bench_hibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
         "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
         "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
