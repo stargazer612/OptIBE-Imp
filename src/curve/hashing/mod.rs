@@ -9,7 +9,7 @@ use ark_ec::short_weierstrass::Projective;
 use ark_ff::fields::field_hashers::{DefaultFieldHasher, HashToField};
 
 const IDENT_DOMAIN: &str = "IDENTITY";
-const DEFAULT_FIELD_HASHER_SEC_PARAM: usize = 128;
+const DEFAULT_FIELD_HASHER_SEC_PARAM: usize = 256;
 
 fn blake3_hash_bytes(input: &[u8]) -> Vec<u8> {
     Blake3::default().hash(input).to_vec()
