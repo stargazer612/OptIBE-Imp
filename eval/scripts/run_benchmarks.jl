@@ -58,7 +58,8 @@ end
 struct UnboundedHIBE <: BMOpts
     algorithm::AbstractString
     id_len::Int
-    depth::Int
+    usk_depth::Int
+    ct_depth::Int
     k::Int
     gamma::Int
 end
@@ -71,6 +72,13 @@ const GAMMA = 256
 const D_LIN_K = [1, 2]
 
 _divs(n) = [d for d = 1:n if iszero(n % d)]
+
+derive_usk_depth(d) = sort(
+    filter(
+        x -> x > 0 && x <= d,
+        unique(vcat(1, 2, 3, cld(d, 4), cld(d, 2), 3 * cld(d, 4), d - 2, d - 1, d)),
+    ),
+)
 
 function generate_bb_params()
     res = []
@@ -115,7 +123,13 @@ function generate_hiberella_params()
 end
 
 function generate_ibkem1_params()
-    []
+    res = []
+    for alg in IBE_ALGORITHMS
+        for k in D_LIN_K
+            push!(res, IBKEM1(alg, ID_LEN, k, GAMMA))
+        end
+    end
+    res
 end
 
 function generate_hibkem1_params()
