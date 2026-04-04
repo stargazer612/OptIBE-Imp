@@ -27,15 +27,15 @@ pub fn bench_ibe_scheme_setup<T: IBEScheme>(scheme: T, c: &mut Criterion) {
     c.bench_function(&desc, |b| b.iter(|| scheme.setup(&mut rng)));
 }
 
-pub fn bench_ibe_scheme_keygen<T: IBEScheme>(scheme: T, size: usize, c: &mut Criterion) {
+pub fn bench_ibe_scheme_keygen<T: IBEScheme>(scheme: T, id_len: usize, c: &mut Criterion) {
     let mut rng = thread_rng();
 
-    let desc = format!("{}_keygen_{}", scheme.name(), size);
+    let desc = format!("{}_keygen_{}", scheme.name(), id_len);
     c.bench_function(&desc, |b| {
         b.iter_custom(|n| {
             let (msk, _) = scheme.setup(&mut rng);
 
-            let ids = (0..n).map(|_| rand_string(size)).collect::<Vec<_>>();
+            let ids = (0..n).map(|_| rand_string(id_len)).collect::<Vec<_>>();
 
             let start = Instant::now();
             let res = ids
@@ -49,15 +49,15 @@ pub fn bench_ibe_scheme_keygen<T: IBEScheme>(scheme: T, size: usize, c: &mut Cri
     });
 }
 
-pub fn bench_ibe_scheme_encrypt<T: IBEScheme>(scheme: T, size: usize, c: &mut Criterion) {
+pub fn bench_ibe_scheme_encrypt<T: IBEScheme>(scheme: T, id_len: usize, c: &mut Criterion) {
     let mut rng = thread_rng();
 
-    let desc = format!("{}_encrypt_{}", scheme.name(), size);
+    let desc = format!("{}_encrypt_{}", scheme.name(), id_len);
     c.bench_function(&desc, |b| {
         b.iter_custom(|n| {
             let (_, mpk) = scheme.setup(&mut rng);
 
-            let ids = (0..n).map(|_| rand_string(size)).collect::<Vec<_>>();
+            let ids = (0..n).map(|_| rand_string(id_len)).collect::<Vec<_>>();
 
             let start = Instant::now();
             let res = ids
@@ -71,15 +71,15 @@ pub fn bench_ibe_scheme_encrypt<T: IBEScheme>(scheme: T, size: usize, c: &mut Cr
     });
 }
 
-pub fn bench_ibe_scheme_decrypt<T: IBEScheme>(scheme: T, size: usize, c: &mut Criterion) {
+pub fn bench_ibe_scheme_decrypt<T: IBEScheme>(scheme: T, id_len: usize, c: &mut Criterion) {
     let mut rng = thread_rng();
 
-    let desc = format!("{}_decrypt_{}", scheme.name(), size);
+    let desc = format!("{}_decrypt_{}", scheme.name(), id_len);
     c.bench_function(&desc, |b| {
         b.iter_custom(|n| {
             let (msk, mpk) = scheme.setup(&mut rng);
 
-            let ids = (0..n).map(|_| rand_string(size)).collect::<Vec<_>>();
+            let ids = (0..n).map(|_| rand_string(id_len)).collect::<Vec<_>>();
             let usks = ids
                 .iter()
                 .map(|i| scheme.keygen(&mut rng, &msk, i.clone()))
@@ -111,18 +111,18 @@ pub fn bench_hibe_scheme_setup<T: HIBEScheme>(scheme: T, _depth: usize, c: &mut 
 pub fn bench_hibe_scheme_keygen<T: HIBEScheme>(
     scheme: T,
     depth: usize,
-    size: usize,
+    id_len: usize,
     c: &mut Criterion,
 ) {
     let mut rng = thread_rng();
 
-    let desc = format!("{}_keygen_{}_{}", scheme.name(), depth, size);
+    let desc = format!("{}_keygen_{}_{}", scheme.name(), depth, id_len);
     c.bench_function(&desc, |b| {
         b.iter_custom(|n| {
             let (msk, _) = scheme.setup(&mut rng);
 
             let ids = (0..n)
-                .map(|_| rand_hierarchy(depth, size))
+                .map(|_| rand_hierarchy(depth, id_len))
                 .collect::<Vec<_>>();
 
             let start = Instant::now();
@@ -140,18 +140,18 @@ pub fn bench_hibe_scheme_keygen<T: HIBEScheme>(
 pub fn bench_hibe_scheme_encrypt<T: HIBEScheme>(
     scheme: T,
     depth: usize,
-    size: usize,
+    id_len: usize,
     c: &mut Criterion,
 ) {
     let mut rng = thread_rng();
 
-    let desc = format!("{}_encrypt_{}_{}", scheme.name(), depth, size);
+    let desc = format!("{}_encrypt_{}_{}", scheme.name(), depth, id_len);
     c.bench_function(&desc, |b| {
         b.iter_custom(|n| {
             let (_, mpk) = scheme.setup(&mut rng);
 
             let ids = (0..n)
-                .map(|_| rand_hierarchy(depth, size))
+                .map(|_| rand_hierarchy(depth, id_len))
                 .collect::<Vec<_>>();
 
             let start = Instant::now();
@@ -169,18 +169,18 @@ pub fn bench_hibe_scheme_encrypt<T: HIBEScheme>(
 pub fn bench_hibe_scheme_decrypt<T: HIBEScheme>(
     scheme: T,
     depth: usize,
-    size: usize,
+    id_len: usize,
     c: &mut Criterion,
 ) {
     let mut rng = thread_rng();
 
-    let desc = format!("{}_decrypt_{}_{}", scheme.name(), depth, size);
+    let desc = format!("{}_decrypt_{}_{}", scheme.name(), depth, id_len);
     c.bench_function(&desc, |b| {
         b.iter_custom(|n| {
             let (msk, mpk) = scheme.setup(&mut rng);
 
             let ids = (0..n)
-                .map(|_| rand_hierarchy(depth, size))
+                .map(|_| rand_hierarchy(depth, id_len))
                 .collect::<Vec<_>>();
             let usks = ids
                 .iter()
@@ -207,24 +207,24 @@ pub fn bench_hibe_scheme_decrypt<T: HIBEScheme>(
 pub fn bench_hibe_scheme_delegate<T: HIBEScheme>(
     scheme: T,
     depth: usize,
-    size: usize,
+    id_len: usize,
     c: &mut Criterion,
 ) {
     let mut rng = thread_rng();
 
-    let desc = format!("{}_delegate_{}_{}", scheme.name(), depth, size);
+    let desc = format!("{}_delegate_{}_{}", scheme.name(), depth, id_len);
     c.bench_function(&desc, |b| {
         b.iter_custom(|n| {
             let (msk, mpk) = scheme.setup(&mut rng);
 
             let ids = (0..n)
-                .map(|_| rand_hierarchy(depth, size))
+                .map(|_| rand_hierarchy(depth, id_len))
                 .collect::<Vec<_>>();
             let usks = ids
                 .iter()
                 .map(|i| scheme.keygen(&mut rng, &msk, i.clone()))
                 .collect::<Vec<_>>();
-            let extensions = (0..n).map(|_| rand_string(size)).collect::<Vec<_>>();
+            let extensions = (0..n).map(|_| rand_string(id_len)).collect::<Vec<_>>();
 
             let start = Instant::now();
             let res = usks
