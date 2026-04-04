@@ -21,6 +21,13 @@ struct ACLWR <: BMOpts
     ct_depth::Int
 end
 
+struct ALOSTW <: BMOpts
+    algorithm::AbstractString
+    id_len::Int
+    usk_depth::Int
+    ct_depth::Int
+end
+
 struct GCTC <: BMOpts
     algorithm::AbstractString
     id_len::Int
@@ -73,7 +80,7 @@ const D_LIN_K = [1, 2]
 
 _divs(n) = [d for d = 1:n if iszero(n % d)]
 
-derive_usk_depth(d) = sort(
+derive_usk_depths(d) = sort(
     filter(
         x -> x > 0 && x <= d,
         unique(vcat(1, 2, 3, cld(d, 4), cld(d, 2), 3 * cld(d, 4), d - 2, d - 1, d)),
@@ -98,9 +105,41 @@ end
 
 function generate_aclwr_params()
     res = []
-    for alg in HIBE_ALGORITHMS
-        for d in HIERARCHY_DEPTHS
-            push!(res, ACLWR(alg, ID_LEN, d))
+    # setup is independent of usk_depth and ct_depth
+    push!(res, ACLWR("setup", ID_LEN, 0, 0))
+    # keygen is independent of ct_depth
+    for d in HIERARCHY_DEPTHS
+        push!(res, ACLWR("keygen", ID_LEN, d, 0))
+    end
+    # encrypt is independent of usk_depth
+    for d in HIERARCHY_DEPTHS
+        push!(res, ACLWR("encrypt", ID_LEN, 0, d))
+    end
+    # decrypt depends on combinations of usk_depth and ct_depth
+    for ct_depth in HIERARCHY_DEPTHS
+        for usk_depth in derive_usk_depths(ct_depth)
+            push!(res, ACLWR("encrypt", ID_LEN, usk_depth, ct_depth))
+        end
+    end
+    res
+end
+
+function generate_alost_params()
+    res = []
+    # setup is independent of usk_depth and ct_depth
+    push!(res, ALOSTW("setup", ID_LEN, 0, 0))
+    # keygen is independent of ct_depth
+    for d in HIERARCHY_DEPTHS
+        push!(res, ALOSTW("keygen", ID_LEN, d, 0))
+    end
+    # encrypt is independent of usk_depth
+    for d in HIERARCHY_DEPTHS
+        push!(res, ALOSTW("encrypt", ID_LEN, 0, d))
+    end
+    # decrypt depends on combinations of usk_depth and ct_depth
+    for ct_depth in HIERARCHY_DEPTHS
+        for usk_depth in derive_usk_depths(ct_depth)
+            push!(res, ALOSTW("encrypt", ID_LEN, usk_depth, ct_depth))
         end
     end
     res
@@ -108,10 +147,23 @@ end
 
 function generate_gctc_params()
     res = []
-    for alg in HIBE_ALGORITHMS
+    # setup is independent of usk_depth and ct_depth
+    push!(res, GCTC("setup", ID_LEN, 0, 0, 0))
+
+    # everything except setup depends on l
+    for l in [1, 2, 5, 10, 20, 50, 100]
+        # keygen is independent of ct_depth
         for d in HIERARCHY_DEPTHS
-            for l in [1, 2, 5, 10, 20, 50, 100]
-                push!(res, GCTC(alg, 256, d, l))
+            push!(res, GCTC("keygen", ID_LEN, d, 0, 0))
+        end
+        # encrypt is independent of usk_depth
+        for d in HIERARCHY_DEPTHS
+            push!(res, GCTC("encrypt", ID_LEN, 0, d, 0))
+        end
+        # decrypt depends on combinations of usk_depth and ct_depth
+        for ct_depth in HIERARCHY_DEPTHS
+            for usk_depth in derive_usk_depths(ct_depth)
+                push!(res, GCTC("encrypt", ID_LEN, usk_depth, ct_depth, 0))
             end
         end
     end
@@ -119,7 +171,30 @@ function generate_gctc_params()
 end
 
 function generate_hiberella_params()
-    []
+    res = []
+    # setup is independent of usk_depth, ct_depth, l_k and l_c
+    push!(res, Hiberella("setup", ID_LEN, 0, 0, 0, 0))
+
+    # everyting except setup depends on l_k, l_c or both
+    for l_k in [1, 2, 5, 10, 20, 50, 100]
+        for l_c in [1, l_k]
+            # keygen is independent of ct_depth
+            for d in HIERARCHY_DEPTHS
+                push!(res, Hiberella("keygen", ID_LEN, d, 0, l_k, l_c))
+            end
+            # encrypt is independent of usk_depth
+            for d in HIERARCHY_DEPTHS
+                push!(res, Hiberella("encrypt", ID_LEN, 0, d, l_k, l_c))
+            end
+            # decrypt depends on combinations of usk_depth and ct_depth
+            for ct_depth in HIERARCHY_DEPTHS
+                for usk_depth in derive_usk_depths(ct_depth)
+                    push!(res, Hiberella("encrypt", ID_LEN, usk_depth, ct_depth, l_k, l_c))
+                end
+            end
+        end
+    end
+    res
 end
 
 function generate_ibkem1_params()
@@ -133,23 +208,51 @@ function generate_ibkem1_params()
 end
 
 function generate_hibkem1_params()
+    # Rust implementation is not optimized yet
     []
 end
 
 function generate_unbounded_hibe_params()
-    []
+    res = []
+    # setup is independent of usk_depth and ct_depth
+    for k in D_LIN_K
+        push!(res, UnboundedHIBE("setup", ID_LEN, 0, 0, k, GAMMA))
+    end
+    # keygen is independent of ct_depth
+    for d in HIERARCHY_DEPTHS
+        for k in D_LIN_K
+            push!(res, UnboundedHIBE("keygen", ID_LEN, d, 0, k, GAMMA))
+        end
+    end
+    # encrypt is independent of usk_depth
+    for d in HIERARCHY_DEPTHS
+        for k in D_LIN_K
+            push!(res, UnboundedHIBE("keygen", ID_LEN, 0, d, k, GAMMA))
+        end
+    end
+    # decrypt depends on combinations of usk_depth and ct_depth
+    for ct_depth in HIERARCHY_DEPTHS
+        for usk_depth in derive_usk_depths(ct_depth)
+            for k in D_LIN_K
+                push!(res, UnboundedHIBE("decrypt", ID_LEN, usk_depth, ct_depth, k, GAMMA))
+            end
+        end
+    end
+    res
 end
 
 function generate_all_params()
     vcat(
         generate_bb_params(),
-        # generate_bf_params(),
-        # generate_aclwr_params(),
-        # generate_gctc_params(),
-        # generate_hiberella_params(),
-        # generate_ibkem1_params(),
+        generate_bf_params(),
+        generate_aclwr_params(),
+        generate_alost_params(),
+        generate_gctc_params(),
+        generate_hiberella_params(),
+        generate_ibkem1_params(),
+        # Rust implementation is not yet optimized
         # generate_hibkem1_params(),
-        # generate_unbounded_hibe_params(),
+        generate_unbounded_hibe_params(),
     )
 end
 
@@ -163,6 +266,10 @@ end
 
 function build_cmd(p::ACLWR)
     `cargo bench --bench driver -- --scheme aclwr --algorithm $(p.algorithm) --id_len $(p.id_len) --usk_depth $(p.usk_depth) --ct_depth $(p.ct_depth)`
+end
+
+function build_cmd(p::ALOSTW)
+    `cargo bench --bench driver -- --scheme a_lostw --algorithm $(p.algorithm) --id_len $(p.id_len) --usk_depth $(p.usk_depth) --ct_depth $(p.ct_depth)`
 end
 
 function build_cmd(p::GCTC)
@@ -303,8 +410,26 @@ function gen_df(p::ACLWR, time, unit)
         "scheme" => "aclwr",
         "algorithm" => p.algorithm,
         "id_len" => p.id_len,
-        "usk_depth" => missing,
-        "ct_depth" => missing,
+        "usk_depth" => p.usk_depth,
+        "ct_depth" => p.ct_depth,
+        "max_depth" => missing,
+        "l" => missing,
+        "l_k" => missing,
+        "l_c" => missing,
+        "k" => missing,
+        "gamma" => missing,
+        "time" => round(time; digits = 4),
+        "unit" => unit,
+    )
+end
+
+function gen_df(p::ALOSTW, time, unit)
+    DF.DataFrame(
+        "scheme" => "a_lostw",
+        "algorithm" => p.algorithm,
+        "id_len" => p.id_len,
+        "usk_depth" => p.usk_depth,
+        "ct_depth" => p.ct_depth,
         "max_depth" => missing,
         "l" => missing,
         "l_k" => missing,
@@ -321,8 +446,8 @@ function gen_df(p::GCTC, time, unit)
         "scheme" => "aclwr",
         "algorithm" => p.algorithm,
         "id_len" => p.id_len,
-        "usk_depth" => missing,
-        "ct_depth" => missing,
+        "usk_depth" => p.usk_depth,
+        "ct_depth" => p.ct_depth,
         "max_depth" => missing,
         "l" => p.l,
         "l_k" => missing,
@@ -339,8 +464,8 @@ function gen_df(p::Hiberella, time, unit)
         "scheme" => "hiberella",
         "algorithm" => p.algorithm,
         "id_len" => p.id_len,
-        "usk_depth" => missing,
-        "ct_depth" => missing,
+        "usk_depth" => p.usk_depth,
+        "ct_depth" => p.ct_depth,
         "max_depth" => missing,
         "l" => missing,
         "l_k" => p.l_k,
@@ -375,8 +500,8 @@ function gen_df(p::HIBKEM1, time, unit)
         "scheme" => "hibkem1",
         "algorithm" => p.algorithm,
         "id_len" => p.id_len,
-        "usk_depth" => missing,
-        "ct_depth" => missing,
+        "usk_depth" => p.usk_depth,
+        "ct_depth" => p.ct_depth,
         "max_depth" => p.max_depth,
         "l" => missing,
         "l_k" => missing,
@@ -393,8 +518,8 @@ function gen_df(p::UnboundedHIBE, time, unit)
         "scheme" => "unbounded_hibe",
         "algorithm" => p.algorithm,
         "id_len" => p.id_len,
-        "usk_depth" => missing,
-        "ct_depth" => missing,
+        "usk_depth" => p.usk_depth,
+        "ct_depth" => p.ct_depth,
         "max_depth" => missing,
         "l" => missing,
         "l_k" => missing,
@@ -454,6 +579,7 @@ function main()
         @info "running benchmark $(bmc.bm_id) / $num_params"
         c = build_cmd(p)
         r = run_cmd!(bmc, c)
+        @show c
         if !isnothing(r)
             process_output!(bmc, p, r)
         end
