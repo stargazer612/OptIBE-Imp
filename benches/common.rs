@@ -168,23 +168,31 @@ pub fn bench_hibe_scheme_encrypt<T: HIBEScheme>(
 
 pub fn bench_hibe_scheme_decrypt<T: HIBEScheme>(
     scheme: T,
-    depth: usize,
+    usk_depth: usize,
+    ct_depth: usize,
     id_len: usize,
     c: &mut Criterion,
 ) {
+    assert!(usk_depth <= ct_depth);
     let mut rng = thread_rng();
 
-    let desc = format!("{}_decrypt_{}_{}", scheme.name(), depth, id_len);
+    let desc = format!(
+        "{}_decrypt_{}_{}_{}",
+        scheme.name(),
+        usk_depth,
+        ct_depth,
+        id_len
+    );
     c.bench_function(&desc, |b| {
         b.iter_custom(|n| {
             let (msk, mpk) = scheme.setup(&mut rng);
 
             let ids = (0..n)
-                .map(|_| rand_hierarchy(depth, id_len))
+                .map(|_| rand_hierarchy(ct_depth, id_len))
                 .collect::<Vec<_>>();
             let usks = ids
                 .iter()
-                .map(|i| scheme.keygen(&mut rng, &msk, i.clone()))
+                .map(|i| scheme.keygen(&mut rng, &msk, i.clone()[..usk_depth].to_vec()))
                 .collect::<Vec<_>>();
             let cts = ids
                 .iter()

@@ -27,23 +27,27 @@ enum BMOpts {
     ACLWR {
         algorithm: String,
         id_len: usize,
-        depth: usize,
+        usk_depth: usize,
+        ct_depth: usize,
     },
     ALOSTW {
         algorithm: String,
         id_len: usize,
-        depth: usize,
+        usk_depth: usize,
+        ct_depth: usize,
     },
     GCTC {
         algorithm: String,
         id_len: usize,
-        depth: usize,
+        usk_depth: usize,
+        ct_depth: usize,
         l: usize,
     },
     Hiberella {
         algorithm: String,
         id_len: usize,
-        depth: usize,
+        usk_depth: usize,
+        ct_depth: usize,
         l_k: usize,
         l_c: usize,
     },
@@ -57,7 +61,8 @@ enum BMOpts {
         algorithm: String,
         id_len: usize,
         k: usize,
-        depth: usize,
+        usk_depth: usize,
+        ct_depth: usize,
         max_depth: usize,
         gamma: usize,
     },
@@ -65,7 +70,8 @@ enum BMOpts {
         algorithm: String,
         id_len: usize,
         k: usize,
-        depth: usize,
+        usk_depth: usize,
+        ct_depth: usize,
         gamma: usize,
     },
 }
@@ -99,11 +105,18 @@ fn parse_opts() -> BMOpts {
              .value_parser(value_parser!(usize))
              .help("The length (in characters) of a single identity (per hierarchy level for HIBE)"))
 
-	// set the hierarchy depth
-        .arg(Arg::new("depth")
-             .long("depth")
+	// set the hierarchy depth (of user secret key)
+        .arg(Arg::new("usk_depth")
+             .long("usk_depth")
              .value_parser(value_parser!(usize))
-             .help("The depth of the policy hierarchy (ignored if scheme = 'bb', 'bf' or 'ibkem1')"))
+             .help("The depth of the policy hierarchy user secret key (ignored if scheme = 'bb', 'bf' or 'ibkem1')"))
+
+    // set the hierarchy depth (of ciphertext)
+        .arg(Arg::new("ct_depth")
+             .long("ct_depth")
+             .value_parser(value_parser!(usize))
+             .help("The depth of the policy hierarchy in the ciphertext (ignored if scheme = 'bb', 'bf' or 'ibkem1')"))
+
 
 	// set the maximum hierarchy depth (for bounded schemes)
         .arg(Arg::new("max_depth")
@@ -158,30 +171,44 @@ fn parse_opts() -> BMOpts {
         }
         return BMOpts::BF { algorithm, id_len };
     } else if scheme == "aclwr" {
-        let depth = matches
-            .get_one::<usize>("depth")
+        let usk_depth = matches
+            .get_one::<usize>("usk_depth")
             .map(|t| *t)
-            .expect("missing option: depth");
+            .expect("missing option: usk_depth");
+        let ct_depth = matches
+            .get_one::<usize>("ct_depth")
+            .map(|t| *t)
+            .expect("missing option: ct_depth");
         return BMOpts::ACLWR {
             algorithm,
             id_len,
-            depth,
+            usk_depth,
+            ct_depth,
         };
     } else if scheme == "a_lostw" {
-        let depth = matches
-            .get_one::<usize>("depth")
+        let usk_depth = matches
+            .get_one::<usize>("usk_depth")
             .map(|t| *t)
-            .expect("missing option: depth");
+            .expect("missing option: usk_depth");
+        let ct_depth = matches
+            .get_one::<usize>("ct_depth")
+            .map(|t| *t)
+            .expect("missing option: ct_depth");
         return BMOpts::ALOSTW {
             algorithm,
             id_len,
-            depth,
+            usk_depth,
+            ct_depth,
         };
     } else if scheme == "gctc" {
-        let depth = matches
-            .get_one::<usize>("depth")
+        let usk_depth = matches
+            .get_one::<usize>("usk_depth")
             .map(|t| *t)
-            .expect("missing option: depth");
+            .expect("missing option: usk_depth");
+        let ct_depth = matches
+            .get_one::<usize>("ct_depth")
+            .map(|t| *t)
+            .expect("missing option: ct_depth");
         let l = matches
             .get_one::<usize>("l")
             .map(|t| *t)
@@ -189,14 +216,19 @@ fn parse_opts() -> BMOpts {
         return BMOpts::GCTC {
             algorithm,
             id_len,
-            depth,
+            usk_depth,
+            ct_depth,
             l,
         };
     } else if scheme == "hiberella" {
-        let depth = matches
-            .get_one::<usize>("depth")
+        let usk_depth = matches
+            .get_one::<usize>("usk_depth")
             .map(|t| *t)
-            .expect("missing option: depth");
+            .expect("missing option: usk_depth");
+        let ct_depth = matches
+            .get_one::<usize>("ct_depth")
+            .map(|t| *t)
+            .expect("missing option: ct_depth");
         let l_k = matches
             .get_one::<usize>("l_k")
             .map(|t| *t)
@@ -208,7 +240,8 @@ fn parse_opts() -> BMOpts {
         return BMOpts::Hiberella {
             algorithm,
             id_len,
-            depth,
+            usk_depth,
+            ct_depth,
             l_k,
             l_c,
         };
@@ -234,10 +267,14 @@ fn parse_opts() -> BMOpts {
             gamma,
         };
     } else if scheme == "hibkem1" {
-        let depth = matches
-            .get_one::<usize>("depth")
+        let usk_depth = matches
+            .get_one::<usize>("usk_depth")
             .map(|t| *t)
-            .expect("missing option: depth");
+            .expect("missing option: usk_depth");
+        let ct_depth = matches
+            .get_one::<usize>("ct_depth")
+            .map(|t| *t)
+            .expect("missing option: ct_depth");
         let max_depth = matches
             .get_one::<usize>("max_depth")
             .map(|t| *t)
@@ -257,15 +294,20 @@ fn parse_opts() -> BMOpts {
             algorithm,
             id_len,
             k,
-            depth,
+            usk_depth,
+            ct_depth,
             max_depth,
             gamma,
         };
     } else if scheme == "unbounded_hibe" {
-        let depth = matches
-            .get_one::<usize>("depth")
+        let usk_depth = matches
+            .get_one::<usize>("usk_depth")
             .map(|t| *t)
-            .expect("missing option: depth");
+            .expect("missing option: usk_depth");
+        let ct_depth = matches
+            .get_one::<usize>("ct_depth")
+            .map(|t| *t)
+            .expect("missing option: ct_depth");
         let gamma = matches
             .get_one::<usize>("gamma")
             .map(|t| *t)
@@ -281,7 +323,8 @@ fn parse_opts() -> BMOpts {
             algorithm,
             id_len,
             k,
-            depth,
+            usk_depth,
+            ct_depth,
             gamma,
         };
     } else {
@@ -313,54 +356,67 @@ fn bench_bf_scheme(algorithm: String, id_len: usize) {
     }
 }
 
-fn bench_lw_scheme(algorithm: String, id_len: usize, depth: usize) {
+fn bench_lw_scheme(algorithm: String, id_len: usize, usk_depth: usize, ct_depth: usize) {
     let mut c = Criterion::default();
     let scheme = ACLWR::new();
     match algorithm.as_str() {
         "setup" => bench_hibe_scheme_setup(scheme, &mut c),
-        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
-        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
-        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
-        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, usk_depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, ct_depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, usk_depth, ct_depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, usk_depth, id_len, &mut c),
         _ => unreachable!(),
     }
 }
 
-fn bench_alostw_scheme(algorithm: String, id_len: usize, depth: usize) {
+fn bench_alostw_scheme(algorithm: String, id_len: usize, usk_depth: usize, ct_depth: usize) {
     let mut c = Criterion::default();
     let scheme = ALOSTW::new();
     match algorithm.as_str() {
         "setup" => bench_hibe_scheme_setup(scheme, &mut c),
-        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
-        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
-        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
-        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, usk_depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, ct_depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, usk_depth, ct_depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, usk_depth, id_len, &mut c),
         _ => unreachable!(),
     }
 }
 
-fn bench_gctc_scheme(algorithm: String, id_len: usize, depth: usize, l: usize) {
+fn bench_gctc_scheme(
+    algorithm: String,
+    id_len: usize,
+    usk_depth: usize,
+    ct_depth: usize,
+    l: usize,
+) {
     let mut c = Criterion::default();
     let scheme = GCTC::new(l);
     match algorithm.as_str() {
         "setup" => bench_hibe_scheme_setup(scheme, &mut c),
-        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
-        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
-        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
-        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, usk_depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, ct_depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, usk_depth, ct_depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, usk_depth, id_len, &mut c),
         _ => unreachable!(),
     }
 }
 
-fn bench_hiberella_scheme(algorithm: String, id_len: usize, depth: usize, l_k: usize, l_c: usize) {
+fn bench_hiberella_scheme(
+    algorithm: String,
+    id_len: usize,
+    usk_depth: usize,
+    ct_depth: usize,
+    l_k: usize,
+    l_c: usize,
+) {
     let mut c = Criterion::default();
     let scheme = Hiberella::new(l_k, l_c);
     match algorithm.as_str() {
         "setup" => bench_hibe_scheme_setup(scheme, &mut c),
-        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
-        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
-        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
-        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, usk_depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, ct_depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, usk_depth, ct_depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, usk_depth, id_len, &mut c),
         _ => unreachable!(),
     }
 }
@@ -382,17 +438,18 @@ fn bench_hibkem1_scheme(
     id_len: usize,
     k: usize,
     max_depth: usize,
-    depth: usize,
+    usk_depth: usize,
+    ct_depth: usize,
     gamma: usize,
 ) {
     let mut c = Criterion::default();
     let scheme = HIBKEM1::new(k, max_depth, gamma);
     match algorithm.as_str() {
         "setup" => bench_hibe_scheme_setup(scheme, &mut c),
-        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
-        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
-        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
-        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, usk_depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, ct_depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, usk_depth, ct_depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, usk_depth, id_len, &mut c),
         _ => unreachable!(),
     }
 }
@@ -401,17 +458,18 @@ fn bench_unbounded_hibe_scheme(
     algorithm: String,
     id_len: usize,
     k: usize,
-    depth: usize,
+    usk_depth: usize,
+    ct_depth: usize,
     gamma: usize,
 ) {
     let mut c = Criterion::default();
     let scheme = UnboundedHIBE::new(k, gamma);
     match algorithm.as_str() {
         "setup" => bench_hibe_scheme_setup(scheme, &mut c),
-        "keygen" => bench_hibe_scheme_keygen(scheme, depth, id_len, &mut c),
-        "encrypt" => bench_hibe_scheme_encrypt(scheme, depth, id_len, &mut c),
-        "decrypt" => bench_hibe_scheme_decrypt(scheme, depth, id_len, &mut c),
-        "delegate" => bench_hibe_scheme_delegate(scheme, depth, id_len, &mut c),
+        "keygen" => bench_hibe_scheme_keygen(scheme, usk_depth, id_len, &mut c),
+        "encrypt" => bench_hibe_scheme_encrypt(scheme, ct_depth, id_len, &mut c),
+        "decrypt" => bench_hibe_scheme_decrypt(scheme, usk_depth, ct_depth, id_len, &mut c),
+        "delegate" => bench_hibe_scheme_delegate(scheme, usk_depth, id_len, &mut c),
         _ => unreachable!(),
     }
 }
@@ -424,26 +482,30 @@ fn main() {
         BMOpts::ACLWR {
             algorithm,
             id_len,
-            depth,
-        } => bench_lw_scheme(algorithm, id_len, depth),
+            usk_depth,
+            ct_depth,
+        } => bench_lw_scheme(algorithm, id_len, usk_depth, ct_depth),
         BMOpts::ALOSTW {
             algorithm,
             id_len,
-            depth,
-        } => bench_alostw_scheme(algorithm, id_len, depth),
+            usk_depth,
+            ct_depth,
+        } => bench_alostw_scheme(algorithm, id_len, usk_depth, ct_depth),
         BMOpts::GCTC {
             algorithm,
             id_len,
-            depth,
+            usk_depth,
+            ct_depth,
             l,
-        } => bench_gctc_scheme(algorithm, id_len, depth, l),
+        } => bench_gctc_scheme(algorithm, id_len, usk_depth, ct_depth, l),
         BMOpts::Hiberella {
             algorithm,
             id_len,
-            depth,
+            usk_depth,
+            ct_depth,
             l_k,
             l_c,
-        } => bench_hiberella_scheme(algorithm, id_len, depth, l_k, l_c),
+        } => bench_hiberella_scheme(algorithm, id_len, usk_depth, ct_depth, l_k, l_c),
         BMOpts::IBKEM1 {
             algorithm,
             id_len,
@@ -454,16 +516,18 @@ fn main() {
             algorithm,
             id_len,
             k,
-            depth,
+            usk_depth,
+            ct_depth,
             max_depth,
             gamma,
-        } => bench_hibkem1_scheme(algorithm, id_len, k, max_depth, depth, gamma),
+        } => bench_hibkem1_scheme(algorithm, id_len, k, max_depth, usk_depth, ct_depth, gamma),
         BMOpts::UnboundedHIBE {
             algorithm,
             id_len,
             k,
-            depth,
+            usk_depth,
+            ct_depth,
             gamma,
-        } => bench_unbounded_hibe_scheme(algorithm, id_len, k, depth, gamma),
+        } => bench_unbounded_hibe_scheme(algorithm, id_len, k, usk_depth, ct_depth, gamma),
     }
 }
