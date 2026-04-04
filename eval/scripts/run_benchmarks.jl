@@ -154,16 +154,16 @@ function generate_gctc_params()
     for l in [1, 2, 5, 10, 20, 50, 100]
         # keygen is independent of ct_depth
         for d in HIERARCHY_DEPTHS
-            push!(res, GCTC("keygen", ID_LEN, d, 0, 0))
+            push!(res, GCTC("keygen", ID_LEN, d, 0, l))
         end
         # encrypt is independent of usk_depth
         for d in HIERARCHY_DEPTHS
-            push!(res, GCTC("encrypt", ID_LEN, 0, d, 0))
+            push!(res, GCTC("encrypt", ID_LEN, 0, d, l))
         end
         # decrypt depends on combinations of usk_depth and ct_depth
         for ct_depth in HIERARCHY_DEPTHS
             for usk_depth in derive_usk_depths(ct_depth)
-                push!(res, GCTC("encrypt", ID_LEN, usk_depth, ct_depth, 0))
+                push!(res, GCTC("encrypt", ID_LEN, usk_depth, ct_depth, l))
             end
         end
     end
@@ -579,7 +579,6 @@ function main()
         @info "running benchmark $(bmc.bm_id) / $num_params"
         c = build_cmd(p)
         r = run_cmd!(bmc, c)
-        @show c
         if !isnothing(r)
             process_output!(bmc, p, r)
         end
