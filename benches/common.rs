@@ -21,7 +21,7 @@ fn rand_hierarchy(depth: usize, id_len: usize) -> Vec<String> {
     (0..depth).map(|_| rand_string(id_len)).collect()
 }
 
-pub fn bench_ibe_scheme_setup<T: IBEScheme>(scheme: T, _size: usize, c: &mut Criterion) {
+pub fn bench_ibe_scheme_setup<T: IBEScheme>(scheme: T, c: &mut Criterion) {
     let desc = format!("{}_setup", scheme.name());
     let mut rng = thread_rng();
     c.bench_function(&desc, |b| b.iter(|| scheme.setup(&mut rng)));

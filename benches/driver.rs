@@ -281,7 +281,7 @@ fn bench_bb_scheme(algorithm: String, id_len: usize) {
     let mut c = Criterion::default();
     let scheme = BB::new();
     match algorithm.as_str() {
-        "setup" => bench_ibe_scheme_setup(scheme, id_len, &mut c),
+        "setup" => bench_ibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_ibe_scheme_keygen(scheme, id_len, &mut c),
         "encrypt" => bench_ibe_scheme_encrypt(scheme, id_len, &mut c),
         "decrypt" => bench_ibe_scheme_decrypt(scheme, id_len, &mut c),
@@ -293,7 +293,7 @@ fn bench_bf_scheme(algorithm: String, id_len: usize) {
     let mut c = Criterion::default();
     let scheme = BF::new();
     match algorithm.as_str() {
-        "setup" => bench_ibe_scheme_setup(scheme, id_len, &mut c),
+        "setup" => bench_ibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_ibe_scheme_keygen(scheme, id_len, &mut c),
         "encrypt" => bench_ibe_scheme_encrypt(scheme, id_len, &mut c),
         "decrypt" => bench_ibe_scheme_decrypt(scheme, id_len, &mut c),
@@ -357,7 +357,7 @@ fn bench_ibkem1_scheme(algorithm: String, id_len: usize, k: usize) {
     let mut c = Criterion::default();
     let scheme = IBKEM1::new(k, id_len);
     match algorithm.as_str() {
-        "setup" => bench_ibe_scheme_setup(scheme, id_len, &mut c),
+        "setup" => bench_ibe_scheme_setup(scheme, &mut c),
         "keygen" => bench_ibe_scheme_keygen(scheme, id_len, &mut c),
         "encrypt" => bench_ibe_scheme_encrypt(scheme, id_len, &mut c),
         "decrypt" => bench_ibe_scheme_decrypt(scheme, id_len, &mut c),
