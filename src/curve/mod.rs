@@ -6,11 +6,11 @@ pub use ark_ff::{Field, One, PrimeField, UniformRand, Zero};
 
 pub use ark_std::rand::Rng;
 
-const G1_MSM_THRESHOLD: usize = 4;
-const G1_BATCH_MUL_THRESHOLD: usize = 19;
+const G1_MSM_THRESHOLD: usize = 5;
+const G1_BATCH_MUL_THRESHOLD: usize = 24;
 
 const G2_MSM_THRESHOLD: usize = 2;
-const G2_BATCH_MUL_THRESHOLD: usize = 7;
+const G2_BATCH_MUL_THRESHOLD: usize = 8;
 
 mod g1;
 pub use g1::*;
