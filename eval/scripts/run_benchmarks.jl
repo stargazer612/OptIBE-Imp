@@ -173,7 +173,7 @@ end
 function generate_hiberella_params()
     res = []
     # setup is independent of usk_depth, ct_depth, l_k and l_c
-    push!(res, Hiberella("setup", ID_LEN, 0, 0, 0, 0))
+    push!(res, Hiberella("setup", ID_LEN, 0, 0, 1, 1))
 
     # everyting except setup depends on l_k, l_c or both
     for l_k in [1, 2, 5, 10, 20, 50, 100]
