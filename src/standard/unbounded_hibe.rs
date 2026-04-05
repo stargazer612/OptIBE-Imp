@@ -442,11 +442,15 @@ impl HIBEScheme for UnboundedHIBE {
     fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
         let p = usk.t_g2.shape()[0];
 
-        assert_eq!(ct.c1_g1.shape()[0], p);
-        assert_eq!(ct.c2_g1.shape()[0], p);
-        assert_eq!(ct.c3_g1.shape()[0], p);
+        if !can_decrypt(&usk.identity, &ct.identity) {
+            return None;
+        }
 
-        let cap = 7 * self.k;
+        // assert_eq!(ct.c1_g1.shape()[0], p);
+        // assert_eq!(ct.c2_g1.shape()[0], p);
+        // assert_eq!(ct.c3_g1.shape()[0], p);
+
+        let cap = p * 7 * self.k;
         let mut g1s = Vec::with_capacity(cap);
         let mut g2s = Vec::with_capacity(cap);
 
@@ -482,6 +486,12 @@ impl HIBEScheme for UnboundedHIBE {
 
         Some(multi_pairing(&g1s, &g2s))
     }
+}
+
+fn can_decrypt(key: &Vec<String>, ct: &Vec<String>) -> bool {
+    let not_longer = key.len() <= ct.len();
+    let prefix_matches = key.iter().zip(ct.iter()).all(|(x, y)| x == y);
+    not_longer && prefix_matches
 }
 
 impl UnboundedHIBE {

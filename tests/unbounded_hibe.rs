@@ -177,13 +177,12 @@ fn unbounded_hibe_wrong_identity_cannot_decrypt_fail() {
     let id_b = rand_hierarchy(4, gamma - 1);
     let usk_a = hibe.keygen(&mut rng, &sk, id_a);
 
-    let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id_b);
+    let (ct, _) = hibe.encrypt(&mut rng, &pk, id_b);
     let k_dec = hibe.decrypt(&usk_a, &ct);
-    assert_ne!(k_enc, k_dec.unwrap());
+    assert!(k_dec.is_none());
 }
 
 #[test]
-#[should_panic]
 fn unbounded_hibe_child_cannot_decrypt_parent_ciphertext_fail() {
     let mut rng = thread_rng();
     let k = 2;
@@ -197,7 +196,7 @@ fn unbounded_hibe_child_cannot_decrypt_parent_ciphertext_fail() {
 
     let usk_child = hibe.keygen(&mut rng, &sk, id_child);
 
-    let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id_parent);
+    let (ct, _) = hibe.encrypt(&mut rng, &pk, id_parent);
     let k_dec = hibe.decrypt(&usk_child, &ct);
-    assert_ne!(k_enc, k_dec.unwrap());
+    assert!(k_dec.is_none());
 }
