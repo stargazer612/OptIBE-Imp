@@ -1,0 +1,14 @@
+`cargo bench --bench driver -- --scheme unbounded_hibe --algorithm keygen --id_len 10 --usk_depth 0 --ct_depth 70 --gamma 256 --k 2`
+stdout
+
+stderr    Finished `bench` profile [optimized] target(s) in 0.05s
+     Running benches/driver.rs (target/release/deps/driver-3ba3fcd1df293445)
+Gnuplot not found, using plotters backend
+Benchmarking unbounded_hibe(k=2, gamma=256)_keygen_0_10
+Benchmarking unbounded_hibe(k=2, gamma=256)_keygen_0_10: Warming up for 3.0000 s
+
+thread 'main' (2133919) panicked at /home/abe/benchmarking-ibe/src/standard/unbounded_affine_mac.rs:144:9:
+assertion failed: offset.is_some_and(|o| o == 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: bench failed, to rerun pass `--bench driver`
+
