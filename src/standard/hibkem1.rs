@@ -382,6 +382,10 @@ impl HIBEScheme for HIBKEM1 {
     }
 
     fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
+        if !can_decrypt(&usk.identity, &ct.identity) {
+            return None;
+        }
+        
         let mut w_g2 = usk.v_g2.clone();
         w_g2.extend_from_slice(&usk.u_g2);
 
@@ -406,4 +410,8 @@ impl HIBEScheme for HIBKEM1 {
 
         Some(multi_pairing(&g1s, &g2s))
     }
+}
+
+fn can_decrypt(key: &Vec<String>, ct: &Vec<String>) -> bool {
+    key.len() == ct.len() && key.iter().zip(ct.iter()).all(|(x, y)| x == y)
 }
