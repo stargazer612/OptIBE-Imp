@@ -155,7 +155,7 @@ impl HIBEScheme for HIBKEM1 {
             y_matrices,
             y_prime,
             dk,
-        };  
+        };
 
         (sk, pk)
     }
@@ -394,7 +394,7 @@ impl HIBEScheme for HIBKEM1 {
 
         if usk.identity.len() < ct.identity.len() {
             let mut rng = rand::thread_rng();
-            
+
             let tmp_mpk = MPK {
                 a_g1: vec![],
                 z_g1: vec![],
@@ -405,17 +405,12 @@ impl HIBEScheme for HIBKEM1 {
             let mut usk_del = self.delegate(
                 &mut rng,
                 &tmp_mpk,
-                usk, 
+                usk,
                 ct.identity[usk.identity.len()].clone(),
             );
 
             for depth in (usk.identity.len() + 1)..ct.identity.len() {
-                usk_del = self.delegate(
-                    &mut rng, 
-                    &tmp_mpk, 
-                    &usk_del, 
-                    ct.identity[depth].clone(),
-                )
+                usk_del = self.delegate(&mut rng, &tmp_mpk, &usk_del, ct.identity[depth].clone())
             }
             return self.decrypt(&usk_del, ct);
         }
@@ -447,7 +442,7 @@ impl HIBEScheme for HIBKEM1 {
 }
 
 fn can_decrypt(key: &Vec<String>, ct: &Vec<String>) -> bool {
-    let not_longer  = key.len() <= ct.len();
+    let not_longer = key.len() <= ct.len();
     let prefix_matches = key.iter().zip(ct.iter()).all(|(x, y)| x == y);
     not_longer && prefix_matches
 }
