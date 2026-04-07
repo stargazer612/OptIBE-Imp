@@ -1,4 +1,5 @@
 use bit_vec::BitVec;
+use std::sync::Arc;
 
 use crate::HIBEScheme;
 use crate::blake3::blake3_hash_to_bits;
@@ -12,7 +13,7 @@ pub struct MPK {
     a_g1: Matrix<G1>,
     z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
     z_prime_g1: Vector<G1>,
-    delegation_key: DK,
+    delegation_key: Arc<DK>,
 }
 
 struct DK {
@@ -25,6 +26,7 @@ pub struct MSK {
     sk_mac: AffineMacLevels1SecretKey,
     y_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
     y_prime: Vector<Fr>,
+    dk: Arc<DK>,
 }
 
 pub struct USK {
@@ -33,6 +35,7 @@ pub struct USK {
     u_g2: Vector<G2>,
     v_g2: Vector<G2>,
     delegation_key: UDK,
+    mpk_dk: Arc<DK>,
 }
 
 struct UDK {
@@ -140,18 +143,19 @@ impl HIBEScheme for HIBKEM1 {
         let b_g2 = matrix_lift_g2(&sk_mac.b);
         let a_g1 = matrix_lift_g1(&a_matrix);
 
-        let dk = DK { b_g2, d_g2, e_g2 };
+        let dk = Arc::new(DK { b_g2, d_g2, e_g2 });
         let pk = MPK {
             a_g1,
             z_g1,
             z_prime_g1,
-            delegation_key: dk,
+            delegation_key: Arc::clone(&dk),
         };
         let sk = MSK {
             sk_mac,
             y_matrices,
             y_prime,
-        };
+            dk,
+        };  
 
         (sk, pk)
     }
@@ -223,6 +227,7 @@ impl HIBEScheme for HIBKEM1 {
             u_g2,
             v_g2,
             delegation_key: udk,
+            mpk_dk: Arc::clone(&msk.dk),
         };
 
         usk
@@ -338,6 +343,7 @@ impl HIBEScheme for HIBKEM1 {
             u_g2: u_prime_g2,
             v_g2: v_prime_g2,
             delegation_key: udk_prime,
+            mpk_dk: Arc::clone(&mpk.delegation_key),
         };
 
         usk_prime
@@ -386,6 +392,34 @@ impl HIBEScheme for HIBKEM1 {
             return None;
         }
 
+        if usk.identity.len() < ct.identity.len() {
+            let mut rng = rand::thread_rng();
+            
+            let tmp_mpk = MPK {
+                a_g1: vec![],
+                z_g1: vec![],
+                z_prime_g1: vec![],
+                delegation_key: Arc::clone(&usk.mpk_dk),
+            };
+
+            let mut usk_del = self.delegate(
+                &mut rng,
+                &tmp_mpk,
+                usk, 
+                ct.identity[usk.identity.len()].clone(),
+            );
+
+            for depth in (usk.identity.len() + 1)..ct.identity.len() {
+                usk_del = self.delegate(
+                    &mut rng, 
+                    &tmp_mpk, 
+                    &usk_del, 
+                    ct.identity[depth].clone(),
+                )
+            }
+            return self.decrypt(&usk_del, ct);
+        }
+
         let mut w_g2 = usk.v_g2.clone();
         w_g2.extend_from_slice(&usk.u_g2);
 
@@ -413,5 +447,7 @@ impl HIBEScheme for HIBKEM1 {
 }
 
 fn can_decrypt(key: &Vec<String>, ct: &Vec<String>) -> bool {
-    key.len() == ct.len() && key.iter().zip(ct.iter()).all(|(x, y)| x == y)
+    let not_longer  = key.len() <= ct.len();
+    let prefix_matches = key.iter().zip(ct.iter()).all(|(x, y)| x == y);
+    not_longer && prefix_matches
 }
