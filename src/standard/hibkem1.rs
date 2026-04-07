@@ -385,7 +385,7 @@ impl HIBEScheme for HIBKEM1 {
         if !can_decrypt(&usk.identity, &ct.identity) {
             return None;
         }
-        
+
         let mut w_g2 = usk.v_g2.clone();
         w_g2.extend_from_slice(&usk.u_g2);
 

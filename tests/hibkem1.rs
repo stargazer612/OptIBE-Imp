@@ -4,25 +4,25 @@ pub use common::*;
 use ibe_schemes::standard::hibkem1::HIBKEM1;
 
 #[test]
-fn hibkem1_enc_dec_level1_ok(){
+fn hibkem1_enc_dec_level1_ok() {
     let scheme = HIBKEM1::new(2, 1, 8);
     test_hibe_decrypt_ok(scheme, "A", "A");
 }
 
 #[test]
-fn hibkem1_enc_dec_level2_ok(){
+fn hibkem1_enc_dec_level2_ok() {
     let scheme = HIBKEM1::new(2, 2, 8);
     test_hibe_decrypt_ok(scheme, "A.B", "A.B");
 }
 
 #[test]
-fn hibkem1_enc_dec_level3_ok(){
+fn hibkem1_enc_dec_level3_ok() {
     let scheme = HIBKEM1::new(2, 3, 8);
     test_hibe_decrypt_ok(scheme, "A.B.C", "A.B.C");
 }
 
 #[test]
-fn hibkem1_enc_dec_level4_ok(){
+fn hibkem1_enc_dec_level4_ok() {
     let scheme = HIBKEM1::new(2, 4, 8);
     test_hibe_decrypt_ok(scheme, "A.B.C.D", "A.B.C.D");
 }
