@@ -118,7 +118,7 @@ function generate_aclwr_params()
     # decrypt depends on combinations of usk_depth and ct_depth
     for ct_depth in HIERARCHY_DEPTHS
         for usk_depth in derive_usk_depths(ct_depth)
-            push!(res, ACLWR("encrypt", ID_LEN, usk_depth, ct_depth))
+            push!(res, ACLWR("decrypt", ID_LEN, usk_depth, ct_depth))
         end
     end
     res
@@ -139,7 +139,7 @@ function generate_alost_params()
     # decrypt depends on combinations of usk_depth and ct_depth
     for ct_depth in HIERARCHY_DEPTHS
         for usk_depth in derive_usk_depths(ct_depth)
-            push!(res, ALOSTW("encrypt", ID_LEN, usk_depth, ct_depth))
+            push!(res, ALOSTW("decrypt", ID_LEN, usk_depth, ct_depth))
         end
     end
     res
@@ -163,7 +163,7 @@ function generate_gctc_params()
         # decrypt depends on combinations of usk_depth and ct_depth
         for ct_depth in HIERARCHY_DEPTHS
             for usk_depth in derive_usk_depths(ct_depth)
-                push!(res, GCTC("encrypt", ID_LEN, usk_depth, ct_depth, l))
+                push!(res, GCTC("decrypt", ID_LEN, usk_depth, ct_depth, l))
             end
         end
     end
@@ -189,7 +189,7 @@ function generate_hiberella_params()
             # decrypt depends on combinations of usk_depth and ct_depth
             for ct_depth in HIERARCHY_DEPTHS
                 for usk_depth in derive_usk_depths(ct_depth)
-                    push!(res, Hiberella("encrypt", ID_LEN, usk_depth, ct_depth, l_k, l_c))
+                    push!(res, Hiberella("decrypt", ID_LEN, usk_depth, ct_depth, l_k, l_c))
                 end
             end
         end
@@ -243,16 +243,16 @@ end
 
 function generate_all_params()
     vcat(
-        generate_bb_params(),
-        generate_bf_params(),
+        # generate_bb_params(),
+        # generate_bf_params(),
         generate_aclwr_params(),
         generate_alost_params(),
         generate_gctc_params(),
         generate_hiberella_params(),
-        generate_ibkem1_params(),
+        # generate_ibkem1_params(),
         # Rust implementation is not yet optimized
         # generate_hibkem1_params(),
-        generate_unbounded_hibe_params(),
+        # generate_unbounded_hibe_params(),
     )
 end
 
@@ -572,7 +572,7 @@ function main()
 
     bmc = BMContext(out_dir)
 
-    params = generate_all_params()
+    params = filter(p -> p.algorithm == "decrypt", generate_all_params())
     num_params = length(params)
     @info "writing output to '$out_dir'"
     for p in params
