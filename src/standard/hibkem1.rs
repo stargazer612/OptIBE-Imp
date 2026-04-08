@@ -27,7 +27,13 @@ struct DK {
     //  c: 0..k (column of matrix)
     b_g2: Array2<G2>,
 
-    d_g2: Vec<Vec<Vec<Matrix<G2>>>>,
+    // d_g2[[h, b, r, c]]
+    //  h: 0..max_levels*(max_levels+1)*id_len/2 (see `MAC.lin_idx` function)
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..k (column of matrix)
+    d_g2: Array4<G2>,
+
     e_g2: Vec<Vec<Vec<Matrix<G2>>>>,
 }
 
@@ -104,19 +110,18 @@ impl HIBEScheme for HIBKEM1 {
         let y_matrices =
             Array4::from_shape_simple_fn((max_h, 2, self.k, 3 * self.k), || Fr::rand(&mut rng));
 
+        let mut d = Array4::from_elem((max_h, 2, self.k, self.k), Fr::zero());
+
         let mut z_g1 = Vec::with_capacity(self.max_levels);
-        let mut d_g2 = Vec::with_capacity(self.max_levels);
         let mut e_g2 = Vec::with_capacity(self.max_levels);
 
         for i in 1..=self.max_levels {
             let num_j = i * self.id_len;
             let mut z_j = Vec::with_capacity(num_j);
-            let mut d_j = Vec::with_capacity(num_j);
             let mut e_j = Vec::with_capacity(num_j);
 
             for j in 1..=num_j {
                 let mut z_b = Vec::with_capacity(2);
-                let mut d_b = Vec::with_capacity(2);
                 let mut e_b = Vec::with_capacity(2);
 
                 for b in 0..2 {
@@ -132,21 +137,21 @@ impl HIBEScheme for HIBKEM1 {
                     let z_matrix = matrix_multiply(&y_x, &a_matrix);
                     z_b.push(matrix_lift_g1(&z_matrix));
 
-                    let b_mat = extract_matrix(&sk_mac.b.slice(s![.., ..]));
-                    let d_matrix = matrix_multiply(&x_mat, &b_mat);
-                    d_b.push(matrix_lift_g2(&d_matrix));
+                    let x_mat = &sk_mac.x_matrices.slice(s![h, b, .., ..]);
+                    let b_mat = &sk_mac.b.slice(s![.., ..]);
+                    let d_b = &mut d.slice_mut(s![h, b, .., ..]);
+                    mul_assign_mat_fr(d_b, x_mat, b_mat);
 
+                    let b_mat = extract_matrix(&sk_mac.b.slice(s![.., ..]));
                     let e_matrix = matrix_multiply(&y_matrix, &b_mat);
                     e_b.push(matrix_lift_g2(&e_matrix));
                 }
 
                 z_j.push(z_b);
-                d_j.push(d_b);
                 e_j.push(e_b);
             }
 
             z_g1.push(z_j);
-            d_g2.push(d_j);
             e_g2.push(e_j);
         }
 
@@ -163,6 +168,11 @@ impl HIBEScheme for HIBKEM1 {
         assert!(offset.is_some_and(|o| o == 0));
         let tmp = G1::batch_lift(&raw_a);
         let a_g1 = Array2::from_shape_vec((2 * self.k, self.k), tmp).unwrap();
+
+        let (raw_d, offset) = d.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G2::batch_lift(&raw_d);
+        let d_g2 = Array4::from_shape_vec((max_h, 2, self.k, self.k), tmp).unwrap();
 
         let dk = DK { b_g2, d_g2, e_g2 };
         let pk = MPK {
@@ -290,8 +300,9 @@ impl HIBEScheme for HIBKEM1 {
             let num_j = i * self.id_len;
             for j in 1..=num_j {
                 let b = id_bits[j - 1];
-                let d_cap_g2 = &dk.d_g2[i - 1][j - 1][b as usize];
-                let d_cap_s_prime = group2_matrix_vector_mul_msm(&d_cap_g2, &s_prime);
+                let h = self.mac.lin_idx(i, j);
+                let d_cap_g2 = &dk.d_g2.slice(s![h, b as usize, .., ..]);
+                let d_cap_s_prime = mul_mat_g2_vec_msm(d_cap_g2, &s_prime);
                 u_prime_g2 = vector_add_g2(&u_prime_g2, &d_cap_s_prime);
             }
         }
@@ -332,8 +343,9 @@ impl HIBEScheme for HIBKEM1 {
                 for b in 0..=1 {
                     let d_g2 = &udk.d_g2[udk_idx][j - 1][b];
 
-                    let d_cap_g2 = &dk.d_g2[i - 1][j - 1][b];
-                    let d_cap_s_prime_g2 = group2_matrix_vector_mul_msm(&d_cap_g2, &s_prime);
+                    let h = self.mac.lin_idx(i, j);
+                    let d_cap_g2 = &dk.d_g2.slice(s![h, b, .., ..]);
+                    let d_cap_s_prime_g2 = mul_mat_g2_vec_msm(d_cap_g2, &s_prime);
 
                     let d_new_g2 = vector_add_g2(&d_g2, &d_cap_s_prime_g2);
                     j_d.push(d_new_g2);
