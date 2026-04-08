@@ -16,7 +16,13 @@ pub struct MPK {
     //  c: 0..k (column of matrix)
     a_g1: Array2<G1>,
 
-    z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
+    // z_g1[[h, b, r, c]]
+    //  h: 0..max_levels*(max_levels+1)*id_len/2 (see `MAC.lin_idx` function)
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..3k (row of matrix)
+    //  c: 0..k (column of matrix)
+    z_g1: Array4<G1>,
+
     z_prime_g1: Vector<G1>,
     delegation_key: DK,
 }
@@ -117,43 +123,29 @@ impl HIBEScheme for HIBKEM1 {
 
         let mut d = Array4::from_elem((max_h, 2, self.k, self.k), Fr::zero());
         let mut e = Array4::from_elem((max_h, 2, self.k, self.k), Fr::zero());
-
-        let mut z_g1 = Vec::with_capacity(self.max_levels);
+        let mut z = Array4::from_elem((max_h, 2, 3 * self.k, self.k), Fr::zero());
 
         for i in 1..=self.max_levels {
             let num_j = i * self.id_len;
-            let mut z_j = Vec::with_capacity(num_j);
-
             for j in 1..=num_j {
-                let mut z_b = Vec::with_capacity(2);
-
                 for b in 0..2 {
                     let h = self.mac.lin_idx(i, j);
-                    let y_matrix = extract_matrix(&y_matrices.slice(s![h, b, .., ..]));
-                    let x_mat = extract_matrix(&sk_mac.x_matrices.slice(s![h, b, .., ..]));
-
-                    let x_t = matrix_transpose(&x_mat);
-                    let y_t = matrix_transpose(&y_matrix);
-                    let y_x = matrix_concat(&y_t, &x_t);
-
-                    let a_matrix = extract_matrix(&a.slice(s![.., ..]));
-                    let z_matrix = matrix_multiply(&y_x, &a_matrix);
-                    z_b.push(matrix_lift_g1(&z_matrix));
-
+                    let y_mat = &y_matrices.slice(s![h, b, .., ..]);
                     let x_mat = &sk_mac.x_matrices.slice(s![h, b, .., ..]);
+
+                    let a_mat = &a.slice(s![.., ..]);
                     let b_mat = &sk_mac.b.slice(s![.., ..]);
+
+                    let z_mat = &mut z.slice_mut(s![h, b, .., ..]);
+                    transpose_hcat_mul_assign(z_mat, y_mat, x_mat, a_mat);
+
                     let d_b = &mut d.slice_mut(s![h, b, .., ..]);
                     mul_assign_mat_fr(d_b, x_mat, b_mat);
 
-                    let y_mat = &y_matrices.slice(s![h, b, .., ..]);
                     let e_b = &mut e.slice_mut(s![h, b, .., ..]);
                     mul_assign_mat_fr(e_b, y_mat, b_mat);
                 }
-
-                z_j.push(z_b);
             }
-
-            z_g1.push(z_j);
         }
 
         let y_prime = random_vector(&mut rng, self.k);
@@ -179,6 +171,11 @@ impl HIBEScheme for HIBKEM1 {
         assert!(offset.is_some_and(|o| o == 0));
         let tmp = G2::batch_lift(&raw_e);
         let e_g2 = Array4::from_shape_vec((max_h, 2, self.k, self.k), tmp).unwrap();
+
+        let (raw_z, offset) = z.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G1::batch_lift(&raw_z);
+        let z_g1 = Array4::from_shape_vec((max_h, 2, 3 * self.k, self.k), tmp).unwrap();
 
         let dk = DK { b_g2, d_g2, e_g2 };
         let pk = MPK {
@@ -396,7 +393,7 @@ impl HIBEScheme for HIBKEM1 {
         let r = random_vector(&mut rng, self.k);
         let c0_g1 = mul_mat_g1_vec_msm(&pk.a_g1.slice(s![.., ..]), &r);
 
-        let n = pk.z_g1[0][0][0].len();
+        let n = 3 * self.k;
         let mut z_i_sum = matrix_zero::<G1>(n, self.k);
 
         let mut id_bits = BitVec::with_capacity(p * self.id_len);
@@ -409,7 +406,8 @@ impl HIBEScheme for HIBKEM1 {
             let num_j = i * self.id_len;
             for j in 1..=num_j {
                 let b = id_bits[j - 1];
-                let z_i_j = &pk.z_g1[i - 1][j - 1][b as usize];
+                let h = self.mac.lin_idx(i, j);
+                let z_i_j = extract_matrix(&pk.z_g1.slice(s![h, b as usize, .., ..]));
                 z_i_sum = matrix_add(&z_i_sum, &z_i_j);
             }
         }
