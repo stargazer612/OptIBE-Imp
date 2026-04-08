@@ -1,11 +1,16 @@
 use bit_vec::BitVec;
 
 use crate::blake3::blake3_hash_to_bits;
-use crate::curve::*;
 use crate::field_utils::*;
 
+use crate::curve::*;
+use crate::nd_math::*;
+
 pub struct AffineMacLevels1SecretKey {
-    pub b: Matrix<Fr>,
+    // b[[r, c]]
+    //  r: 0..3k (row of matrix)
+    //  c: 0..k (column of matrix)
+    pub b: Array2<Fr>,
     pub x_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
     pub x_prime: Vector<Fr>,
 }
@@ -36,7 +41,7 @@ impl AffineMacLevels1 {
     }
 
     pub fn gen_mac(&self, mut rng: impl Rng) -> AffineMacLevels1SecretKey {
-        let b = random_matrix(&mut rng, 3 * self.k, self.k);
+        let b = Array2::from_shape_simple_fn((3 * self.k, self.k), || Fr::rand(&mut rng));
         let mut x_matrices = Vec::with_capacity(self.max_levels);
         for i in 1..=self.max_levels {
             let num_j = i * self.identity_len;
@@ -73,7 +78,7 @@ impl AffineMacLevels1 {
         assert!(p > 0 && p <= self.max_levels, "Invalid depth p");
 
         let s = random_vector(&mut rng, self.k);
-        let t_field = matrix_vector_mul(&sk_mac.b, &s);
+        let t_field = mul_vec(&sk_mac.b.slice(s![.., ..]), &s);
         let t_g2 = vector_lift_g2(&t_field);
 
         let mut u = sk_mac.x_prime.clone();

@@ -3,11 +3,13 @@ use std::sync::Arc;
 
 use crate::HIBEScheme;
 use crate::blake3::blake3_hash_to_bits;
-use crate::curve::*;
 use crate::field_utils::*;
 use crate::standard::affine_mac_levels1::{
     AffineMacLevels1, AffineMacLevels1SecretKey, AffineMacLevels1Tag,
 };
+
+use crate::curve::*;
+use crate::nd_math::*;
 
 pub struct MPK {
     a_g1: Matrix<G1>,
@@ -115,10 +117,11 @@ impl HIBEScheme for HIBKEM1 {
                     let z_matrix = matrix_multiply(&y_x, &a_matrix);
                     z_b.push(matrix_lift_g1(&z_matrix));
 
-                    let d_matrix = matrix_multiply(&sk_mac.x_matrices[i - 1][j - 1][b], &sk_mac.b);
+                    let b_mat = extract_matrix(&sk_mac.b.slice(s![.., ..]));
+                    let d_matrix = matrix_multiply(&sk_mac.x_matrices[i - 1][j - 1][b], &b_mat);
                     d_b.push(matrix_lift_g2(&d_matrix));
 
-                    let e_matrix = matrix_multiply(&y_matrix, &sk_mac.b);
+                    let e_matrix = matrix_multiply(&y_matrix, &b_mat);
                     e_b.push(matrix_lift_g2(&e_matrix));
                 }
 
@@ -140,7 +143,8 @@ impl HIBEScheme for HIBKEM1 {
         let z_field = vector_matrix_mul(&y_x_prime, &a_matrix);
         let z_prime_g1 = vector_lift_g1(&z_field);
 
-        let b_g2 = matrix_lift_g2(&sk_mac.b);
+        let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
+        let b_g2 = matrix_lift_g2(&b);
         let a_g1 = matrix_lift_g1(&a_matrix);
 
         let dk = Arc::new(DK { b_g2, d_g2, e_g2 });
