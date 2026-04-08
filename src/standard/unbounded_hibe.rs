@@ -439,7 +439,7 @@ impl HIBEScheme for UnboundedHIBE {
         (ct, k_t)
     }
 
-    fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
+    fn decrypt(&self, _mpk: &MPK, usk: &USK, ct: &CT) -> Option<Gt> {
         let p = usk.t_g2.shape()[0];
 
         if !can_decrypt(&usk.identity, &ct.identity) {

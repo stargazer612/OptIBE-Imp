@@ -33,7 +33,7 @@ pub trait HIBEScheme {
 
     fn encrypt(&self, rng: impl Rng, mpk: &Self::MPK, identity: Vec<String>) -> (Self::CT, Gt);
 
-    fn decrypt(&self, usk: &Self::USK, ct: &Self::CT) -> Option<Gt>;
+    fn decrypt(&self, mpk: &Self::MPK, usk: &Self::USK, ct: &Self::CT) -> Option<Gt>;
 
     fn delegate(
         &self,

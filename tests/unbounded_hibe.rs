@@ -28,7 +28,7 @@ fn unbounded_hibe_enc_dec_level_1_ok() {
     let usk = hibe.keygen(&mut rng, &sk, id.clone());
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id);
-    let k_dec = hibe.decrypt(&usk, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk, &ct);
     assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
@@ -44,7 +44,7 @@ fn unbounded_hibe_enc_dec_level_2_ok() {
     let usk = hibe.keygen(&mut rng, &sk, id.clone());
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id);
-    let k_dec = hibe.decrypt(&usk, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk, &ct);
     assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
@@ -60,7 +60,7 @@ fn unbounded_hibe_enc_dec_level_3_ok() {
     let usk = hibe.keygen(&mut rng, &sk, id.clone());
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id);
-    let k_dec = hibe.decrypt(&usk, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk, &ct);
     assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
@@ -76,7 +76,7 @@ fn unbounded_hibe_enc_dec_level_4_ok() {
     let usk = hibe.keygen(&mut rng, &sk, id.clone());
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id);
-    let k_dec = hibe.decrypt(&usk, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk, &ct);
     assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
@@ -96,7 +96,7 @@ fn unbounded_hibe_delegation_l1_to_l2_ok() {
     let usk2 = hibe.delegate(&mut rng, &pk, &usk1, id[1].clone());
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id_l2);
-    let k_dec = hibe.decrypt(&usk2, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk2, &ct);
     assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
@@ -118,7 +118,7 @@ fn unbounded_hibe_delegation_chained_l1_to_l4_ok() {
     let usk4 = hibe.delegate(&mut rng, &pk, &usk3, id[3].clone());
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id_l4);
-    let k_dec = hibe.decrypt(&usk4, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk4, &ct);
     assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
@@ -140,8 +140,8 @@ fn unbounded_hibe_keygen_and_delegated_key_both_decrypt_ok() {
     let usk_delegated = hibe.delegate(&mut rng, &pk, &usk1, id[1].clone());
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id_l2);
-    let k_dec_direct = hibe.decrypt(&usk_direct, &ct);
-    let k_dec_delegated = hibe.decrypt(&usk_delegated, &ct);
+    let k_dec_direct = hibe.decrypt(&pk, &usk_direct, &ct);
+    let k_dec_delegated = hibe.decrypt(&pk, &usk_delegated, &ct);
     assert!(k_dec_direct.is_some_and(|k| k == k_enc));
     assert!(k_dec_delegated.is_some_and(|k| k == k_enc));
 }
@@ -161,7 +161,7 @@ fn unbounded_hibe_rerand_preserves_decryption_ok() {
     let usk_rerand = hibe.rerand_usk(&mut rng, &pk, id_l2.clone(), usk);
 
     let (ct, k_enc) = hibe.encrypt(&mut rng, &pk, id_l2.clone());
-    let k_dec = hibe.decrypt(&usk_rerand, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk_rerand, &ct);
     assert!(k_dec.is_some_and(|k| k == k_enc));
 }
 
@@ -178,7 +178,7 @@ fn unbounded_hibe_wrong_identity_cannot_decrypt_fail() {
     let usk_a = hibe.keygen(&mut rng, &sk, id_a);
 
     let (ct, _) = hibe.encrypt(&mut rng, &pk, id_b);
-    let k_dec = hibe.decrypt(&usk_a, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk_a, &ct);
     assert!(k_dec.is_none());
 }
 
@@ -197,6 +197,6 @@ fn unbounded_hibe_child_cannot_decrypt_parent_ciphertext_fail() {
     let usk_child = hibe.keygen(&mut rng, &sk, id_child);
 
     let (ct, _) = hibe.encrypt(&mut rng, &pk, id_parent);
-    let k_dec = hibe.decrypt(&usk_child, &ct);
+    let k_dec = hibe.decrypt(&pk, &usk_child, &ct);
     assert!(k_dec.is_none());
 }

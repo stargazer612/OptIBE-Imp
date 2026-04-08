@@ -203,7 +203,7 @@ pub fn bench_hibe_scheme_decrypt<T: HIBEScheme>(
             let res = usks
                 .iter()
                 .zip(cts)
-                .map(|(usk, (ct, _))| scheme.decrypt(&usk, &ct))
+                .map(|(usk, (ct, _))| scheme.decrypt(&mpk, &usk, &ct))
                 .collect::<Vec<_>>();
             let time = start.elapsed();
             let _ = blb(res);

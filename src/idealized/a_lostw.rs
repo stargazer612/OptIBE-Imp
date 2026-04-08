@@ -123,7 +123,7 @@ impl HIBEScheme for ALOSTW {
         }
     }
 
-    fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
+    fn decrypt(&self, _mpk: &MPK, usk: &USK, ct: &CT) -> Option<Gt> {
         let n_k = usk.identity.len();
         assert!(n_k > 0);
 

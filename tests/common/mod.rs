@@ -45,7 +45,7 @@ fn run_hibe_scheme<T: HIBEScheme>(
     let (msk, mpk) = scheme.setup(&mut rng);
     let (ct, msg_in) = scheme.encrypt(&mut rng, &mpk, ct_identity);
     let usk = scheme.keygen(&mut rng, &msk, user_identity.clone());
-    let msg_out = scheme.decrypt(&usk, &ct);
+    let msg_out = scheme.decrypt(&mpk, &usk, &ct);
 
     return (msg_in, msg_out);
 }
@@ -78,17 +78,17 @@ pub fn test_hibe_delegate_ok<T: HIBEScheme>(
     let (ct, msg_in) = scheme.encrypt(&mut rng, &mpk, ct_identity);
 
     // actual check: delegated key can decrypt as expected
-    let msg_out = scheme.decrypt(&usk_del, &ct);
+    let msg_out = scheme.decrypt(&mpk, &usk_del, &ct);
     assert!(msg_out.is_some_and(|msg| msg == msg_in));
 
     // sanity check: superior can always decrypt messages of subordinates
-    let msg_out = scheme.decrypt(&usk, &ct);
+    let msg_out = scheme.decrypt(&mpk, &usk, &ct);
     assert!(msg_out.is_some_and(|msg| msg == msg_in));
 
     // additional check: ensures usk_del != usk which is not caught with the above test
     let parent_identity = user_identity.clone();
     let (ct_parent, _) = scheme.encrypt(&mut rng, &mpk, parent_identity);
-    let msg_out = scheme.decrypt(&usk_del, &ct_parent);
+    let msg_out = scheme.decrypt(&mpk, &usk_del, &ct_parent);
     assert!(msg_out.is_none());
 }
 
@@ -110,7 +110,7 @@ pub fn test_hibe_delegate_fail<T: HIBEScheme>(
     let (ct, _) = scheme.encrypt(&mut rng, &mpk, ct_identity);
 
     // actual check: delegated key can not decrypt as expected
-    let msg_out = scheme.decrypt(&usk_del, &ct);
+    let msg_out = scheme.decrypt(&mpk, &usk_del, &ct);
     assert!(msg_out.is_none());
 }
 
@@ -138,17 +138,17 @@ pub fn test_hibe_multi_delegate_ok<T: HIBEScheme>(
         usk_del = scheme.delegate(&mut rng, &mpk, &usk, ext);
 
         // actual check: delegated key can decrypt as expected
-        let msg_out = scheme.decrypt(&usk_del, &ct);
+        let msg_out = scheme.decrypt(&mpk, &usk_del, &ct);
         assert!(msg_out.is_some_and(|msg| msg == msg_in));
 
         // sanity check: superior can always decrypt messages of subordinates
-        let msg_out = scheme.decrypt(&usk, &ct);
+        let msg_out = scheme.decrypt(&mpk, &usk, &ct);
         assert!(msg_out.is_some_and(|msg| msg == msg_in));
 
         // additional check: ensures usk_del != usk which is not caught with the above test
         let parent_identity = user_identity.clone();
         let (ct_parent, _) = scheme.encrypt(&mut rng, &mpk, parent_identity);
-        let msg_out = scheme.decrypt(&usk_del, &ct_parent);
+        let msg_out = scheme.decrypt(&mpk, &usk_del, &ct_parent);
         assert!(msg_out.is_none());
 
         usk = usk_del;
