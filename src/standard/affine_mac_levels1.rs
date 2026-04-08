@@ -16,8 +16,8 @@ pub struct AffineMacLevels1SecretKey {
 }
 
 pub struct AffineMacLevels1Tag {
-    pub t_g2: Vec<G2>,
-    pub u_g2: Vec<G2>,
+    pub t_g2: Vector<G2>,
+    pub u_g2: Vector<G2>,
     pub t_field: Vector<Fr>,
 }
 
