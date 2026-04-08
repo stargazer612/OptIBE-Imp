@@ -394,16 +394,22 @@ impl HIBEScheme for HIBKEM1 {
             return None;
         }
 
+        let mut usk = USK {
+            identity: usk.identity.clone(),
+            t_g2: usk.t_g2.clone(),
+            u_g2: usk.u_g2.clone(),
+            v_g2: usk.v_g2.clone(),
+            delegation_key: UDK {
+                d_g2: usk.delegation_key.d_g2.clone(),
+                e_g2: usk.delegation_key.e_g2.clone(),
+            },
+        };
+
         if usk.identity.len() < ct.identity.len() {
             let mut rng = rand::thread_rng();
-
-            let mut usk_del =
-                self.delegate(&mut rng, mpk, usk, ct.identity[usk.identity.len()].clone());
-
-            for depth in (usk.identity.len() + 1)..ct.identity.len() {
-                usk_del = self.delegate(&mut rng, mpk, &usk_del, ct.identity[depth].clone())
+            for depth in usk.identity.len()..ct.identity.len() {
+                usk = self.delegate(&mut rng, mpk, &usk, ct.identity[depth].clone())
             }
-            return self.decrypt(mpk, &usk_del, ct);
         }
 
         let mut w_g2 = usk.v_g2.clone();
