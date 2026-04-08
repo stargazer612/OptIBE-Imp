@@ -110,7 +110,9 @@ impl HIBEScheme for HIBKEM1 {
                     let y_matrix = random_matrix(&mut rng, self.k, 3 * self.k);
                     y_b.push(y_matrix.clone());
 
-                    let x_t = matrix_transpose(&sk_mac.x_matrices[i - 1][j - 1][b]);
+                    let h = self.mac.lin_idx(i, j);
+                    let x_mat = extract_matrix(&sk_mac.x_matrices.slice(s![h, b, .., ..]));
+                    let x_t = matrix_transpose(&x_mat);
                     let y_t = matrix_transpose(&y_matrix);
                     let y_x = matrix_concat(&y_t, &x_t);
 
@@ -118,7 +120,7 @@ impl HIBEScheme for HIBKEM1 {
                     z_b.push(matrix_lift_g1(&z_matrix));
 
                     let b_mat = extract_matrix(&sk_mac.b.slice(s![.., ..]));
-                    let d_matrix = matrix_multiply(&sk_mac.x_matrices[i - 1][j - 1][b], &b_mat);
+                    let d_matrix = matrix_multiply(&x_mat, &b_mat);
                     d_b.push(matrix_lift_g2(&d_matrix));
 
                     let e_matrix = matrix_multiply(&y_matrix, &b_mat);
@@ -205,8 +207,9 @@ impl HIBEScheme for HIBKEM1 {
                 let mut j_e = Vec::with_capacity(2);
 
                 for b in 0..=1 {
-                    let x_i_j_b = &msk.sk_mac.x_matrices[i - 1][j - 1][b];
-                    let d_field = matrix_vector_mul(x_i_j_b, &t_field);
+                    let h = self.mac.lin_idx(i, j);
+                    let x_mat = extract_matrix(&msk.sk_mac.x_matrices.slice(s![h, b, .., ..]));
+                    let d_field = matrix_vector_mul(&x_mat, &t_field);
                     let d_g2_v = vector_lift_g2(&d_field);
                     j_d.push(d_g2_v);
 
