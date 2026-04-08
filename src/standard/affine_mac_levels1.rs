@@ -27,10 +27,7 @@ impl AffineMacLevels1 {
     pub fn new(k: usize, max_levels: usize, identity_len: usize) -> Self {
         assert!(k > 0, "k must be positive");
         assert!(max_levels > 0, "max_levels must be positive");
-        assert!(
-            identity_len > 0 && identity_len % 8 == 0,
-            "identity_len must be positive and divisible by 8"
-        );
+        assert!(identity_len <= 256, "Blake3 only supports 256-bit outputs");
         Self {
             k,
             max_levels,
