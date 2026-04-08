@@ -1,5 +1,4 @@
 use bit_vec::BitVec;
-use std::sync::Arc;
 
 use crate::HIBEScheme;
 use crate::blake3::blake3_hash_to_bits;
@@ -15,7 +14,7 @@ pub struct MPK {
     a_g1: Matrix<G1>,
     z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
     z_prime_g1: Vector<G1>,
-    delegation_key: Arc<DK>,
+    delegation_key: DK,
 }
 
 struct DK {
@@ -147,12 +146,12 @@ impl HIBEScheme for HIBKEM1 {
         let b_g2 = matrix_lift_g2(&b);
         let a_g1 = matrix_lift_g1(&a_matrix);
 
-        let dk = Arc::new(DK { b_g2, d_g2, e_g2 });
+        let dk = DK { b_g2, d_g2, e_g2 };
         let pk = MPK {
             a_g1,
             z_g1,
             z_prime_g1,
-            delegation_key: Arc::clone(&dk),
+            delegation_key: dk,
         };
         let sk = MSK {
             sk_mac,
