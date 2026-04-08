@@ -29,7 +29,14 @@ struct DK {
 
 pub struct MSK {
     sk_mac: AffineMacLevels1SecretKey,
-    y_matrices: Vec<Vec<Vec<Matrix<Fr>>>>,
+
+    // y_matrices[[h, b, r, c]]
+    //  h: 0..max_levels*(max_levels+1)*id_len/2 (see `MAC.lin_idx` function)
+    //  b: 0..2 (bit 0 or 1)
+    //  r: 0..k (row of matrix)
+    //  c: 0..3k (column of matrix)
+    y_matrices: Array4<Fr>,
+
     y_prime: Vector<Fr>,
 }
 
@@ -56,17 +63,17 @@ pub struct CT {
 pub struct HIBKEM1 {
     k: usize,
     max_levels: usize,
-    identity_len: usize,
+    id_len: usize,
     mac: AffineMacLevels1,
 }
 
 impl HIBKEM1 {
-    pub fn new(k: usize, max_levels: usize, identity_len: usize) -> Self {
+    pub fn new(k: usize, max_levels: usize, id_len: usize) -> Self {
         Self {
             k,
             max_levels,
-            identity_len,
-            mac: AffineMacLevels1::new(k, max_levels, identity_len),
+            id_len,
+            mac: AffineMacLevels1::new(k, max_levels, id_len),
         }
     }
 }
@@ -80,7 +87,7 @@ impl HIBEScheme for HIBKEM1 {
     fn name(&self) -> String {
         format!(
             "hibkem1(k={}, max_levels={}, id_len={})",
-            self.k, self.max_levels, self.identity_len
+            self.k, self.max_levels, self.id_len
         )
     }
 
@@ -89,30 +96,30 @@ impl HIBEScheme for HIBKEM1 {
 
         let a = Array2::from_shape_simple_fn((2 * self.k, self.k), || Fr::rand(&mut rng));
 
-        let mut y_matrices = Vec::with_capacity(self.max_levels);
+        let max_h = self.max_levels * (self.max_levels + 1) * self.id_len / 2;
+        let y_matrices =
+            Array4::from_shape_simple_fn((max_h, 2, self.k, 3 * self.k), || Fr::rand(&mut rng));
+
         let mut z_g1 = Vec::with_capacity(self.max_levels);
         let mut d_g2 = Vec::with_capacity(self.max_levels);
         let mut e_g2 = Vec::with_capacity(self.max_levels);
 
         for i in 1..=self.max_levels {
-            let num_j = i * self.identity_len;
-            let mut y_j = Vec::with_capacity(num_j);
+            let num_j = i * self.id_len;
             let mut z_j = Vec::with_capacity(num_j);
             let mut d_j = Vec::with_capacity(num_j);
             let mut e_j = Vec::with_capacity(num_j);
 
             for j in 1..=num_j {
-                let mut y_b = Vec::with_capacity(2);
                 let mut z_b = Vec::with_capacity(2);
                 let mut d_b = Vec::with_capacity(2);
                 let mut e_b = Vec::with_capacity(2);
 
                 for b in 0..2 {
-                    let y_matrix = random_matrix(&mut rng, self.k, 3 * self.k);
-                    y_b.push(y_matrix.clone());
-
                     let h = self.mac.lin_idx(i, j);
+                    let y_matrix = extract_matrix(&y_matrices.slice(s![h, b, .., ..]));
                     let x_mat = extract_matrix(&sk_mac.x_matrices.slice(s![h, b, .., ..]));
+
                     let x_t = matrix_transpose(&x_mat);
                     let y_t = matrix_transpose(&y_matrix);
                     let y_x = matrix_concat(&y_t, &x_t);
@@ -129,13 +136,11 @@ impl HIBEScheme for HIBKEM1 {
                     e_b.push(matrix_lift_g2(&e_matrix));
                 }
 
-                y_j.push(y_b);
                 z_j.push(z_b);
                 d_j.push(d_b);
                 e_j.push(e_b);
             }
 
-            y_matrices.push(y_j);
             z_g1.push(z_j);
             d_g2.push(d_j);
             e_g2.push(e_j);
@@ -180,17 +185,17 @@ impl HIBEScheme for HIBKEM1 {
 
         let mut v = msk.y_prime.clone();
 
-        let mut id_bits = BitVec::with_capacity(p * self.identity_len);
+        let mut id_bits = BitVec::with_capacity(p * self.id_len);
         identity
             .iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.identity_len))
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
             .for_each(|mut bv| id_bits.append(&mut bv));
 
         for i in 1..=p {
-            for j in 1..=(i * self.identity_len) {
+            for j in 1..=(i * self.id_len) {
                 let b = id_bits[j - 1];
-                let y_i_j_b = &msk.y_matrices[i - 1][j - 1][b as usize];
-                let y_t = matrix_vector_mul(y_i_j_b, &t_field);
+                let h = self.mac.lin_idx(i, j);
+                let y_t = mul_vec(&msk.y_matrices.slice(s![h, b as usize, .., ..]), &t_field);
                 v = vector_add(&v, &y_t);
             }
         }
@@ -201,7 +206,7 @@ impl HIBEScheme for HIBKEM1 {
         let mut e_g2 = Vec::with_capacity(self.max_levels - p);
 
         for i in (p + 1)..=self.max_levels {
-            let num_j = i * self.identity_len;
+            let num_j = i * self.id_len;
             let mut i_d = Vec::with_capacity(num_j);
             let mut i_e = Vec::with_capacity(num_j);
 
@@ -216,8 +221,10 @@ impl HIBEScheme for HIBKEM1 {
                     let d_g2_v = vector_lift_g2(&d_field);
                     j_d.push(d_g2_v);
 
-                    let y_i_j_b = &msk.y_matrices[i - 1][j - 1][b];
-                    let e_field = matrix_vector_mul(y_i_j_b, &t_field);
+                    let h = self.mac.lin_idx(i, j);
+                    let e_field =
+                        mul_vec(&msk.y_matrices.slice(s![h, b as usize, .., ..]), &t_field);
+
                     let e_g2_v = vector_lift_g2(&e_field);
                     j_e.push(e_g2_v);
                 }
@@ -260,13 +267,13 @@ impl HIBEScheme for HIBKEM1 {
 
         let mut u_prime_g2 = usk.u_g2.clone();
 
-        let mut id_bits = BitVec::with_capacity(p * self.identity_len);
+        let mut id_bits = BitVec::with_capacity(p * self.id_len);
         id_prime
             .iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.identity_len))
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
             .for_each(|mut bv| id_bits.append(&mut bv));
 
-        let num_j = (p + 1) * self.identity_len;
+        let num_j = (p + 1) * self.id_len;
         for j in 1..=num_j {
             let b = id_bits[j - 1];
             let d_vec_g2 = &udk.d_g2[0][j - 1][b as usize];
@@ -274,7 +281,7 @@ impl HIBEScheme for HIBKEM1 {
         }
 
         for i in 1..=(p + 1) {
-            let num_j = i * self.identity_len;
+            let num_j = i * self.id_len;
             for j in 1..=num_j {
                 let b = id_bits[j - 1];
                 let d_cap_g2 = &dk.d_g2[i - 1][j - 1][b as usize];
@@ -285,7 +292,7 @@ impl HIBEScheme for HIBKEM1 {
 
         let mut v_prime_g2 = usk.v_g2.clone();
 
-        let num_j_p1 = (p + 1) * self.identity_len;
+        let num_j_p1 = (p + 1) * self.id_len;
         for j in 1..=num_j_p1 {
             let b = id_bits[j - 1];
             let e_vec_g2 = &udk.e_g2[0][j - 1][b as usize];
@@ -293,7 +300,7 @@ impl HIBEScheme for HIBKEM1 {
         }
 
         for i in 1..=(p + 1) {
-            let num_j = i * self.identity_len;
+            let num_j = i * self.id_len;
             for j in 1..=num_j {
                 let b = id_bits[j - 1];
                 let e_cap_g2 = &dk.e_g2[i - 1][j - 1][b as usize];
@@ -308,7 +315,7 @@ impl HIBEScheme for HIBKEM1 {
 
         for i in (p + 2)..=self.max_levels {
             let udk_idx = i - (p + 1);
-            let num_j = i * self.identity_len;
+            let num_j = i * self.id_len;
             let mut i_d = Vec::with_capacity(num_j);
             let mut i_e = Vec::with_capacity(num_j);
 
@@ -367,14 +374,14 @@ impl HIBEScheme for HIBKEM1 {
         let n = pk.z_g1[0][0][0].len();
         let mut z_i_sum = matrix_zero::<G1>(n, self.k);
 
-        let mut id_bits = BitVec::with_capacity(p * self.identity_len);
+        let mut id_bits = BitVec::with_capacity(p * self.id_len);
         identity
             .iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.identity_len))
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
             .for_each(|mut bv| id_bits.append(&mut bv));
 
         for i in 1..=p {
-            let num_j = i * self.identity_len;
+            let num_j = i * self.id_len;
             for j in 1..=num_j {
                 let b = id_bits[j - 1];
                 let z_i_j = &pk.z_g1[i - 1][j - 1][b as usize];
