@@ -443,7 +443,7 @@ end
 
 function gen_df(p::GCTC, time, unit)
     DF.DataFrame(
-        "scheme" => "aclwr",
+        "scheme" => "gctc",
         "algorithm" => p.algorithm,
         "id_len" => p.id_len,
         "usk_depth" => p.usk_depth,
