@@ -11,7 +11,11 @@ use crate::curve::*;
 use crate::nd_math::*;
 
 pub struct MPK {
-    a_g1: Matrix<G1>,
+    // a_g1[[r, c]]
+    //  r: 0..2k (row of matrix)
+    //  c: 0..k (column of matrix)
+    a_g1: Array2<G1>,
+
     z_g1: Vec<Vec<Vec<Matrix<G1>>>>,
     z_prime_g1: Vector<G1>,
     delegation_key: DK,
@@ -83,7 +87,7 @@ impl HIBEScheme for HIBKEM1 {
     fn setup(&self, mut rng: impl Rng) -> (MSK, MPK) {
         let sk_mac = self.mac.gen_mac(&mut rng);
 
-        let a_matrix = random_matrix(&mut rng, 2 * self.k, self.k);
+        let a = Array2::from_shape_simple_fn((2 * self.k, self.k), || Fr::rand(&mut rng));
 
         let mut y_matrices = Vec::with_capacity(self.max_levels);
         let mut z_g1 = Vec::with_capacity(self.max_levels);
@@ -113,6 +117,7 @@ impl HIBEScheme for HIBKEM1 {
                     let y_t = matrix_transpose(&y_matrix);
                     let y_x = matrix_concat(&y_t, &x_t);
 
+                    let a_matrix = extract_matrix(&a.slice(s![.., ..]));
                     let z_matrix = matrix_multiply(&y_x, &a_matrix);
                     z_b.push(matrix_lift_g1(&z_matrix));
 
@@ -137,14 +142,16 @@ impl HIBEScheme for HIBKEM1 {
         }
 
         let y_prime = random_vector(&mut rng, self.k);
-        let y_x_prime = vector_concat(&y_prime, &sk_mac.x_prime);
-
-        let z_field = vector_matrix_mul(&y_x_prime, &a_matrix);
-        let z_prime_g1 = vector_lift_g1(&z_field);
+        let z_field = transpose_hcat_vec_mul(&y_prime, &sk_mac.x_prime, &a.slice(s![.., ..]));
+        let z_prime_g1 = G1::batch_lift(&z_field);
 
         let b = extract_matrix(&sk_mac.b.slice(s![.., ..]));
         let b_g2 = matrix_lift_g2(&b);
-        let a_g1 = matrix_lift_g1(&a_matrix);
+
+        let (raw_a, offset) = a.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0));
+        let tmp = G1::batch_lift(&raw_a);
+        let a_g1 = Array2::from_shape_vec((2 * self.k, self.k), tmp).unwrap();
 
         let dk = DK { b_g2, d_g2, e_g2 };
         let pk = MPK {
@@ -355,7 +362,7 @@ impl HIBEScheme for HIBKEM1 {
         assert!(p > 0 && p <= self.max_levels);
 
         let r = random_vector(&mut rng, self.k);
-        let c0_g1 = group_matrix_vector_mul_msm(&pk.a_g1, &r);
+        let c0_g1 = mul_mat_g1_vec_msm(&pk.a_g1.slice(s![.., ..]), &r);
 
         let n = pk.z_g1[0][0][0].len();
         let mut z_i_sum = matrix_zero::<G1>(n, self.k);
