@@ -304,8 +304,7 @@ impl HIBEScheme for HIBKEM1 {
         for j in 1..=num_j {
             let b = id_bits[j - 1];
             let h = self.mac.lin_idx(1, j);
-            let d_vec_g2 = extract_vector(&udk.d_g2.slice(s![h, b as usize, ..]));
-            u_prime_g2 = vector_add_g2(&u_prime_g2, &d_vec_g2);
+            add_assign_vec_g2_from_view(&mut u_prime_g2, &udk.d_g2.slice(s![h, b as usize, ..]));
         }
 
         for i in 1..=(p + 1) {
@@ -325,8 +324,7 @@ impl HIBEScheme for HIBKEM1 {
         for j in 1..=num_j_p1 {
             let b = id_bits[j - 1];
             let h = self.mac.lin_idx(1, j);
-            let e_vec_g2 = extract_vector(&udk.e_g2.slice(s![h, b as usize, ..]));
-            v_prime_g2 = vector_add_g2(&v_prime_g2, &e_vec_g2);
+            add_assign_vec_g2_from_view(&mut v_prime_g2, &udk.e_g2.slice(s![h, b as usize, ..]));
         }
 
         for i in 1..=(p + 1) {
@@ -355,16 +353,14 @@ impl HIBEScheme for HIBKEM1 {
                     let h = self.mac.lin_idx(i, j);
                     let h_prime = h - used_h;
                     let d_prime = &mut d_prime.slice_mut(s![h_prime, b, ..]);
-                    let d_g2 = extract_vector(&udk.d_g2.slice(s![h_shifted, b, ..]));
-                    add_assign_vec_g2(d_prime, &d_g2);
+                    add_assign_views_g2(d_prime, &udk.d_g2.slice(s![h_shifted, b, ..]));
 
                     let d_cap_g2 = &dk.d_g2.slice(s![h, b, .., ..]);
                     let d_cap_s_prime_g2 = mul_mat_g2_vec_msm(d_cap_g2, &s_prime);
                     add_assign_vec_g2(d_prime, &d_cap_s_prime_g2);
 
                     let e_prime = &mut e_prime.slice_mut(s![h_prime, b, ..]);
-                    let e_g2 = extract_vector(&udk.e_g2.slice(s![h_shifted, b, ..]));
-                    add_assign_vec_g2(e_prime, &e_g2);
+                    add_assign_views_g2(e_prime, &udk.e_g2.slice(s![h_shifted, b, ..]));
 
                     let e_cap_g2 = &dk.e_g2.slice(s![h, b as usize, .., ..]);
                     let e_cap_s_prime = mul_mat_g2_vec_msm(e_cap_g2, &s_prime);
@@ -397,7 +393,7 @@ impl HIBEScheme for HIBKEM1 {
         let c0_g1 = mul_mat_g1_vec_msm(&pk.a_g1.slice(s![.., ..]), &r);
 
         let n = 3 * self.k;
-        let mut z_i_sum = matrix_zero::<G1>(n, self.k);
+        let mut z_i_sum = Array2::from_elem((n, self.k), G1::zero());
 
         let mut id_bits = BitVec::with_capacity(p * self.id_len);
         identity
@@ -410,11 +406,14 @@ impl HIBEScheme for HIBKEM1 {
             for j in 1..=num_j {
                 let b = id_bits[j - 1];
                 let h = self.mac.lin_idx(i, j);
-                let z_i_j = extract_matrix(&pk.z_g1.slice(s![h, b as usize, .., ..]));
-                z_i_sum = matrix_add(&z_i_sum, &z_i_j);
+                let z_i_sum = &mut z_i_sum.slice_mut(s![.., ..]);
+                let z_i_j = &pk.z_g1.slice(s![h, b as usize, .., ..]);
+                add_assign_g1(z_i_sum, z_i_j);
             }
         }
-        let c1_g1 = group_matrix_vector_mul_msm(&z_i_sum, &r);
+
+        let z_i_sum = z_i_sum.slice(s![.., ..]);
+        let c1_g1 = mul_mat_g1_vec_msm(&z_i_sum, &r);
 
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
         let k_t = pairing(k_g1, G2::generator());
