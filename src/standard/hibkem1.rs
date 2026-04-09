@@ -71,12 +71,16 @@ pub struct USK {
 
 struct UDK {
     // d_g2[[h, b, n]]
-    //  h: 0..max_levels*(max_levels+1)*id_len/2 (see `MAC.lin_idx` function)
+    //  h: 0..spare_levels*(spare_levels+1)*id_len/2 (see `MAC.lin_idx` function)
     //  b: 0..2 (bit 0 or 1)
     //  n: 0..k (entry in vector)
     d_g2: Array3<G2>,
 
-    e_g2: Vec<Vec<Vec<Vector<G2>>>>,
+    // e_g2[[h, b, n]]
+    //  h: 0..spare_levels*(spare_levels+1)*id_len/2 (see `MAC.lin_idx` function)
+    //  b: 0..2 (bit 0 or 1)
+    //  n: 0..k (entry in vector)
+    e_g2: Array3<G2>,
 }
 
 pub struct CT {
@@ -230,40 +234,35 @@ impl HIBEScheme for HIBKEM1 {
         let used_h = p * (p + 1) * self.id_len / 2;
         let spare_h = max_h - used_h;
         let mut d = Array3::from_elem((spare_h, 2, self.k), Fr::zero());
-
-        let mut e_g2 = Vec::with_capacity(self.max_levels - p);
+        let mut e = Array3::from_elem((spare_h, 2, self.k), Fr::zero());
 
         for i in (p + 1)..=self.max_levels {
             let num_j = i * self.id_len;
-            let mut i_e = Vec::with_capacity(num_j);
-
             for j in 1..=num_j {
-                let mut j_e = Vec::with_capacity(2);
-
                 for b in 0..=1 {
                     let h = self.mac.lin_idx(i, j);
                     let h_shifted = self.mac.lin_idx(i, j) - used_h;
+
                     let x_mat = &msk.sk_mac.x_matrices.slice(s![h, b, .., ..]);
                     let d_field = &mut d.slice_mut(s![h_shifted, b, ..]);
                     mul_assign_vec_fr(d_field, &x_mat, &t_field);
 
-                    let e_field =
-                        mul_vec(&msk.y_matrices.slice(s![h, b as usize, .., ..]), &t_field);
-
-                    let e_g2_v = vector_lift_g2(&e_field);
-                    j_e.push(e_g2_v);
+                    let e_field = &mut e.slice_mut(s![h_shifted, b, ..]);
+                    let y_mat = &msk.y_matrices.slice(s![h, b, .., ..]);
+                    mul_assign_vec_fr(e_field, y_mat, &t_field);
                 }
-
-                i_e.push(j_e);
             }
-
-            e_g2.push(i_e);
         }
 
         let (raw_d, offset) = d.into_raw_vec_and_offset();
         assert!(offset.is_some_and(|o| o == 0) || raw_d.is_empty() && offset.is_none());
         let tmp = G2::batch_lift(&raw_d);
         let d_g2 = Array3::from_shape_vec((spare_h, 2, self.k), tmp).unwrap();
+
+        let (raw_e, offset) = e.into_raw_vec_and_offset();
+        assert!(offset.is_some_and(|o| o == 0) || raw_d.is_empty() && offset.is_none());
+        let tmp = G2::batch_lift(&raw_e);
+        let e_g2 = Array3::from_shape_vec((spare_h, 2, self.k), tmp).unwrap();
 
         let udk = UDK { d_g2, e_g2 };
         let usk = USK {
@@ -325,7 +324,8 @@ impl HIBEScheme for HIBKEM1 {
         let num_j_p1 = (p + 1) * self.id_len;
         for j in 1..=num_j_p1 {
             let b = id_bits[j - 1];
-            let e_vec_g2 = &udk.e_g2[0][j - 1][b as usize];
+            let h = self.mac.lin_idx(1, j);
+            let e_vec_g2 = extract_vector(&udk.e_g2.slice(s![h, b as usize, ..]));
             v_prime_g2 = vector_add_g2(&v_prime_g2, &e_vec_g2);
         }
 
@@ -345,18 +345,12 @@ impl HIBEScheme for HIBKEM1 {
         let used_h = (p + 1) * (p + 2) * self.id_len / 2;
         let spare_h = max_h - used_h;
         let mut d_prime = Array3::from_elem((spare_h, 2, self.k), G2::zero());
-
-        let mut e_prime = Vec::with_capacity(self.max_levels - p);
+        let mut e_prime = Array3::from_elem((spare_h, 2, self.k), G2::zero());
 
         let mut h_shifted = (p + 1) * self.id_len;
         for i in (p + 2)..=self.max_levels {
-            let udk_idx = i - (p + 1);
             let num_j = i * self.id_len;
-            let mut i_e = Vec::with_capacity(num_j);
-
             for j in 1..=num_j {
-                let mut j_e = Vec::with_capacity(2);
-
                 for b in 0..=1 {
                     let h = self.mac.lin_idx(i, j);
                     let h_prime = h - used_h;
@@ -366,23 +360,18 @@ impl HIBEScheme for HIBKEM1 {
 
                     let d_cap_g2 = &dk.d_g2.slice(s![h, b, .., ..]);
                     let d_cap_s_prime_g2 = mul_mat_g2_vec_msm(d_cap_g2, &s_prime);
-
                     add_assign_vec_g2(d_prime, &d_cap_s_prime_g2);
 
-                    let h = self.mac.lin_idx(i, j);
+                    let e_prime = &mut e_prime.slice_mut(s![h_prime, b, ..]);
+                    let e_g2 = extract_vector(&udk.e_g2.slice(s![h_shifted, b, ..]));
+                    add_assign_vec_g2(e_prime, &e_g2);
+
                     let e_cap_g2 = &dk.e_g2.slice(s![h, b as usize, .., ..]);
                     let e_cap_s_prime = mul_mat_g2_vec_msm(e_cap_g2, &s_prime);
-
-                    let e_g2 = &udk.e_g2[udk_idx][j - 1][b];
-                    let e_new = vector_add_g2(&e_g2, &e_cap_s_prime);
-                    j_e.push(e_new);
+                    add_assign_vec_g2(e_prime, &e_cap_s_prime);
                 }
                 h_shifted += 1;
-
-                i_e.push(j_e);
             }
-
-            e_prime.push(i_e);
         }
 
         let udk_prime = UDK {
