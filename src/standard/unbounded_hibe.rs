@@ -1,8 +1,7 @@
 use bit_vec::BitVec;
 
 use crate::HIBEScheme;
-use crate::blake3::*;
-use crate::field_utils::*;
+use crate::blake3::blake3_hash_to_bits;
 use crate::standard::unbounded_affine_mac::{UnboundedAffineMAC, UnboundedAffineMACSecretKey};
 
 use crate::curve::*;
@@ -333,7 +332,7 @@ impl HIBEScheme for UnboundedHIBE {
         let tmp = G2::batch_lift(&raw_v);
         let v_g2 = Array2::from_shape_vec((p, self.k), tmp).unwrap();
 
-        let v_tilde_g2 = vector_lift_g2(&v_tilde);
+        let v_tilde_g2 = G2::batch_lift(&v_tilde);
 
         USK {
             identity,

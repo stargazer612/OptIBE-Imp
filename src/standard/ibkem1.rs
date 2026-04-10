@@ -1,6 +1,6 @@
+use crate::IBEScheme;
 use crate::blake3::*;
 use crate::standard::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
-use crate::{IBEScheme, field_utils::*};
 
 use crate::curve::*;
 use crate::nd_math::*;

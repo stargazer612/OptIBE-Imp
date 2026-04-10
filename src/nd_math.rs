@@ -3,7 +3,36 @@ pub use ndarray::*;
 use crate::curve::*;
 
 // old typedef from original scheme implementations
-//type Vector<T> = Vec<T>;
+pub type Vector<T> = Vec<T>;
+
+pub fn random_vector(mut rng: impl Rng, len: usize) -> Vector<Fr> {
+    (0..len).map(|_| Fr::rand(&mut rng)).collect()
+}
+
+pub fn vector_add(a: &Vector<Fr>, b: &Vector<Fr>) -> Vector<Fr> {
+    a.iter().zip(b.iter()).map(|(&x, &y)| x + y).collect()
+}
+
+pub fn vector_add_g2(a: &Vec<G2>, b: &Vec<G2>) -> Vec<G2> {
+    a.iter().zip(b.iter()).map(|(x, y)| *x + *y).collect()
+}
+
+pub fn vector_dot_g1(a: &Vector<Fr>, b: &Vec<G1>) -> G1 {
+    assert_eq!(a.len(), b.len());
+    let mut sum = G1::zero();
+    for i in 0..a.len() {
+        sum += b[i] * a[i];
+    }
+    sum
+}
+
+pub fn vector_zero<T: Zero + Copy>(len: usize) -> Vec<T> {
+    vec![T::zero(); len]
+}
+
+pub fn vector_dot_product(a: &Vector<Fr>, b: &Vector<Fr>) -> Fr {
+    a.iter().zip(b.iter()).map(|(x, y)| *x * *y).sum()
+}
 
 type MatrixView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 2]>, T>;
 

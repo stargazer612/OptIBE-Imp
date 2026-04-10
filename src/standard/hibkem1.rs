@@ -2,7 +2,6 @@ use bit_vec::BitVec;
 
 use crate::HIBEScheme;
 use crate::blake3::blake3_hash_to_bits;
-use crate::field_utils::*;
 use crate::standard::affine_mac_levels1::{
     AffineMacLevels1, AffineMacLevels1SecretKey, AffineMacLevels1Tag,
 };
@@ -228,7 +227,7 @@ impl HIBEScheme for HIBKEM1 {
             }
         }
 
-        let v_g2 = vector_lift_g2(&v);
+        let v_g2 = G2::batch_lift(&v);
 
         let max_h = self.max_levels * (self.max_levels + 1) * self.id_len / 2;
         let used_h = p * (p + 1) * self.id_len / 2;

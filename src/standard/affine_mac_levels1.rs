@@ -1,7 +1,6 @@
 use bit_vec::BitVec;
 
 use crate::blake3::blake3_hash_to_bits;
-use crate::field_utils::*;
 
 use crate::curve::*;
 use crate::nd_math::*;
@@ -94,7 +93,7 @@ impl AffineMacLevels1 {
 
         let s = random_vector(&mut rng, self.k);
         let t_field = mul_vec(&sk_mac.b.slice(s![.., ..]), &s);
-        let t_g2 = vector_lift_g2(&t_field);
+        let t_g2 = G2::batch_lift(&t_field);
 
         let mut u = sk_mac.x_prime.clone();
 
@@ -113,7 +112,7 @@ impl AffineMacLevels1 {
             }
         }
 
-        let u_g2 = vector_lift_g2(&u);
+        let u_g2 = G2::batch_lift(&u);
 
         AffineMacLevels1Tag {
             t_g2,
@@ -159,7 +158,7 @@ impl AffineMacLevels1 {
             }
         }
 
-        let u_expected_g2 = vector_lift_g2(&u_expected);
+        let u_expected_g2 = G2::batch_lift(&u_expected);
 
         u_expected_g2
             .iter()
