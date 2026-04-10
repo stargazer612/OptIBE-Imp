@@ -13,7 +13,7 @@ pub fn share_secret(mut rng: impl Rng, secret: Fr, n: usize) -> Vec<Fr> {
     shares
 }
 
-pub fn can_decrypt(key: &Vec<String>, ct: &Vec<String>) -> bool {
+pub fn can_decrypt(key: &[String], ct: &[String]) -> bool {
     let not_longer = key.len() <= ct.len();
     let prefix_matches = key.iter().zip(ct.iter()).all(|(x, y)| x == y);
     not_longer && prefix_matches

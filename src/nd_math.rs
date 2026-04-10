@@ -26,7 +26,7 @@ pub fn vector_add<T: Add<Output = T> + Copy>(a: &Vector<T>, b: &Vector<T>) -> Ve
     a.iter().zip(b.iter()).map(|(&x, &y)| x + y).collect()
 }
 
-pub fn vector_dot_g1(a: &Vector<Fr>, b: &Vec<G1>) -> G1 {
+pub fn vector_dot_g1(a: &Vector<Fr>, b: &[G1]) -> G1 {
     assert_eq!(a.len(), b.len());
     G1::msm(b, a)
 }
@@ -35,7 +35,7 @@ pub fn vector_dot_product(a: &Vector<Fr>, b: &Vector<Fr>) -> Fr {
     a.iter().zip(b.iter()).map(|(x, y)| *x * *y).sum()
 }
 
-pub fn mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
+pub fn mul_vec(m: &MatrixView<Fr>, v: &[Fr]) -> Vec<Fr> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
     assert_eq!(cols, v.len());
@@ -49,7 +49,7 @@ pub fn mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
 }
 
 // Computes m^T * v
-pub fn trans_mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
+pub fn trans_mul_vec(m: &MatrixView<Fr>, v: &[Fr]) -> Vec<Fr> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
     assert_eq!(rows, v.len());
@@ -75,7 +75,7 @@ pub fn mul_vec_view(m: &MatrixView<Fr>, v: &VectorView<Fr>) -> Vec<Fr> {
     res
 }
 
-pub fn mul_mat_vec_g2_msm(m: &MatrixView<Fr>, v: &Vec<G2>) -> Vec<G2> {
+pub fn mul_mat_vec_g2_msm(m: &MatrixView<Fr>, v: &[G2]) -> Vec<G2> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
     assert_eq!(cols, v.len());
@@ -90,7 +90,7 @@ pub fn mul_mat_vec_g2_msm(m: &MatrixView<Fr>, v: &Vec<G2>) -> Vec<G2> {
     res
 }
 
-pub fn mul_mat_g1_vec_msm(m: &MatrixView<G1>, v: &Vec<Fr>) -> Vec<G1> {
+pub fn mul_mat_g1_vec_msm(m: &MatrixView<G1>, v: &[Fr]) -> Vec<G1> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
     assert_eq!(cols, v.len());
@@ -105,7 +105,7 @@ pub fn mul_mat_g1_vec_msm(m: &MatrixView<G1>, v: &Vec<Fr>) -> Vec<G1> {
     res
 }
 
-pub fn mul_assign_mat_g1_vec_msm(trgt: &mut MutVectorView<G1>, m: &MatrixView<G1>, v: &Vec<Fr>) {
+pub fn mul_assign_mat_g1_vec_msm(trgt: &mut MutVectorView<G1>, m: &MatrixView<G1>, v: &[Fr]) {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
     assert_eq!(cols, v.len());
@@ -119,7 +119,7 @@ pub fn mul_assign_mat_g1_vec_msm(trgt: &mut MutVectorView<G1>, m: &MatrixView<G1
     }
 }
 
-pub fn mul_mat_g2_vec_msm(m: &MatrixView<G2>, v: &Vec<Fr>) -> Vec<G2> {
+pub fn mul_mat_g2_vec_msm(m: &MatrixView<G2>, v: &[Fr]) -> Vec<G2> {
     let rows = m.shape()[0];
     let cols = m.shape()[1];
     assert_eq!(cols, v.len());
@@ -148,7 +148,7 @@ pub fn add_assign_mat_view<T: AddAssign + Copy>(lhs: &mut MutMatrixView<T>, rhs:
     }
 }
 
-pub fn add_assign_vec_view<T: AddAssign + Copy>(lhs: &mut MutVectorView<T>, rhs: &Vec<T>) {
+pub fn add_assign_vec_view<T: AddAssign + Copy>(lhs: &mut MutVectorView<T>, rhs: &[T]) {
     let lhs_len = lhs.shape()[0];
     let rhs_len = rhs.len();
     assert_eq!(lhs_len, rhs_len);
@@ -157,7 +157,7 @@ pub fn add_assign_vec_view<T: AddAssign + Copy>(lhs: &mut MutVectorView<T>, rhs:
     }
 }
 
-pub fn add_assign_vec_view_from_view(lhs: &mut Vec<G2>, rhs: &VectorView<G2>) {
+pub fn add_assign_vec_view_from_view(lhs: &mut [G2], rhs: &VectorView<G2>) {
     let lhs_len = lhs.len();
     let rhs_len = rhs.shape()[0];
     assert_eq!(lhs_len, rhs_len);
@@ -175,7 +175,7 @@ pub fn add_assign_views_g2(lhs: &mut MutVectorView<G2>, rhs: &VectorView<G2>) {
     }
 }
 
-pub fn mul_assign_vec_fr(trgt: &mut MutVectorView<Fr>, lhs: &MatrixView<Fr>, rhs: &Vec<Fr>) {
+pub fn mul_assign_vec_fr(trgt: &mut MutVectorView<Fr>, lhs: &MatrixView<Fr>, rhs: &[Fr]) {
     let trgt_rows = trgt.shape()[0];
     let lhs_rows = lhs.shape()[0];
     let lhs_cols = lhs.shape()[1];
@@ -242,7 +242,7 @@ pub fn transpose_hcat_mul_assign(
 }
 
 // Computes z = (y^T | x^T) * m
-pub fn transpose_hcat_vec_mul(y: &Vec<Fr>, x: &Vec<Fr>, m: &MatrixView<Fr>) -> Vec<Fr> {
+pub fn transpose_hcat_vec_mul(y: &[Fr], x: &[Fr], m: &MatrixView<Fr>) -> Vec<Fr> {
     let y_len = y.len();
     let x_len = x.len();
     let m_rows = m.shape()[0];
