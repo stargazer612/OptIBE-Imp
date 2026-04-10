@@ -97,7 +97,7 @@ impl AffineMAC {
         let x_m = x_m.slice(s![.., ..]);
         let x_prime = G2::batch_lift(&sk.x_prime);
         let mut expected = mul_mat_vec_g2_msm(&x_m, &tag.t_g2);
-        expected = vector_add_g2(&expected, &x_prime);
+        expected = vector_add(&expected, &x_prime);
 
         expected.iter().zip(tag.u_g2.iter()).all(|(e, u)| e == u)
     }

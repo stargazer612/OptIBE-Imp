@@ -531,11 +531,11 @@ impl UnboundedHIBE {
 
             let d_tilde2_s =
                 mul_mat_g2_vec_msm(&dk.d_tilde_g2.slice(s![1, .., ..]), &s_tilde_prime_i);
-            u_tilde_prime_g2 = vector_add_g2(&u_tilde_prime_g2, &d_tilde2_s);
+            u_tilde_prime_g2 = vector_add(&u_tilde_prime_g2, &d_tilde2_s);
 
             let e_tilde2_s =
                 mul_mat_g2_vec_msm(&dk.e_tilde_g2.slice(s![1, .., ..]), &s_tilde_prime_i);
-            v_tilde_prime_g2 = vector_add_g2(&v_tilde_prime_g2, &e_tilde2_s);
+            v_tilde_prime_g2 = vector_add(&v_tilde_prime_g2, &e_tilde2_s);
         }
 
         usk.u_tilde_g2 = u_tilde_prime_g2;

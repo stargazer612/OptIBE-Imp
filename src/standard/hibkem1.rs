@@ -286,7 +286,7 @@ impl HIBEScheme for HIBKEM1 {
         let s_prime = vector_rand(&mut rng, self.k);
 
         let bs_prime = mul_mat_g2_vec_msm(&dk.b_g2.slice(s![.., ..]), &s_prime);
-        let t_prime_g2 = vector_add_g2(&usk.t_g2, &bs_prime);
+        let t_prime_g2 = vector_add(&usk.t_g2, &bs_prime);
 
         let mut id_prime = identity.clone();
         id_prime.push(id_extension);
@@ -313,7 +313,7 @@ impl HIBEScheme for HIBKEM1 {
                 let h = self.mac.lin_idx(i, j);
                 let d_cap_g2 = &dk.d_g2.slice(s![h, b as usize, .., ..]);
                 let d_cap_s_prime = mul_mat_g2_vec_msm(d_cap_g2, &s_prime);
-                u_prime_g2 = vector_add_g2(&u_prime_g2, &d_cap_s_prime);
+                u_prime_g2 = vector_add(&u_prime_g2, &d_cap_s_prime);
             }
         }
 
@@ -333,7 +333,7 @@ impl HIBEScheme for HIBKEM1 {
                 let h = self.mac.lin_idx(i, j);
                 let e_cap_g2 = &dk.e_g2.slice(s![h, b as usize, .., ..]);
                 let e_cap_s_prime = mul_mat_g2_vec_msm(e_cap_g2, &s_prime);
-                v_prime_g2 = vector_add_g2(&v_prime_g2, &e_cap_s_prime);
+                v_prime_g2 = vector_add(&v_prime_g2, &e_cap_s_prime);
             }
         }
 

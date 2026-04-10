@@ -1,4 +1,4 @@
-use std::ops::AddAssign;
+use std::ops::{Add, AddAssign};
 
 pub use ndarray::*;
 
@@ -22,12 +22,8 @@ pub fn vector_zero<T: Zero + Copy>(len: usize) -> Vec<T> {
     vec![T::zero(); len]
 }
 
-pub fn vector_add(a: &Vector<Fr>, b: &Vector<Fr>) -> Vector<Fr> {
+pub fn vector_add<T: Add<Output = T> + Copy>(a: &Vector<T>, b: &Vector<T>) -> Vector<T> {
     a.iter().zip(b.iter()).map(|(&x, &y)| x + y).collect()
-}
-
-pub fn vector_add_g2(a: &Vec<G2>, b: &Vec<G2>) -> Vec<G2> {
-    a.iter().zip(b.iter()).map(|(x, y)| *x + *y).collect()
 }
 
 pub fn vector_dot_g1(a: &Vector<Fr>, b: &Vec<G1>) -> G1 {
