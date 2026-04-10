@@ -435,10 +435,6 @@ impl HIBEScheme for UnboundedHIBE {
             return None;
         }
 
-        // assert_eq!(ct.c1_g1.shape()[0], p);
-        // assert_eq!(ct.c2_g1.shape()[0], p);
-        // assert_eq!(ct.c3_g1.shape()[0], p);
-
         let cap = p * 7 * self.k;
         let mut g1s = Vec::with_capacity(cap);
         let mut g2s = Vec::with_capacity(cap);
