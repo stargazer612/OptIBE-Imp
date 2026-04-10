@@ -244,7 +244,7 @@ impl HIBEScheme for HIBKEM1 {
 
                     let x_mat = &msk.sk_mac.x_matrices.slice(s![h, b, .., ..]);
                     let d_field = &mut d.slice_mut(s![h_shifted, b, ..]);
-                    mul_assign_vec_fr(d_field, &x_mat, &t_field);
+                    mul_assign_vec_fr(d_field, x_mat, &t_field);
 
                     let e_field = &mut e.slice_mut(s![h_shifted, b, ..]);
                     let y_mat = &msk.y_matrices.slice(s![h, b, .., ..]);
@@ -264,15 +264,14 @@ impl HIBEScheme for HIBKEM1 {
         let e_g2 = Array3::from_shape_vec((spare_h, 2, self.k), tmp).unwrap();
 
         let udk = UDK { d_g2, e_g2 };
-        let usk = USK {
+
+        USK {
             identity,
             t_g2,
             u_g2,
             v_g2,
             delegation_key: udk,
-        };
-
-        usk
+        }
     }
 
     fn delegate(&self, mut rng: impl Rng, mpk: &MPK, usk: &USK, id_extension: String) -> USK {
@@ -373,15 +372,14 @@ impl HIBEScheme for HIBKEM1 {
             d_g2: d_prime,
             e_g2: e_prime,
         };
-        let usk_prime = USK {
+
+        USK {
             identity: id_prime,
             t_g2: t_prime_g2,
             u_g2: u_prime_g2,
             v_g2: v_prime_g2,
             delegation_key: udk_prime,
-        };
-
-        usk_prime
+        }
     }
 
     fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: Vec<String>) -> (CT, Gt) {
@@ -461,8 +459,8 @@ impl HIBEScheme for HIBKEM1 {
 
         let cap = c0_g1.len() + c1_g1.len();
         let mut g1s = Vec::with_capacity(cap);
-        g1s.extend_from_slice(&c0_g1);
-        g1s.extend_from_slice(&c1_g1);
+        g1s.extend_from_slice(c0_g1);
+        g1s.extend_from_slice(c1_g1);
 
         let mut g2s = Vec::with_capacity(cap);
         g2s.extend_from_slice(&w_g2);
@@ -537,15 +535,14 @@ impl HIBKEM1 {
             d_g2: d_prime,
             e_g2: e_prime,
         };
-        let usk_prime = USK {
+
+        USK {
             identity: id_prime,
             t_g2: t_prime_g2,
             u_g2: u_prime_g2,
             v_g2: v_prime_g2,
             delegation_key: udk_prime,
-        };
-
-        usk_prime
+        }
     }
 }
 

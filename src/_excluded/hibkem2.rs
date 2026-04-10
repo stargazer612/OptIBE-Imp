@@ -206,7 +206,7 @@ impl HIBKEM2 {
                 let b = bit_at(bit_idx, &id_prime[msg_idx]);
 
                 let d_cap_g2 = &dk.d_g2[i - 1][j - 1][b];
-                let d_cap_s_prime = group2_matrix_vector_mul_msm(&d_cap_g2, &s_primes[i - 1]);
+                let d_cap_s_prime = group2_matrix_vector_mul_msm(d_cap_g2, &s_primes[i - 1]);
                 u_prime_g2 = vector_add_g2(&u_prime_g2, &d_cap_s_prime);
             }
         }
@@ -221,7 +221,7 @@ impl HIBKEM2 {
                 let b = bit_at(bit_idx, &id_prime[msg_idx]);
 
                 let e_cap_g2 = &dk.e_g2[i - 1][j - 1][b];
-                let e_cap_s_prime = group2_matrix_vector_mul_msm(&e_cap_g2, &s_primes[i - 1]);
+                let e_cap_s_prime = group2_matrix_vector_mul_msm(e_cap_g2, &s_primes[i - 1]);
                 v_prime_g2 = vector_add_g2(&v_prime_g2, &e_cap_s_prime);
             }
         }
@@ -258,7 +258,7 @@ impl HIBKEM2 {
                 let b = bit_at(bit_in_msg, &id[msg_idx]);
 
                 let z_i_j = &pk.z_g1[i - 1][j - 1][b];
-                z_i_sum = matrix_add(&z_i_sum, &z_i_j);
+                z_i_sum = matrix_add(&z_i_sum, z_i_j);
             }
 
             let c1_g1_i = group_matrix_vector_mul_msm(&z_i_sum, &r);
@@ -287,17 +287,15 @@ impl HIBKEM2 {
         assert_eq!(c0_g1.len(), v_u_g2.len());
         assert_eq!(c1_g1.len(), usk.t_g2.len());
 
-        let first_term: Vec<_> = (0..c0_g1.len())
-            .map(|i| (c0_g1[i].clone(), v_u_g2[i].clone()))
-            .collect();
+        let first_term: Vec<_> = (0..c0_g1.len()).map(|i| (c0_g1[i], v_u_g2[i])).collect();
 
         let mut second_term: Vec<_> = (0..c1_g1[0].len())
-            .map(|i| (c1_g1[0][i].clone(), usk.t_g2[0][i].clone()))
+            .map(|i| (c1_g1[0][i], usk.t_g2[0][i]))
             .collect();
 
         for i in 1..p {
             let level_term: Vec<_> = (0..c1_g1[i].len())
-                .map(|j| (c1_g1[i][j].clone(), usk.t_g2[i][j].clone()))
+                .map(|j| (c1_g1[i][j], usk.t_g2[i][j]))
                 .collect();
             second_term.extend(level_term);
         }

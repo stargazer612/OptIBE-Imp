@@ -36,6 +36,12 @@ pub struct CT {
 
 pub struct ACLWR {}
 
+impl Default for ACLWR {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ACLWR {
     pub fn new() -> ACLWR {
         Self {}
@@ -107,7 +113,7 @@ impl HIBEScheme for ACLWR {
         let k = g2s;
 
         USK {
-            identity: identity,
+            identity,
             k,
             k_1,
             k_2,
@@ -137,7 +143,7 @@ impl HIBEScheme for ACLWR {
         c_i_alt.truncate(n_c);
 
         let ct = CT {
-            identity: identity,
+            identity,
             c,
             c_i,
             c_i_alt,

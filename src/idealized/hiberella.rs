@@ -36,7 +36,7 @@ impl Hiberella {
     pub fn new(l_k: usize, l_c: usize) -> Hiberella {
         assert!(l_k > 0);
         assert!(l_c > 0);
-        assert!(l_k % l_c == 0);
+        assert!(l_k.is_multiple_of(l_c));
         Self { l_k, l_c }
     }
 }
@@ -72,10 +72,8 @@ impl HIBEScheme for Hiberella {
 
         let rs = sample_fr(&mut rng, m_k);
         let xids = identity.iter().map(|id| hash_to_fr(id)).collect::<Vec<_>>();
-        let bs = (0..num_bs).map(|i| hash_b(i)).collect::<Vec<_>>();
-        let b_primes = (0..num_b_primes)
-            .map(|i| hash_b_prime(i))
-            .collect::<Vec<_>>();
+        let bs = (0..num_bs).map(hash_b).collect::<Vec<_>>();
+        let b_primes = (0..num_b_primes).map(hash_b_prime).collect::<Vec<_>>();
 
         let mut sums = Vec::with_capacity(m_k);
         for (_, (l, h)) in chunks(n_k, l_k) {
@@ -127,8 +125,8 @@ impl HIBEScheme for Hiberella {
         let l_k = self.l_k;
         let l_c = self.l_c;
         let m_k = n_k.div_ceil(l_k);
-        let same_primary_bucket = n_k + 1 <= l_k * m_k;
-        let same_secondary_bucket = n_k + 1 <= l_c * n_k.div_ceil(l_c);
+        let same_primary_bucket = n_k < l_k * m_k;
+        let same_secondary_bucket = n_k < l_c * n_k.div_ceil(l_c);
 
         if same_primary_bucket {
             let m_k = (n_k + 1).div_ceil(l_k);
@@ -136,10 +134,8 @@ impl HIBEScheme for Hiberella {
             let num_b_primes = (m_k * l_k) / l_c;
 
             let rs = sample_fr(&mut rng, m_k);
-            let bs = (0..num_bs).map(|i| hash_b(i)).collect::<Vec<_>>();
-            let b_primes = (0..num_b_primes)
-                .map(|i| hash_b_prime(i))
-                .collect::<Vec<_>>();
+            let bs = (0..num_bs).map(hash_b).collect::<Vec<_>>();
+            let b_primes = (0..num_b_primes).map(hash_b_prime).collect::<Vec<_>>();
 
             let mut new_k_1 = usk.k_1 + usk.k_2_i[0] * xids[n_k];
             let mut sums = Vec::with_capacity(m_k);
@@ -197,10 +193,8 @@ impl HIBEScheme for Hiberella {
             let num_b_primes = (m_k * l_k) / l_c;
 
             let rs = sample_fr(&mut rng, m_k);
-            let bs = (0..num_bs).map(|i| hash_b(i)).collect::<Vec<_>>();
-            let b_primes = (0..num_b_primes)
-                .map(|i| hash_b_prime(i))
-                .collect::<Vec<_>>();
+            let bs = (0..num_bs).map(hash_b).collect::<Vec<_>>();
+            let b_primes = (0..num_b_primes).map(hash_b_prime).collect::<Vec<_>>();
 
             let mut sums = Vec::with_capacity(m_k);
             for (_, (l, h)) in chunks(n_k + 1, l_k) {
@@ -252,10 +246,8 @@ impl HIBEScheme for Hiberella {
         let num_bs = n_c;
         let num_b_primes = m_c;
         let xids = identity.iter().map(|id| hash_to_fr(id)).collect::<Vec<_>>();
-        let bs = (0..num_bs).map(|i| hash_b(i)).collect::<Vec<_>>();
-        let b_primes = (0..num_b_primes)
-            .map(|i| hash_b_prime(i))
-            .collect::<Vec<_>>();
+        let bs = (0..num_bs).map(hash_b).collect::<Vec<_>>();
+        let b_primes = (0..num_b_primes).map(hash_b_prime).collect::<Vec<_>>();
 
         let mut c_l = Vec::with_capacity(m_c);
         for (i, (l, h)) in chunks(n_c, l_c) {
@@ -332,7 +324,7 @@ fn hash_common_var(x: usize, y: usize) -> G1 {
     const DOMAIN_SEP: &str = "$";
     let mut hash_arg = String::new();
     hash_arg += &y.to_string();
-    hash_arg += &DOMAIN_SEP;
+    hash_arg += DOMAIN_SEP;
     hash_arg += &x.to_string();
     hash_to_g1(&hash_arg)
 }

@@ -309,11 +309,11 @@ impl HIBEScheme for UnboundedHIBE {
 
             let t_tilde_fields_i = &t_tilde_fields.slice(s![i, ..]);
             let y_tilde_0 = &msk.y_tilde.slice(s![0, .., ..]);
-            let y_tilde1_t = mul_vec_view(&y_tilde_0, t_tilde_fields_i);
+            let y_tilde1_t = mul_vec_view(y_tilde_0, t_tilde_fields_i);
             add_assign_vec_view(v, &y_tilde1_t);
 
             let y_tilde_1 = &msk.y_tilde.slice(s![1, .., ..]);
-            let y_tilde2_t = mul_vec_view(&y_tilde_1, &t_tilde_fields_i);
+            let y_tilde2_t = mul_vec_view(y_tilde_1, t_tilde_fields_i);
             v_tilde = vector_add(&v_tilde, &y_tilde2_t);
         }
 
@@ -378,7 +378,7 @@ impl HIBEScheme for UnboundedHIBE {
 
         let a = &pk.a_g1.slice(s![.., ..]);
         let r = vector_rand(&mut rng, self.k);
-        let c4_g1 = mul_mat_g1_vec_msm(&a, &r);
+        let c4_g1 = mul_mat_g1_vec_msm(a, &r);
 
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
 
@@ -389,7 +389,7 @@ impl HIBEScheme for UnboundedHIBE {
         for i in 0..p {
             let r_i = vector_rand(&mut rng, self.k);
 
-            mul_assign_mat_g1_vec_msm(&mut c2_g1.slice_mut(s![i, ..]), &a, &r_i);
+            mul_assign_mat_g1_vec_msm(&mut c2_g1.slice_mut(s![i, ..]), a, &r_i);
 
             let hm_i = blake3_hash_multi(&identity[0..i + 1], self.gamma);
 
@@ -400,7 +400,7 @@ impl HIBEScheme for UnboundedHIBE {
 
             for (j, b) in hm_i.iter().enumerate() {
                 let z_j_b = &pk.z_g1.slice(s![j, b as usize, .., ..]);
-                add_assign_mat_view(z_i_sum_tmp, &z_j_b);
+                add_assign_mat_view(z_i_sum_tmp, z_j_b);
             }
 
             let tmp = &mut c1_g1.slice_mut(s![i, ..]);

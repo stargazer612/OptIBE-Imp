@@ -180,7 +180,7 @@ impl HIBEScheme for GCTC {
         let mut new_identity = usk.identity.clone();
         new_identity.push(identity_extension.clone());
 
-        if n_k + 1 <= self.l * m_k {
+        if n_k < self.l * m_k {
             let rs = sample_fr(&mut rng, m_k);
             let new_k_1 = G2::batch_mul(mpk.b_i_g2[0], &rs)
                 .iter()
@@ -308,7 +308,7 @@ impl HIBEScheme for GCTC {
                 .map(|id| hash_to_fr(id))
                 .collect::<Vec<_>>();
             let k_3s = &usk.k_3_i[0..diff];
-            k_2_l[m_k - 1] += G2::msm(&k_3s, &xids);
+            k_2_l[m_k - 1] += G2::msm(k_3s, &xids);
         }
 
         let mut g1s = Vec::with_capacity(2 * m_k + 1);

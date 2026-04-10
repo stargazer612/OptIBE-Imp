@@ -85,7 +85,7 @@ pub fn mul_mat_vec_g2_msm(m: &MatrixView<Fr>, v: &Vec<G2>) -> Vec<G2> {
         for c in 0..cols {
             scalars.push(m[[r, c]]);
         }
-        res[r] = G2::msm(&v, &scalars);
+        res[r] = G2::msm(v, &scalars);
     }
     res
 }
@@ -100,7 +100,7 @@ pub fn mul_mat_g1_vec_msm(m: &MatrixView<G1>, v: &Vec<Fr>) -> Vec<G1> {
         for c in 0..cols {
             bases.push(m[[r, c]]);
         }
-        res[r] = G1::msm(&bases, &v);
+        res[r] = G1::msm(&bases, v);
     }
     res
 }
@@ -115,7 +115,7 @@ pub fn mul_assign_mat_g1_vec_msm(trgt: &mut MutVectorView<G1>, m: &MatrixView<G1
         for c in 0..cols {
             bases.push(m[[r, c]]);
         }
-        trgt[r] = G1::msm(&bases, &v);
+        trgt[r] = G1::msm(&bases, v);
     }
 }
 
@@ -129,7 +129,7 @@ pub fn mul_mat_g2_vec_msm(m: &MatrixView<G2>, v: &Vec<Fr>) -> Vec<G2> {
         for c in 0..cols {
             bases.push(m[[r, c]]);
         }
-        res[r] = G2::msm(&bases, &v);
+        res[r] = G2::msm(&bases, v);
     }
     res
 }

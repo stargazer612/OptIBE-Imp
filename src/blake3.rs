@@ -3,6 +3,7 @@ use blake3;
 
 use digest::{FixedOutput, FixedOutputReset, Output, OutputSizeUser, Reset, Update, typenum};
 
+#[derive(Default)]
 pub struct Blake3(blake3::Hasher);
 
 pub fn blake3_hash(input: &String, num_bits: usize) -> BitVec {
@@ -27,21 +28,13 @@ pub fn blake3_hash_multi(inputs: &[String], num_bits: usize) -> BitVec {
 
 impl Blake3 {
     pub fn hash(&self, input: &[u8]) -> [u8; 32] {
-        blake3::hash(input).as_bytes().clone()
-    }
-}
-
-impl Default for Blake3 {
-    fn default() -> Self {
-        Self {
-            0: blake3::Hasher::default(),
-        }
+        *blake3::hash(input).as_bytes()
     }
 }
 
 impl Clone for Blake3 {
     fn clone(&self) -> Self {
-        Self { 0: self.0.clone() }
+        Self(self.0.clone())
     }
 }
 
@@ -53,7 +46,7 @@ impl Update for Blake3 {
 
 impl FixedOutput for Blake3 {
     fn finalize_into(self, out: &mut Output<Self>) {
-        let hash = self.0.finalize().as_bytes().clone();
+        let hash = *self.0.finalize().as_bytes();
         for i in 0..32 {
             out[i] = hash[i];
         }

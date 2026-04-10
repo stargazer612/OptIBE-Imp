@@ -26,7 +26,7 @@ impl AffineMacLevels2 {
         assert!(k > 0, "k must be positive");
         assert!(max_levels > 0, "max_levels must be positive");
         assert!(
-            identity_len > 0 && identity_len % 8 == 0,
+            identity_len > 0 && identity_len.is_multiple_of(8),
             "identity_len must be positive and divisible by 8"
         );
         Self {

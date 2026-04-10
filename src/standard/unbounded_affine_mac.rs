@@ -120,12 +120,12 @@ impl UnboundedAffineMAC {
             let u_i = &mut u_fields.slice_mut(s![i, ..]);
             for (j, b) in h_i.iter().enumerate() {
                 let x_j_b = &sk.x_matrices.slice(s![j, b as usize, .., ..]);
-                let x_t = mul_vec_view(x_j_b, &t_i);
+                let x_t = mul_vec_view(x_j_b, t_i);
                 add_assign_vec_view(u_i, &x_t);
             }
 
             let sk_x_tilde_0 = &sk.x_tilde.slice(s![0, .., ..]);
-            let x_tilde = mul_vec_view(&sk_x_tilde_0, &t_tilde_i);
+            let x_tilde = mul_vec_view(sk_x_tilde_0, t_tilde_i);
             add_assign_vec_view(u_i, &x_tilde);
         }
 
@@ -149,7 +149,7 @@ impl UnboundedAffineMAC {
         let sk_x_tilde_1 = &sk.x_tilde.slice(s![1, .., ..]);
         for i in 0..p {
             let t_tilde_i = &t_tilde_fields.slice(s![i, ..]);
-            let tmp = mul_vec_view(&sk_x_tilde_1, &t_tilde_i);
+            let tmp = mul_vec_view(sk_x_tilde_1, t_tilde_i);
             u_tilde = vector_add(&u_tilde, &tmp);
         }
 

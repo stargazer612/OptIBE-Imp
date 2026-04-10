@@ -88,10 +88,7 @@ impl IBKEM2 {
 
         let m_g1 = matrix_lift_g1(&m_matrix);
 
-        let z_matrices_g1: Vec<Matrix<G1>> = z_matrices
-            .iter()
-            .map(|matrix| matrix_lift_g1(&matrix))
-            .collect();
+        let z_matrices_g1: Vec<Matrix<G1>> = z_matrices.iter().map(matrix_lift_g1).collect();
 
         let z_prime_vectors_g1 = matrix_lift_g1(&z_prime_vectors);
 
@@ -131,13 +128,13 @@ impl IBKEM2 {
             let b = bit_at(i, &identity);
             let y_i = &sk.y_matrices[2 * i + b];
 
-            let y_i_t = matrix_vector_mul(&y_i, &tag.t_field);
+            let y_i_t = matrix_vector_mul(y_i, &tag.t_field);
             v_field = vector_add(&v_field, &y_i_t);
         }
 
         // Specialized to l_prime = 0 and f'_0(m) = 1 based on the MAC we use
         let y_prime = &sk.y_prime_vectors[0];
-        v_field = vector_add(&v_field, &y_prime);
+        v_field = vector_add(&v_field, y_prime);
 
         let v_g2 = vector_lift_g2(&v_field);
 
@@ -168,13 +165,13 @@ impl IBKEM2 {
         for i in 0..self.msg_len {
             let b = bit_at(i, &identity);
             let z_i = &pk.z_matrices[2 * i + b];
-            z_i_sum = matrix_add(&z_i_sum, &z_i);
+            z_i_sum = matrix_add(&z_i_sum, z_i);
         }
         let c1_g1 = group_matrix_vector_mul_msm(&z_i_sum, &r);
 
         // Specialized to l_prime = 0 and f'_0(m) = 1 based on the MAC we use
         let z_prime = &pk.z_prime_vectors[0];
-        let k_g1 = vector_dot_g1(&r, &z_prime);
+        let k_g1 = vector_dot_g1(&r, z_prime);
 
         let k_gt = pairing(k_g1, G2::generator());
 
@@ -231,13 +228,9 @@ impl IBKEM2 {
         assert_eq!(c0_g1.len(), w_g2.len());
         assert_eq!(c1_g1.len(), usk.t_g2.len());
 
-        let first_term: Vec<_> = (0..c0_g1.len())
-            .map(|i| (c0_g1[i].clone(), w_g2[i].clone()))
-            .collect();
+        let first_term: Vec<_> = (0..c0_g1.len()).map(|i| (c0_g1[i], w_g2[i])).collect();
 
-        let second_term: Vec<_> = (0..c1_g1.len())
-            .map(|i| (c1_g1[i].clone(), usk.t_g2[i].clone()))
-            .collect();
+        let second_term: Vec<_> = (0..c1_g1.len()).map(|i| (c1_g1[i], usk.t_g2[i])).collect();
 
         Some(multi_pairing_pairs(&first_term) / multi_pairing_pairs(&second_term))
     }

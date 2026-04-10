@@ -148,7 +148,7 @@ impl IBEScheme for IBKEM1 {
         let v_g2 = G2::batch_lift(&v_field);
 
         USK {
-            identity: identity,
+            identity,
             t_g2: tag.t_g2,
             u_g2: tag.u_g2,
             v_g2,
@@ -188,7 +188,7 @@ impl IBEScheme for IBKEM1 {
     }
 
     fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
-        if &usk.identity != &ct.identity {
+        if usk.identity != ct.identity {
             return None;
         }
 
@@ -204,8 +204,8 @@ impl IBEScheme for IBKEM1 {
 
         let cap = c0_g1.len() + c1_g1.len();
         let mut g1s = Vec::with_capacity(cap);
-        g1s.extend_from_slice(&c0_g1);
-        g1s.extend_from_slice(&c1_g1);
+        g1s.extend_from_slice(c0_g1);
+        g1s.extend_from_slice(c1_g1);
 
         let mut g2s = Vec::with_capacity(cap);
         g2s.extend_from_slice(&w_g2);

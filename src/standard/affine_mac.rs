@@ -69,7 +69,7 @@ impl AffineMAC {
         let t_field = mul_vec(&b, &s);
 
         let x_m = &x_m.slice(s![.., ..]);
-        let mut u_field = mul_vec(&x_m, &t_field);
+        let mut u_field = mul_vec(x_m, &t_field);
         u_field = vector_add(&u_field, &sk.x_prime);
 
         let t_g2 = G2::batch_lift(&t_field);

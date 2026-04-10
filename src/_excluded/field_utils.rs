@@ -183,15 +183,15 @@ pub fn matrix_transpose<T: Zero + Copy>(matrix: &Matrix<T>) -> Matrix<T> {
 }
 
 pub fn group_matrix_vector_mul_msm(matrix_g1: &Matrix<G1>, vector: &Vector<Fr>) -> Vec<G1> {
-    matrix_g1.iter().map(|row| G1::msm(&row, &vector)).collect()
+    matrix_g1.iter().map(|row| G1::msm(row, vector)).collect()
 }
 
 pub fn group2_matrix_vector_mul_msm(matrix_g2: &Matrix<G2>, vector: &Vector<Fr>) -> Vec<G2> {
-    matrix_g2.iter().map(|row| G2::msm(&row, &vector)).collect()
+    matrix_g2.iter().map(|row| G2::msm(row, vector)).collect()
 }
 
 pub fn matrix_vector_g2_mul_msm(matrix: &Matrix<Fr>, vector_g2: &Vec<G2>) -> Vec<G2> {
-    matrix.iter().map(|row| G2::msm(&vector_g2, &row)).collect()
+    matrix.iter().map(|row| G2::msm(vector_g2, row)).collect()
 }
 
 pub fn g1_matrix_field_multiply(left_g1: &Matrix<G1>, right_field: &Matrix<Fr>) -> Matrix<G1> {
@@ -209,7 +209,7 @@ pub fn g1_matrix_field_multiply(left_g1: &Matrix<G1>, right_field: &Matrix<Fr>) 
             let mut sum = G1::zero();
             for k in 0..cols_left {
                 let scaled = left_g1[i][k] * right_field[k][j];
-                sum = sum + scaled;
+                sum += scaled;
             }
             result[i][j] = sum;
         }

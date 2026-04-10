@@ -49,7 +49,7 @@ impl AffineMAC {
         let mut x_m = matrix_zero(2 * self.k, self.k);
         for (i, b) in msg_bits.iter().enumerate() {
             let x_i = &sk.x_matrices[2 * i + b as usize];
-            x_m = matrix_add(&x_m, &x_i);
+            x_m = matrix_add(&x_m, x_i);
         }
 
         let s = random_vector(&mut rng, self.k);
@@ -75,7 +75,7 @@ impl AffineMAC {
         let mut x_m = matrix_zero(2 * self.k, self.k);
         for (i, b) in msg_bits.iter().enumerate() {
             let x_i = &sk.x_matrices[2 * i + b as usize];
-            x_m = matrix_add(&x_m, &x_i);
+            x_m = matrix_add(&x_m, x_i);
         }
 
         let x_prime = vector_lift_g2(&sk.x_prime);

@@ -62,7 +62,7 @@ impl HIBEScheme for HiberlaEnc {
         let mut k_1 = G1::generator() * msk.alpha;
         for (i, (l, h)) in chunks(n_k, self.l) {
             let r = rs[i];
-            let mut b_prime_l: G1 = hash_common_var(2, i).into();
+            let mut b_prime_l: G1 = hash_common_var(2, i);
             // TODO: maybe one could use MSM for the loop? A bit tricky, since size is not constant/known?
             for j in l..h {
                 let xid = hash_to_fr(&identity[j]);
@@ -99,7 +99,7 @@ impl HIBEScheme for HiberlaEnc {
         let m_c = n_c.div_ceil(self.l);
         let mut c_i = Vec::with_capacity(m_c);
         for (i, (l, h)) in chunks(n_c, self.l) {
-            let mut b_prime_l: G1 = hash_common_var(2, i).into();
+            let mut b_prime_l: G1 = hash_common_var(2, i);
             // TODO: maybe one could use MSM for the loop? A bit tricky, since size is not constant/known?
             for j in l..h {
                 let xid = hash_to_fr(&identity[j]);
@@ -134,11 +134,11 @@ impl HIBEScheme for HiberlaEnc {
         let mut new_identity = usk.identity.clone();
         new_identity.push(identity_extension.clone());
 
-        if n_k + 1 <= self.l * m_k {
+        if n_k < self.l * m_k {
             let xid = hash_to_fr(&identity_extension);
             let mut new_k_1 = usk.k_1 + usk.k_2[0] * xid;
             for (i, (l, h)) in chunks(n_k + 1, self.l) {
-                let mut b_prime_l: G1 = hash_common_var(2, i).into();
+                let mut b_prime_l: G1 = hash_common_var(2, i);
                 let r = rs[i];
                 // TODO: maybe one could use MSM for the loop? A bit tricky, since size is not constant/known?
                 for j in l..h {
@@ -163,7 +163,7 @@ impl HIBEScheme for HiberlaEnc {
             let mut new_k_check = usk.k_check.clone();
             for i in 0..m_k {
                 let r = rs[i];
-                new_k_check[i] = new_k_check[i] + g2 * r;
+                new_k_check[i] += g2 * r;
             }
 
             USK {
@@ -175,7 +175,7 @@ impl HIBEScheme for HiberlaEnc {
         } else {
             let mut new_k_1 = usk.k_1;
             for (i, (l, h)) in chunks(n_k + 1, self.l) {
-                let mut b_prime_l: G1 = hash_common_var(2, i).into();
+                let mut b_prime_l: G1 = hash_common_var(2, i);
                 let r = rs[i];
                 // TODO: maybe one could use MSM for the loop? A bit tricky, since size is not constant/known?
                 for j in l..h {
@@ -198,7 +198,7 @@ impl HIBEScheme for HiberlaEnc {
             let mut new_k_check = usk.k_check.clone();
             for i in 0..m_k {
                 let r = rs[i];
-                new_k_check[i] = new_k_check[i] + g2 * r;
+                new_k_check[i] += g2 * r;
             }
             new_k_check.push(g2 * rs[m_k]);
 
@@ -227,7 +227,7 @@ impl HIBEScheme for HiberlaEnc {
         // 1) n_c > n_k and
         // 2) user identity has a partially filled partition (i.e. n_k % l != 0)
         let mut k_prime_1 = usk.k_1;
-        if n_k < n_c && n_k % self.l != 0 {
+        if n_k < n_c && !n_k.is_multiple_of(self.l) {
             let x_k = n_k % self.l;
             let x_c;
             if m_c - m_k >= 1 {
@@ -236,7 +236,7 @@ impl HIBEScheme for HiberlaEnc {
                 // ct_id: A.B.C|D.E.F|G
                 // extension: A.B.C|D -> A.B.C|D.E.F
                 x_c = self.l;
-            } else if n_c % self.l == 0 {
+            } else if n_c.is_multiple_of(self.l) {
                 // Example (l=3):
                 // user_id: A
                 // ct_id: A.B.C
@@ -271,7 +271,7 @@ fn hash_common_var(i: usize, j: usize) -> G1 {
     const DOMAIN_SEP: &str = "$";
     let mut hash_arg = String::new();
     hash_arg += &j.to_string();
-    hash_arg += &DOMAIN_SEP;
+    hash_arg += DOMAIN_SEP;
     hash_arg += &i.to_string();
     hash_to_g1(&hash_arg)
 }

@@ -23,6 +23,12 @@ pub struct CT {
 
 pub struct BF {}
 
+impl Default for BF {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BF {
     pub fn new() -> BF {
         Self {}
@@ -54,7 +60,7 @@ impl IBEScheme for BF {
         let k = G1::msm(&[G1::generator(), bid], &[msk.alpha, r]);
 
         USK {
-            identity: identity,
+            identity,
             r: G2::lift(r),
             k,
         }
@@ -65,7 +71,7 @@ impl IBEScheme for BF {
         let bid = hash_to_g1(&identity);
 
         let ct = CT {
-            identity: identity,
+            identity,
             s: G2::lift(s),
             c: bid * s,
         };
@@ -73,7 +79,7 @@ impl IBEScheme for BF {
     }
 
     fn decrypt(&self, usk: &USK, ct: &CT) -> Option<Gt> {
-        if &usk.identity != &ct.identity {
+        if usk.identity != ct.identity {
             return None;
         }
 

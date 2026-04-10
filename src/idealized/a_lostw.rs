@@ -25,6 +25,12 @@ pub struct CT {
 
 pub struct ALOSTW {}
 
+impl Default for ALOSTW {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ALOSTW {
     pub fn new() -> ALOSTW {
         Self {}
@@ -150,7 +156,7 @@ fn hash_common_var(arg: &str, idx: usize) -> G1 {
     const DOMAIN_SEP: &str = "$";
     let mut hash_arg = String::new();
     hash_arg += arg;
-    hash_arg += &DOMAIN_SEP;
+    hash_arg += DOMAIN_SEP;
     hash_arg += &idx.to_string();
     hash_to_g1(&hash_arg)
 }

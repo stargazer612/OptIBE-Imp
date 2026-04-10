@@ -115,7 +115,7 @@ impl HIBEScheme for HiberlaDec {
         let mut new_identity = usk.identity.clone();
         new_identity.push(identity_extension.clone());
 
-        if n_k + 1 <= self.l * m_k {
+        if n_k < self.l * m_k {
             let xid = hash_to_fr(&identity_extension);
             let mut new_k_1 = usk.k_1 + usk.k_2_0[0] + usk.k_2_1[0] * xid;
             for i in 0..n_k + 1 {
@@ -146,7 +146,7 @@ impl HIBEScheme for HiberlaDec {
             let mut new_k_check = usk.k_check.clone();
             for i in 0..m_k {
                 let r = rs[i];
-                new_k_check[i] = new_k_check[i] + g2 * r;
+                new_k_check[i] += g2 * r;
             }
 
             USK {
@@ -182,7 +182,7 @@ impl HIBEScheme for HiberlaDec {
             let mut new_k_check = usk.k_check.clone();
             for i in 0..m_k {
                 let r = rs[i];
-                new_k_check[i] = new_k_check[i] + g2 * r;
+                new_k_check[i] += g2 * r;
             }
             new_k_check.push(g2 * rs[m_k]);
 
@@ -271,7 +271,7 @@ fn hash_common_var(i: usize, j: usize) -> G1 {
     const DOMAIN_SEP: &str = "$";
     let mut hash_arg = String::new();
     hash_arg += &j.to_string();
-    hash_arg += &DOMAIN_SEP;
+    hash_arg += DOMAIN_SEP;
     hash_arg += &i.to_string();
     hash_to_g1(&hash_arg)
 }
