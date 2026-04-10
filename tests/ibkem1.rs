@@ -1,34 +1,20 @@
-use ibe_schemes::*;
+mod common;
+pub use common::*;
+
+use ibe_schemes::standard::ibkem1::IBKEM1;
 
 #[test]
-fn test_ibkem1_ok() {
+fn ibkem1_ok() {
     let k = 2;
     let msg_len = 128;
-    let ibkem = IBKEM1::new(k, msg_len);
-    let (pk, sk) = ibkem.setup();
-
-    let (_, identity) = generate_email_and_hash_identity(128);
-
-    let usk = ibkem.extract(&sk, &identity);
-    let (ct, k) = ibkem.encrypt(&pk, &identity);
-    let k_dec = ibkem.decrypt(&usk, &ct);
-
-    assert_eq!(k_dec, k)
+    let scheme = IBKEM1::new(k, msg_len);
+    test_ibe_decrypt_ok(scheme, "ABCDEFG", "ABCDEFG");
 }
 
 #[test]
-fn test_ibkem1_fail() {
+fn ibkem1_fail() {
     let k = 2;
     let msg_len = 128;
-    let ibkem = IBKEM1::new(k, msg_len);
-    let (pk, sk) = ibkem.setup();
-
-    let (_, identity) = generate_email_and_hash_identity(128);
-    let (ct, k) = ibkem.encrypt(&pk, &identity);
-
-    let (_, new_identity) = generate_email_and_hash_identity(128);
-    let new_usk = ibkem.extract(&sk, &new_identity);
-    let k_dec = ibkem.decrypt(&new_usk, &ct);
-
-    assert_ne!(k_dec, k);
+    let scheme = IBKEM1::new(k, msg_len);
+    test_ibe_decrypt_fail(scheme, "ABCDEF", "ABCDEFG");
 }

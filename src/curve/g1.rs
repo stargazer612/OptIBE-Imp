@@ -7,6 +7,8 @@ use ark_ec::CurveGroup;
 use ark_ec::PrimeGroup;
 use ark_ec::ScalarMul;
 use ark_ec::VariableBaseMSM;
+use ark_ff::BigInteger;
+use ark_ff::PrimeField;
 use ark_ff::UniformRand;
 use ark_ff::Zero;
 
@@ -14,14 +16,20 @@ use rand::Rng;
 
 pub use ark_bls12_381::G1Affine;
 
-#[derive(Default, Copy, Clone, PartialEq)]
+#[derive(Default, Copy, Clone, PartialEq, Debug)]
 pub struct G1(pub ark_bls12_381::G1Projective);
 
-impl G1 {
-    pub fn zero() -> G1 {
+impl Zero for G1 {
+    fn zero() -> G1 {
         G1(ark_bls12_381::G1Projective::zero())
     }
 
+    fn is_zero(&self) -> bool {
+        self.0.is_zero()
+    }
+}
+
+impl G1 {
     pub fn generator() -> G1 {
         G1(ark_bls12_381::G1Projective::generator())
     }
@@ -71,6 +79,16 @@ impl G1 {
 
     pub fn double(&self) -> G1 {
         G1(self.0.double())
+    }
+
+    pub fn serialize_x(&self) -> Vec<u8> {
+        let affine = self.0.into_affine();
+        affine.x.into_bigint().to_bytes_le()
+    }
+
+    pub fn serialize_y(&self) -> Vec<u8> {
+        let affine = self.0.into_affine();
+        affine.y.into_bigint().to_bytes_le()
     }
 }
 

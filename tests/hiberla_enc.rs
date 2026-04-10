@@ -1,7 +1,7 @@
 mod common;
 pub use common::*;
 
-use ibe_schemes::pes::hiberla_enc::HiberlaEnc;
+use ibe_schemes::_excluded::hiberla_enc::HiberlaEnc;
 
 #[test]
 fn hiberla_enc_minimal_ok() {

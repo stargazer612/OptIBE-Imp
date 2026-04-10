@@ -320,6 +320,26 @@ pub fn bench_g1_batch_mul(c: &mut Criterion) {
     group.finish();
 }
 
+fn rand_string(len: usize) -> String {
+    let mut rng = thread_rng();
+    let chars = b"abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    (0..len)
+        .map(|_| chars[rng.gen_range(0..chars.len())] as char)
+        .collect()
+}
+
+pub fn bench_g1_hash(c: &mut Criterion) {
+    let str_len = 10;
+    c.bench_function("g1_fdh", |b| {
+        b.iter_batched(
+            || rand_string(str_len),
+            |x| hash_to_g1(&x),
+            BatchSize::SmallInput,
+        )
+    });
+}
+
 pub fn bench_g2_rand(c: &mut Criterion) {
     let mut rng = thread_rng();
     c.bench_function("g2_rand", |b| b.iter(|| G2::rand(&mut rng)));
@@ -700,6 +720,7 @@ criterion_group!(
     bench_g1_affine_scalar_mul,
     bench_g1_msm,
     bench_g1_batch_mul,
+    bench_g1_hash,
     bench_g2_rand,
     bench_g2_affine_rand,
     bench_g2_to_affine,

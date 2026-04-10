@@ -1,0 +1,356 @@
+use std::ops::Add;
+
+// use rand::thread_rng;
+
+use crate::curve::*;
+
+pub type Matrix<T> = Vec<Vec<T>>;
+pub type Vector<T> = Vec<T>;
+
+pub fn random_field_element(mut rng: impl Rng) -> Fr {
+    // let mut rng = thread_rng();
+    Fr::rand(&mut rng)
+}
+
+pub fn random_vector(mut rng: impl Rng, len: usize) -> Vector<Fr> {
+    (0..len).map(|_| random_field_element(&mut rng)).collect()
+}
+
+pub fn random_matrix(mut rng: impl Rng, rows: usize, cols: usize) -> Matrix<Fr> {
+    (0..rows).map(|_| random_vector(&mut rng, cols)).collect()
+}
+
+pub fn matrix_vector_mul(matrix: &Matrix<Fr>, vector: &Vector<Fr>) -> Vector<Fr> {
+    matrix
+        .iter()
+        .map(|row| {
+            row.iter()
+                .zip(vector.iter())
+                .map(|(&a, &b)| a * b)
+                .fold(Fr::zero(), |acc, x| acc + x)
+        })
+        .collect()
+}
+
+pub fn vector_matrix_mul(vector: &Vector<Fr>, matrix: &Matrix<Fr>) -> Vector<Fr> {
+    assert_eq!(vector.len(), matrix.len());
+
+    (0..matrix[0].len())
+        .map(|j| {
+            vector
+                .iter()
+                .zip(matrix.iter())
+                .map(|(&v_i, row_i)| v_i * row_i[j])
+                .fold(Fr::zero(), |acc, x| acc + x)
+        })
+        .collect()
+}
+
+pub fn vector_add(a: &Vector<Fr>, b: &Vector<Fr>) -> Vector<Fr> {
+    a.iter().zip(b.iter()).map(|(&x, &y)| x + y).collect()
+}
+
+pub fn vector_dot_product(a: &Vector<Fr>, b: &Vector<Fr>) -> Fr {
+    a.iter().zip(b.iter()).map(|(x, y)| *x * *y).sum()
+}
+
+pub fn vector_add_g1(a: &Vec<G1>, b: &Vec<G1>) -> Vec<G1> {
+    a.iter().zip(b.iter()).map(|(x, y)| *x + *y).collect()
+}
+
+pub fn vector_add_g2(a: &Vec<G2>, b: &Vec<G2>) -> Vec<G2> {
+    a.iter().zip(b.iter()).map(|(x, y)| *x + *y).collect()
+}
+
+pub fn vector_dot_g1(a: &Vector<Fr>, b: &Vec<G1>) -> G1 {
+    assert_eq!(a.len(), b.len());
+    let mut sum = G1::zero();
+    for i in 0..a.len() {
+        sum += b[i] * a[i];
+    }
+    sum
+}
+
+pub fn scalar_vector_mul(scalar: Fr, vector: &Vector<Fr>) -> Vector<Fr> {
+    vector.iter().map(|&x| scalar * x).collect()
+}
+
+pub fn matrix_multiply(a: &Matrix<Fr>, b: &Matrix<Fr>) -> Matrix<Fr> {
+    let rows_a = a.len();
+    let cols_a = a[0].len();
+    let cols_b = b[0].len();
+    assert_eq!(cols_a, b.len());
+
+    let mut result = matrix_zero::<Fr>(rows_a, cols_b);
+    for i in 0..rows_a {
+        for j in 0..cols_b {
+            for k in 0..cols_a {
+                result[i][j] += a[i][k] * b[k][j];
+            }
+        }
+    }
+    result
+}
+
+pub fn matrix_multiply_scalar(a: &Matrix<G1>, x: Fr) -> Matrix<G1> {
+    assert!(!a.is_empty());
+    assert!(!a[0].is_empty());
+    let rows = a.len();
+    let cols = a[0].len();
+    let mut result = matrix_zero::<G1>(rows, cols);
+    for i in 0..rows {
+        for j in 0..cols {
+            result[i][j] = a[i][j] * x;
+        }
+    }
+    result
+}
+
+pub fn matrix_add<T: Zero + Copy + Add>(a: &Matrix<T>, b: &Matrix<T>) -> Matrix<T> {
+    let rows_a = a.len();
+    let cols_a = a[0].len();
+    let rows_b = b.len();
+    let cols_b = b[0].len();
+    assert_eq!(rows_a, rows_b);
+    assert_eq!(cols_a, cols_b);
+
+    let mut result = matrix_zero::<T>(rows_a, cols_a);
+    for i in 0..rows_a {
+        for j in 0..cols_a {
+            result[i][j] = a[i][j] + b[i][j];
+        }
+    }
+    result
+}
+
+pub fn matrix_zero<T: Zero + Copy>(rows: usize, cols: usize) -> Matrix<T> {
+    vec![vec![T::zero(); cols]; rows]
+}
+
+pub fn vector_zero<T: Zero + Copy>(len: usize) -> Vec<T> {
+    vec![T::zero(); len]
+}
+
+pub fn vector_lift_g1(v: &Vector<Fr>) -> Vec<G1> {
+    v.iter().map(|&e| G1::lift(e)).collect()
+}
+
+pub fn vector_lift_g2(v: &Vector<Fr>) -> Vec<G2> {
+    v.iter().map(|&e| G2::lift(e)).collect()
+}
+
+pub fn matrix_lift_g1(m: &Matrix<Fr>) -> Matrix<G1> {
+    m.iter()
+        .map(|row| row.iter().map(|&e| G1::lift(e)).collect())
+        .collect()
+}
+
+pub fn matrix_lift_g2(m: &Matrix<Fr>) -> Matrix<G2> {
+    m.iter()
+        .map(|row| row.iter().map(|&e| G2::lift(e)).collect())
+        .collect()
+}
+
+pub fn matrix_concat<T: Copy>(a: &Matrix<T>, b: &Matrix<T>) -> Matrix<T> {
+    assert_eq!(a.len(), b.len());
+    let mut result = Vec::with_capacity(a.len());
+    for i in 0..a.len() {
+        let mut row = a[i].clone();
+        row.extend_from_slice(&b[i]);
+        result.push(row);
+    }
+    result
+}
+
+pub fn vector_concat(a: &Vector<Fr>, b: &Vector<Fr>) -> Vector<Fr> {
+    let mut result = a.clone();
+    result.extend_from_slice(b);
+    result
+}
+
+pub fn matrix_transpose<T: Zero + Copy>(matrix: &Matrix<T>) -> Matrix<T> {
+    assert!(!matrix.is_empty());
+
+    let rows = matrix.len();
+    let cols = matrix[0].len();
+    let mut result = matrix_zero::<T>(cols, rows);
+    for i in 0..rows {
+        for j in 0..cols {
+            result[j][i] = matrix[i][j];
+        }
+    }
+    result
+}
+
+pub fn group_matrix_vector_mul_msm(matrix_g1: &Matrix<G1>, vector: &Vector<Fr>) -> Vec<G1> {
+    matrix_g1.iter().map(|row| G1::msm(row, vector)).collect()
+}
+
+pub fn group2_matrix_vector_mul_msm(matrix_g2: &Matrix<G2>, vector: &Vector<Fr>) -> Vec<G2> {
+    matrix_g2.iter().map(|row| G2::msm(row, vector)).collect()
+}
+
+pub fn matrix_vector_g2_mul_msm(matrix: &Matrix<Fr>, vector_g2: &Vec<G2>) -> Vec<G2> {
+    matrix.iter().map(|row| G2::msm(vector_g2, row)).collect()
+}
+
+pub fn g1_matrix_field_multiply(left_g1: &Matrix<G1>, right_field: &Matrix<Fr>) -> Matrix<G1> {
+    let rows_left = left_g1.len();
+    let cols_left = left_g1[0].len();
+    let rows_right = right_field.len();
+    let cols_right = right_field[0].len();
+
+    assert_eq!(cols_left, rows_right);
+
+    let mut result = matrix_zero::<G1>(rows_left, cols_right);
+
+    for i in 0..rows_left {
+        for j in 0..cols_right {
+            let mut sum = G1::zero();
+            for k in 0..cols_left {
+                let scaled = left_g1[i][k] * right_field[k][j];
+                sum += scaled;
+            }
+            result[i][j] = sum;
+        }
+    }
+
+    result
+}
+
+pub fn matrix_transpose_vector_mul(matrix: &Matrix<Fr>, vector: &Vector<Fr>) -> Vector<Fr> {
+    assert!(!matrix.is_empty());
+    let rows = matrix.len();
+    let cols = matrix[0].len();
+    assert_eq!(rows, vector.len());
+
+    let mut result = vec![Fr::zero(); cols];
+    for j in 0..cols {
+        for i in 0..rows {
+            result[j] += matrix[i][j] * vector[i];
+        }
+    }
+    result
+}
+
+pub fn matrix_concat_multiply(a: &Matrix<Fr>, b: &Matrix<Fr>, c: &Matrix<Fr>) -> Matrix<Fr> {
+    assert_eq!(a.len(), b.len());
+    let rows = a.len();
+    let cols_a = a[0].len();
+    let cols_b = b[0].len();
+    let cols_c = c[0].len();
+    assert_eq!(cols_a + cols_b, c.len());
+
+    let mut result = matrix_zero::<Fr>(rows, cols_c);
+    for i in 0..rows {
+        for j in 0..cols_c {
+            for k in 0..cols_a {
+                result[i][j] += a[i][k] * c[k][j];
+            }
+            for k in 0..cols_b {
+                result[i][j] += b[i][k] * c[cols_a + k][j];
+            }
+        }
+    }
+    result
+}
+
+pub fn group_matrix_transpose_vector_mul_msm(
+    matrix_g1: &Matrix<G1>,
+    vector: &Vector<Fr>,
+) -> Vec<G1> {
+    assert!(!matrix_g1.is_empty());
+    assert!(!matrix_g1[0].is_empty());
+    let rows = matrix_g1.len();
+    let cols = matrix_g1[0].len();
+    assert_eq!(rows, vector.len(), "Matrix rows must equal vector length");
+
+    let mut result = Vec::with_capacity(cols);
+
+    for j in 0..cols {
+        let mut bases = Vec::with_capacity(rows);
+        let mut scalars = Vec::with_capacity(rows);
+
+        for i in 0..rows {
+            bases.push(matrix_g1[i][j]);
+            scalars.push(vector[i]);
+        }
+
+        result.push(G1::msm(&bases, &scalars));
+    }
+
+    result
+}
+
+pub fn matrix_multiply_lift_g2(left: &Matrix<Fr>, right: &Matrix<Fr>) -> Matrix<G2> {
+    let rows_left = left.len();
+    let cols_left = left[0].len();
+    let cols_right = right[0].len();
+    assert_eq!(
+        cols_left,
+        right.len(),
+        "Matrix dimensions must match for multiplication"
+    );
+
+    let mut result = matrix_zero::<G2>(rows_left, cols_right);
+
+    for i in 0..rows_left {
+        for j in 0..cols_right {
+            let mut sum = Fr::zero();
+            for k in 0..cols_left {
+                sum += left[i][k] * right[k][j];
+            }
+            result[i][j] = G2::lift(sum);
+        }
+    }
+
+    result
+}
+
+pub fn matrix_transpose_multiply_lift_g1(left: &Matrix<Fr>, right: &Matrix<Fr>) -> Matrix<G1> {
+    let rows_left = left.len();
+    let rows_result = left[0].len();
+    let cols_result = right[0].len();
+
+    assert_eq!(
+        rows_left,
+        right.len(),
+        "Transposed left columns must match right rows"
+    );
+    let mut result = matrix_zero::<G1>(rows_result, cols_result);
+
+    for i in 0..rows_result {
+        for j in 0..cols_result {
+            let mut sum = Fr::zero();
+            for k in 0..rows_left {
+                sum += left[k][i] * right[k][j];
+            }
+            result[i][j] = G1::lift(sum);
+        }
+    }
+    result
+}
+
+pub fn g1_matrix_transpose_multiply(left_g1: &Matrix<G1>, right_field: &Matrix<Fr>) -> Matrix<G1> {
+    let rows_left = left_g1.len();
+    let rows_result = left_g1[0].len();
+    let cols_result = right_field[0].len();
+
+    assert_eq!(
+        left_g1.len(),
+        right_field.len(),
+        "Transposed left columns must match right rows"
+    );
+    let mut result = matrix_zero::<G1>(rows_result, cols_result);
+
+    for i in 0..rows_result {
+        for j in 0..cols_result {
+            let mut sum = G1::zero();
+            for k in 0..rows_left {
+                sum += left_g1[k][i] * right_field[k][j];
+            }
+            result[i][j] = sum;
+        }
+    }
+    result
+}

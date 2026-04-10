@@ -1,7 +1,7 @@
 mod common;
 pub use common::*;
 
-use ibe_schemes::pes::a_lostw::ALOSTW;
+use ibe_schemes::idealized::a_lostw::ALOSTW;
 
 #[test]
 fn alostw_minimal_ok() {
