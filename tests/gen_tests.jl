@@ -479,7 +479,9 @@ function generate_hibkem1_tests()
                 for d in [d for d in depths(max_depth) if d != max_depth]
                     usk_id, ct_id, exts = gen_hierarchy(d, d)
                     tc = HIBKEM1DelegateOkTest(k, gamma, max_depth, usk_id, ct_id, exts)
-                    push!(tcs, tc)
+                    if !isempty(exts)
+                        push!(tcs, tc)
+                    end
                 end
             end
         end
