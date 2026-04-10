@@ -73,7 +73,7 @@ impl AffineMacLevels1 {
         let max_h = self.max_levels * (self.max_levels + 1) * self.id_len / 2;
         let x_matrices =
             Array4::from_shape_simple_fn((max_h, 2, self.k, 3 * self.k), || Fr::rand(&mut rng));
-        let x_prime = random_vector(&mut rng, self.k);
+        let x_prime = vector_rand(&mut rng, self.k);
 
         AffineMacLevels1SecretKey {
             b,
@@ -91,7 +91,7 @@ impl AffineMacLevels1 {
         let p = msgs.len();
         assert!(p > 0 && p <= self.max_levels, "Invalid depth p");
 
-        let s = random_vector(&mut rng, self.k);
+        let s = vector_rand(&mut rng, self.k);
         let t_field = mul_vec(&sk_mac.b.slice(s![.., ..]), &s);
         let t_g2 = G2::batch_lift(&t_field);
 

@@ -44,7 +44,7 @@ impl AffineMAC {
         let b = Array2::from_shape_simple_fn((k, k), || Fr::rand(&mut rng));
         let x_matrices =
             Array4::from_shape_simple_fn((self.msg_len, 2, 2 * k, k), || Fr::rand(&mut rng));
-        let x_prime = random_vector(&mut rng, 2 * k);
+        let x_prime = vector_rand(&mut rng, 2 * k);
 
         SecretKey {
             b,
@@ -64,7 +64,7 @@ impl AffineMAC {
             add_assign_fr(x_m, x_i);
         }
 
-        let s = random_vector(&mut rng, self.k);
+        let s = vector_rand(&mut rng, self.k);
         let b = sk.b.slice(s![.., ..]);
         let t_field = mul_vec(&b, &s);
 

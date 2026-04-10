@@ -2,11 +2,22 @@ pub use ndarray::*;
 
 use crate::curve::*;
 
-// old typedef from original scheme implementations
 pub type Vector<T> = Vec<T>;
 
-pub fn random_vector(mut rng: impl Rng, len: usize) -> Vector<Fr> {
+type MatrixView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 2]>, T>;
+
+type MutMatrixView<'a, T> = ArrayBase<ViewRepr<&'a mut T>, Dim<[usize; 2]>, T>;
+
+type VectorView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 1]>, T>;
+
+type MutVectorView<'a, T> = ArrayBase<ViewRepr<&'a mut T>, Dim<[usize; 1]>, T>;
+
+pub fn vector_rand(mut rng: impl Rng, len: usize) -> Vector<Fr> {
     (0..len).map(|_| Fr::rand(&mut rng)).collect()
+}
+
+pub fn vector_zero<T: Zero + Copy>(len: usize) -> Vec<T> {
+    vec![T::zero(); len]
 }
 
 pub fn vector_add(a: &Vector<Fr>, b: &Vector<Fr>) -> Vector<Fr> {
@@ -26,21 +37,9 @@ pub fn vector_dot_g1(a: &Vector<Fr>, b: &Vec<G1>) -> G1 {
     sum
 }
 
-pub fn vector_zero<T: Zero + Copy>(len: usize) -> Vec<T> {
-    vec![T::zero(); len]
-}
-
 pub fn vector_dot_product(a: &Vector<Fr>, b: &Vector<Fr>) -> Fr {
     a.iter().zip(b.iter()).map(|(x, y)| *x * *y).sum()
 }
-
-type MatrixView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 2]>, T>;
-
-type MutMatrixView<'a, T> = ArrayBase<ViewRepr<&'a mut T>, Dim<[usize; 2]>, T>;
-
-type VectorView<'a, T> = ArrayBase<ViewRepr<&'a T>, Dim<[usize; 1]>, T>;
-
-type MutVectorView<'a, T> = ArrayBase<ViewRepr<&'a mut T>, Dim<[usize; 1]>, T>;
 
 pub fn mul_vec(m: &MatrixView<Fr>, v: &Vec<Fr>) -> Vec<Fr> {
     let rows = m.shape()[0];

@@ -156,7 +156,7 @@ impl HIBEScheme for HIBKEM1 {
             }
         }
 
-        let y_prime = random_vector(&mut rng, self.k);
+        let y_prime = vector_rand(&mut rng, self.k);
         let z_field = transpose_hcat_vec_mul(&y_prime, &sk_mac.x_prime, &a.slice(s![.., ..]));
         let z_prime_g1 = G1::batch_lift(&z_field);
 
@@ -283,7 +283,7 @@ impl HIBEScheme for HIBKEM1 {
         let dk = &mpk.delegation_key;
         let udk = &usk.delegation_key;
 
-        let s_prime = random_vector(&mut rng, self.k);
+        let s_prime = vector_rand(&mut rng, self.k);
 
         let bs_prime = mul_mat_g2_vec_msm(&dk.b_g2.slice(s![.., ..]), &s_prime);
         let t_prime_g2 = vector_add_g2(&usk.t_g2, &bs_prime);
@@ -388,7 +388,7 @@ impl HIBEScheme for HIBKEM1 {
         let p = identity.len();
         assert!(p > 0 && p <= self.max_levels);
 
-        let r = random_vector(&mut rng, self.k);
+        let r = vector_rand(&mut rng, self.k);
         let c0_g1 = mul_mat_g1_vec_msm(&pk.a_g1.slice(s![.., ..]), &r);
 
         let n = 3 * self.k;

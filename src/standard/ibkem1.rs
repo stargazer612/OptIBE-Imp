@@ -99,7 +99,7 @@ impl IBEScheme for IBKEM1 {
         }
 
         // specialized to l_prime = 0 based on the MAC we use
-        let y_prime = random_vector(&mut rng, k);
+        let y_prime = vector_rand(&mut rng, k);
         let z_prime = transpose_hcat_vec_mul(&y_prime, &mac_sk.x_prime, m);
 
         let (raw_m, offset) = m_matrix.into_raw_vec_and_offset();
@@ -158,7 +158,7 @@ impl IBEScheme for IBKEM1 {
     fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: String) -> (CT, Gt) {
         let id_bits = blake3_hash(&identity, self.msg_len);
 
-        let r = random_vector(&mut rng, self.k);
+        let r = vector_rand(&mut rng, self.k);
         let m = pk.m_matrix.slice(s![.., ..]);
         let c0_g1 = mul_mat_g1_vec_msm(&m, &r);
 

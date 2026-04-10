@@ -80,7 +80,7 @@ impl UnboundedAffineMAC {
 
         let x_tilde = Array3::from_shape_simple_fn((2, self.k, 2 * self.k), || Fr::rand(&mut rng));
 
-        let x_prime = random_vector(&mut rng, self.k);
+        let x_prime = vector_rand(&mut rng, self.k);
 
         UnboundedAffineMACSecretKey {
             b,
@@ -103,13 +103,13 @@ impl UnboundedAffineMAC {
         let mut t_tilde_fields = Array2::from_elem((p, 2 * self.k), Fr::zero());
 
         for i in 0..p {
-            let s_i = random_vector(&mut rng, self.k);
+            let s_i = vector_rand(&mut rng, self.k);
             let b = &sk.b.slice(s![.., ..]);
             let t_i = &mut t_fields.slice_mut(s![i, ..]);
             mul_assign_vec_fr(t_i, b, &s_i);
             let t_i = &t_fields.slice(s![i, ..]);
 
-            let s_tilde_i = random_vector(&mut rng, self.k);
+            let s_tilde_i = vector_rand(&mut rng, self.k);
             let b_tilde = &sk.b_tilde.slice(s![.., ..]);
             let t_tilde_i = &mut t_tilde_fields.slice_mut(s![i, ..]);
             mul_assign_vec_fr(t_tilde_i, b_tilde, &s_tilde_i);
@@ -178,13 +178,13 @@ impl UnboundedAffineMAC {
             return false;
         }
 
-        let h_tilde = random_vector(&mut rng, self.k);
+        let h_tilde = vector_rand(&mut rng, self.k);
 
         // contains h and h0 and h0_tilde in interleaved order
         let mut hs = Vec::with_capacity(6 * p * self.k);
 
         for i in 0..p {
-            let h_i = random_vector(&mut rng, self.k);
+            let h_i = vector_rand(&mut rng, self.k);
 
             let h_bits = blake3_hash_multi(&msgs[0..i + 1], self.gamma);
             let mut h0_i = vector_zero::<Fr>(3 * self.k);

@@ -207,7 +207,7 @@ impl HIBEScheme for UnboundedHIBE {
             mul_assign_mat_fr(e_tilde, y_tilde, b_tilde);
         }
 
-        let y_prime = random_vector(&mut rng, self.k);
+        let y_prime = vector_rand(&mut rng, self.k);
         let z_prime_field =
             transpose_hcat_vec_mul(&y_prime, &sk_mac.x_prime, &a_matrix.slice(s![.., ..]));
         let z_prime_g1 = G1::batch_lift(&z_prime_field);
@@ -377,7 +377,7 @@ impl HIBEScheme for UnboundedHIBE {
         let p = identity.len();
 
         let a = &pk.a_g1.slice(s![.., ..]);
-        let r = random_vector(&mut rng, self.k);
+        let r = vector_rand(&mut rng, self.k);
         let c4_g1 = mul_mat_g1_vec_msm(&a, &r);
 
         let k_g1 = vector_dot_g1(&r, &pk.z_prime_g1);
@@ -387,7 +387,7 @@ impl HIBEScheme for UnboundedHIBE {
         let mut c3_g1 = Array2::from_elem((p, 2 * self.k), G1::zero());
 
         for i in 0..p {
-            let r_i = random_vector(&mut rng, self.k);
+            let r_i = vector_rand(&mut rng, self.k);
 
             mul_assign_mat_g1_vec_msm(&mut c2_g1.slice_mut(s![i, ..]), &a, &r_i);
 
@@ -498,8 +498,8 @@ impl UnboundedHIBE {
         let mut v_tilde_prime_g2 = usk.v_tilde_g2.clone();
 
         for i in 0..p {
-            let s_prime_i = random_vector(&mut rng, self.k);
-            let s_tilde_prime_i = random_vector(&mut rng, self.k);
+            let s_prime_i = vector_rand(&mut rng, self.k);
+            let s_tilde_prime_i = vector_rand(&mut rng, self.k);
 
             let b_s = mul_mat_g2_vec_msm(&dk.b_g2.slice(s![.., ..]), &s_prime_i);
             let t_prime_i = &mut usk.t_g2.slice_mut(s![i, ..]);
