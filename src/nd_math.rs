@@ -28,11 +28,7 @@ pub fn vector_add<T: Add<Output = T> + Copy>(a: &Vector<T>, b: &Vector<T>) -> Ve
 
 pub fn vector_dot_g1(a: &Vector<Fr>, b: &Vec<G1>) -> G1 {
     assert_eq!(a.len(), b.len());
-    let mut sum = G1::zero();
-    for i in 0..a.len() {
-        sum += b[i] * a[i];
-    }
-    sum
+    G1::msm(b, a)
 }
 
 pub fn vector_dot_product(a: &Vector<Fr>, b: &Vector<Fr>) -> Fr {
