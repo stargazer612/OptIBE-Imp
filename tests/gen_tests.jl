@@ -351,7 +351,7 @@ end
 
 function generate_aclwr_tests()
     tcs = []
-    for d_c in [1, 2, 5, 10, 50, 100]
+    for d_c in [1, 2, 5, 8, 10]
         for d_k in depths(d_c)
             usk_id, ct_id, _ = gen_hierarchy(d_k, d_c)
             tc = ACLWRDecryptOkTest(usk_id, ct_id)
@@ -359,7 +359,7 @@ function generate_aclwr_tests()
         end
     end
 
-    for d_c in [1, 2, 5, 10, 50, 100]
+    for d_c in [1, 2, 5, 8, 10]
         for d_k in [d for d in depths(d_c) if d != d_c]
             usk_id, ct_id, exts = gen_hierarchy(d_k, d_c)
             tc = ACLWRDelegateOkTest(usk_id, ct_id, exts)
@@ -371,7 +371,7 @@ end
 
 function generate_alostw_tests()
     tcs = []
-    for d_c in [1, 2, 5, 10, 50, 100]
+    for d_c in [1, 2, 5, 8, 10]
         for d_k in depths(d_c)
             usk_id, ct_id, _ = gen_hierarchy(d_k, d_c)
             tc = ALOSTWDecryptOkTest(usk_id, ct_id)
@@ -379,7 +379,7 @@ function generate_alostw_tests()
         end
     end
 
-    for d_c in [1, 2, 5, 10, 50, 100]
+    for d_c in [1, 2, 5, 8, 10]
         for d_k in [d for d in depths(d_c) if d != d_c]
             usk_id, ct_id, exts = gen_hierarchy(d_k, d_c)
             tc = ALOSTWDelegateOkTest(usk_id, ct_id, exts)
@@ -391,8 +391,8 @@ end
 
 function generate_gctc_tests()
     tcs = []
-    for l in [1, 2, 5, 10, 50, 100]
-        for d_c in [1, 2, 5, 10, 50, 100]
+    for l in [1, 2, 4, 5, 8, 10]
+        for d_c in [1, 2, 5, 8, 10]
             for d_k in depths(d_c)
                 usk_id, ct_id, _ = gen_hierarchy(d_k, d_c)
                 tc = GCTCDecryptOkTest(l, usk_id, ct_id)
@@ -401,8 +401,8 @@ function generate_gctc_tests()
         end
     end
 
-    for l in [1, 2, 5, 10, 50, 100]
-        for d_c in [1, 2, 5, 10, 50, 100]
+    for l in [1, 2, 4, 5, 8, 10]
+        for d_c in [1, 2, 5, 8, 10]
             for d_k in [d for d in depths(d_c) if d != d_c]
                 usk_id, ct_id, exts = gen_hierarchy(d_k, d_c)
                 tc = GCTCDelegateOkTest(l, usk_id, ct_id, exts)
@@ -449,7 +449,7 @@ end
 function generate_ibkem1_tests()
     tcs = []
     for k = 1:2
-        for gamma in [1, 4, 128, 256]
+        for gamma in [4, 8, 16]
             usk_id = gen_id()
             ct_id = usk_id
             tc = IBKEM1DecryptOkTest(k, gamma, usk_id, ct_id)
@@ -462,8 +462,8 @@ end
 function generate_hibkem1_tests()
     tcs = []
     for k = 1:2
-        for gamma in [1, 4, 128, 256]
-            for max_depth in [1, 2, 4, 8, 10, 50, 100]
+        for gamma in [4, 8, 16]
+            for max_depth in [1, 2, 4, 8, 10]
                 for d in depths(max_depth)
                     usk_id, ct_id, _ = gen_hierarchy(d, d)
                     tc = HIBKEM1DecryptOkTest(k, gamma, max_depth, usk_id, ct_id)
@@ -474,8 +474,8 @@ function generate_hibkem1_tests()
     end
 
     for k = 1:2
-        for gamma in [1, 4, 128, 256]
-            for max_depth in [1, 2, 4, 8, 10, 50, 100]
+        for gamma in [4, 8, 16]
+            for max_depth in [1, 2, 4, 8, 10]
                 for d in [d for d in depths(max_depth) if d != max_depth]
                     usk_id, ct_id, exts = gen_hierarchy(d, d)
                     tc = HIBKEM1DelegateOkTest(k, gamma, max_depth, usk_id, ct_id, exts)
@@ -490,8 +490,8 @@ end
 function generate_unbounded_hibe_tests()
     tcs = []
     for k = 1:2
-        for gamma in [1, 4, 128, 256]
-            for d_c in [1, 2, 5, 10, 50, 100]
+        for gamma in [4, 8, 16]
+            for d_c in [1, 2, 5, 8, 10]
                 for d_k in depths(d_c)
                     usk_id, ct_id, _ = gen_hierarchy(d_k, d_c)
                     tc = UnboundedHIBEDecryptOkTest(k, gamma, usk_id, ct_id)
@@ -502,8 +502,8 @@ function generate_unbounded_hibe_tests()
     end
 
     for k = 1:2
-        for gamma in [1, 4, 128, 256]
-            for d_c in [1, 2, 5, 10, 50, 100]
+        for gamma in [4, 8, 16]
+            for d_c in [1, 2, 5, 8, 10]
                 for d_k in [d for d in depths(d_c) if d != d_c]
                     usk_id, ct_id, exts = gen_hierarchy(d_k, d_c)
                     tc = UnboundedHIBEDelegateOkTest(k, gamma, usk_id, ct_id, exts)

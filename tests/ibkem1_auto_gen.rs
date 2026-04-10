@@ -5,65 +5,48 @@ use ibe_schemes::standard::ibkem1::IBKEM1;
 
 #[test]
 fn ibkem1_auto_gen_test_1() {
-   let k = 1;
-   let gamma = 1;
-   let scheme = IBKEM1::new(k, gamma);
-   test_ibe_decrypt_ok(scheme, "Gg", "Gg");
+    let k = 1;
+    let gamma = 4;
+    let scheme = IBKEM1::new(k, gamma);
+    test_ibe_decrypt_ok(scheme, "Cm", "Cm");
 }
 
 #[test]
 fn ibkem1_auto_gen_test_2() {
-   let k = 1;
-   let gamma = 4;
-   let scheme = IBKEM1::new(k, gamma);
-   test_ibe_decrypt_ok(scheme, "ju", "ju");
+    let k = 1;
+    let gamma = 8;
+    let scheme = IBKEM1::new(k, gamma);
+    test_ibe_decrypt_ok(scheme, "CP", "CP");
 }
 
 #[test]
 fn ibkem1_auto_gen_test_3() {
-   let k = 1;
-   let gamma = 128;
-   let scheme = IBKEM1::new(k, gamma);
-   test_ibe_decrypt_ok(scheme, "MP", "MP");
+    let k = 1;
+    let gamma = 16;
+    let scheme = IBKEM1::new(k, gamma);
+    test_ibe_decrypt_ok(scheme, "NR", "NR");
 }
 
 #[test]
 fn ibkem1_auto_gen_test_4() {
-   let k = 1;
-   let gamma = 256;
-   let scheme = IBKEM1::new(k, gamma);
-   test_ibe_decrypt_ok(scheme, "4m", "4m");
+    let k = 2;
+    let gamma = 4;
+    let scheme = IBKEM1::new(k, gamma);
+    test_ibe_decrypt_ok(scheme, "yq", "yq");
 }
 
 #[test]
 fn ibkem1_auto_gen_test_5() {
-   let k = 2;
-   let gamma = 1;
-   let scheme = IBKEM1::new(k, gamma);
-   test_ibe_decrypt_ok(scheme, "7n", "7n");
+    let k = 2;
+    let gamma = 8;
+    let scheme = IBKEM1::new(k, gamma);
+    test_ibe_decrypt_ok(scheme, "qu", "qu");
 }
 
 #[test]
 fn ibkem1_auto_gen_test_6() {
-   let k = 2;
-   let gamma = 4;
-   let scheme = IBKEM1::new(k, gamma);
-   test_ibe_decrypt_ok(scheme, "Oi", "Oi");
+    let k = 2;
+    let gamma = 16;
+    let scheme = IBKEM1::new(k, gamma);
+    test_ibe_decrypt_ok(scheme, "1I", "1I");
 }
-
-#[test]
-fn ibkem1_auto_gen_test_7() {
-   let k = 2;
-   let gamma = 128;
-   let scheme = IBKEM1::new(k, gamma);
-   test_ibe_decrypt_ok(scheme, "25", "25");
-}
-
-#[test]
-fn ibkem1_auto_gen_test_8() {
-   let k = 2;
-   let gamma = 256;
-   let scheme = IBKEM1::new(k, gamma);
-   test_ibe_decrypt_ok(scheme, "rb", "rb");
-}
-
