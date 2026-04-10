@@ -444,9 +444,8 @@ impl HIBEScheme for HIBKEM1 {
         };
 
         if usk.identity.len() < ct.identity.len() {
-            let mut rng = rand::thread_rng();
             for depth in usk.identity.len()..ct.identity.len() {
-                usk = self.delegate(&mut rng, mpk, &usk, ct.identity[depth].clone())
+                usk = self.delegate_no_rand(mpk, &usk, ct.identity[depth].clone())
             }
         }
 
@@ -473,6 +472,81 @@ impl HIBEScheme for HIBKEM1 {
         }
 
         Some(multi_pairing(&g1s, &g2s))
+    }
+}
+
+impl HIBKEM1 {
+    fn delegate_no_rand(&self, _mpk: &MPK, usk: &USK, id_extension: String) -> USK {
+        let identity = usk.identity.clone();
+        let p = identity.len();
+        assert!(p > 0 && p < self.max_levels);
+
+        let udk = &usk.delegation_key;
+
+        let t_prime_g2 = usk.t_g2.clone();
+
+        let mut id_prime = identity.clone();
+        id_prime.push(id_extension);
+
+        let mut id_bits = BitVec::with_capacity(p * self.id_len);
+        id_prime
+            .iter()
+            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
+            .for_each(|mut bv| id_bits.append(&mut bv));
+
+        let mut u_prime_g2 = usk.u_g2.clone();
+        let num_j = (p + 1) * self.id_len;
+        for j in 1..=num_j {
+            let b = id_bits[j - 1];
+            let h = self.mac.lin_idx(1, j);
+            add_assign_vec_g2_from_view(&mut u_prime_g2, &udk.d_g2.slice(s![h, b as usize, ..]));
+        }
+
+        let mut v_prime_g2 = usk.v_g2.clone();
+        let num_j_p1 = (p + 1) * self.id_len;
+        for j in 1..=num_j_p1 {
+            let b = id_bits[j - 1];
+            let h = self.mac.lin_idx(1, j);
+            add_assign_vec_g2_from_view(&mut v_prime_g2, &udk.e_g2.slice(s![h, b as usize, ..]));
+        }
+
+        //udk
+        let max_h = self.max_levels * (self.max_levels + 1) * self.id_len / 2;
+        let used_h = (p + 1) * (p + 2) * self.id_len / 2;
+        let spare_h = max_h - used_h;
+        let mut d_prime = Array3::from_elem((spare_h, 2, self.k), G2::zero());
+        let mut e_prime = Array3::from_elem((spare_h, 2, self.k), G2::zero());
+
+        let mut h_shifted = (p + 1) * self.id_len;
+        for i in (p + 2)..=self.max_levels {
+            let num_j = i * self.id_len;
+            for j in 1..=num_j {
+                for b in 0..=1 {
+                    let h = self.mac.lin_idx(i, j);
+                    let h_prime = h - used_h;
+                    let d_prime = &mut d_prime.slice_mut(s![h_prime, b, ..]);
+                    add_assign_views_g2(d_prime, &udk.d_g2.slice(s![h_shifted, b, ..]));
+
+                    let e_prime = &mut e_prime.slice_mut(s![h_prime, b, ..]);
+                    add_assign_views_g2(e_prime, &udk.e_g2.slice(s![h_shifted, b, ..]));
+                }
+                h_shifted += 1;
+            }
+        }
+
+        let udk_prime = UDK {
+            d_g2: d_prime,
+            e_g2: e_prime,
+        };
+        let usk_prime = USK {
+            identity: id_prime,
+            t_g2: t_prime_g2,
+            u_g2: u_prime_g2,
+            v_g2: v_prime_g2,
+            delegation_key: udk_prime,
+        };
+
+        usk_prime
     }
 }
 
