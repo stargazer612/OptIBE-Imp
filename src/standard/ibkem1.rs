@@ -132,7 +132,7 @@ impl IBEScheme for IBKEM1 {
     fn keygen(&self, mut rng: impl Rng, sk: &MSK, identity: String) -> USK {
         let tag = self.mac.tag(&mut rng, &sk.mac_sk, identity.clone());
 
-        let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        let id_bits = blake3_hash(&identity, self.msg_len);
 
         // f_i(m) is specialized to the MAC we use
         let mut v_field = vector_zero::<Fr>(self.k);
@@ -156,7 +156,7 @@ impl IBEScheme for IBKEM1 {
     }
 
     fn encrypt(&self, mut rng: impl Rng, pk: &MPK, identity: String) -> (CT, Gt) {
-        let id_bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        let id_bits = blake3_hash(&identity, self.msg_len);
 
         let r = random_vector(&mut rng, self.k);
         let m = pk.m_matrix.slice(s![.., ..]);

@@ -1,6 +1,4 @@
-use bit_vec::BitVec;
-
-use crate::blake3::*;
+use crate::blake3::blake3_hash_multi;
 
 use crate::curve::*;
 use crate::nd_math::*;
@@ -93,14 +91,6 @@ impl UnboundedAffineMAC {
         }
     }
 
-    fn hash(&self, msgs: &[String]) -> BitVec {
-        let mut bytes = Vec::new();
-        for m in msgs {
-            bytes.extend_from_slice(m.as_bytes());
-        }
-        blake3_hash_to_bits(&bytes, self.gamma)
-    }
-
     pub fn tag(
         &self,
         mut rng: impl Rng,
@@ -126,7 +116,7 @@ impl UnboundedAffineMAC {
 
             let t_tilde_i = &t_tilde_fields.slice(s![i, ..]);
 
-            let h_i = self.hash(&msgs[0..i + 1]);
+            let h_i = blake3_hash_multi(&msgs[0..i + 1], self.gamma);
             let u_i = &mut u_fields.slice_mut(s![i, ..]);
             for (j, b) in h_i.iter().enumerate() {
                 let x_j_b = &sk.x_matrices.slice(s![j, b as usize, .., ..]);
@@ -196,7 +186,7 @@ impl UnboundedAffineMAC {
         for i in 0..p {
             let h_i = random_vector(&mut rng, self.k);
 
-            let h_bits = self.hash(&msgs[0..i + 1]);
+            let h_bits = blake3_hash_multi(&msgs[0..i + 1], self.gamma);
             let mut h0_i = vector_zero::<Fr>(3 * self.k);
             for (j, b) in h_bits.iter().enumerate() {
                 let x_j_b = &sk.x_matrices.slice(s![j, b as usize, .., ..]);

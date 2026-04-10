@@ -1,7 +1,7 @@
 use bit_vec::BitVec;
 
 use crate::HIBEScheme;
-use crate::blake3::blake3_hash_to_bits;
+use crate::blake3::blake3_hash;
 use crate::standard::affine_mac_levels1::{
     AffineMacLevels1, AffineMacLevels1SecretKey, AffineMacLevels1Tag,
 };
@@ -215,7 +215,7 @@ impl HIBEScheme for HIBKEM1 {
         let mut id_bits = BitVec::with_capacity(p * self.id_len);
         identity
             .iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
+            .map(|m| blake3_hash(m, self.id_len))
             .for_each(|mut bv| id_bits.append(&mut bv));
 
         for i in 1..=p {
@@ -296,7 +296,7 @@ impl HIBEScheme for HIBKEM1 {
         let mut id_bits = BitVec::with_capacity(p * self.id_len);
         id_prime
             .iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
+            .map(|m| blake3_hash(m, self.id_len))
             .for_each(|mut bv| id_bits.append(&mut bv));
 
         let num_j = (p + 1) * self.id_len;
@@ -397,7 +397,7 @@ impl HIBEScheme for HIBKEM1 {
         let mut id_bits = BitVec::with_capacity(p * self.id_len);
         identity
             .iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
+            .map(|m| blake3_hash(m, self.id_len))
             .for_each(|mut bv| id_bits.append(&mut bv));
 
         for i in 1..=p {
@@ -490,7 +490,7 @@ impl HIBKEM1 {
         let mut id_bits = BitVec::with_capacity(p * self.id_len);
         id_prime
             .iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
+            .map(|m| blake3_hash(m, self.id_len))
             .for_each(|mut bv| id_bits.append(&mut bv));
 
         let mut u_prime_g2 = usk.u_g2.clone();

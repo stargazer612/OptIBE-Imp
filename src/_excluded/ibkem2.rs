@@ -122,7 +122,7 @@ impl IBKEM2 {
     ) -> IBKEM2UserSecretKey {
         let tag = self.mac.tag(&mut rng, &sk.mac_sk, String::from(identity));
 
-        let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        let bits = blake3_hash(&String::from(identity), self.msg_len);
         let identity = bits.to_bytes();
 
         // f_i(m) is specialized to the MAC we use
@@ -155,7 +155,7 @@ impl IBKEM2 {
         // identity: &[u8],
         identity: &str,
     ) -> (IBKEM2Ciphertext, Gt) {
-        let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        let bits = blake3_hash(&String::from(identity), self.msg_len);
         let identity = bits.to_bytes();
 
         let r = random_vector(&mut rng, self.k);
@@ -203,7 +203,7 @@ impl IBKEM2 {
         identity: &str,
         ciphertext: &IBKEM2Ciphertext,
     ) -> Option<Gt> {
-        let bits = blake3_hash_to_bits(identity.as_bytes(), self.msg_len);
+        let bits = blake3_hash(&String::from(identity), self.msg_len);
         let identity = bits.to_bytes();
 
         let crs = &pk.crs;

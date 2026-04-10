@@ -1,6 +1,6 @@
 use bit_vec::BitVec;
 
-use crate::blake3::blake3_hash_to_bits;
+use crate::blake3::blake3_hash;
 
 use crate::curve::*;
 use crate::nd_math::*;
@@ -99,7 +99,7 @@ impl AffineMacLevels1 {
 
         let mut msgs_bits = BitVec::with_capacity(p * self.id_len);
         msgs.iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
+            .map(|m| blake3_hash(m, self.id_len))
             .for_each(|mut bv| msgs_bits.append(&mut bv));
 
         for i in 1..=p {
@@ -145,7 +145,7 @@ impl AffineMacLevels1 {
 
         let mut msgs_bits = BitVec::with_capacity(p * self.id_len);
         msgs.iter()
-            .map(|m| blake3_hash_to_bits(m.as_bytes(), self.id_len))
+            .map(|m| blake3_hash(m, self.id_len))
             .for_each(|mut bv| msgs_bits.append(&mut bv));
 
         for i in 1..=p {

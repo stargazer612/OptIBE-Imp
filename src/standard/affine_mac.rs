@@ -1,4 +1,4 @@
-use crate::blake3::blake3_hash_to_bits;
+use crate::blake3::blake3_hash;
 
 use crate::curve::*;
 use crate::nd_math::*;
@@ -55,7 +55,7 @@ impl AffineMAC {
 
     pub fn tag(&self, mut rng: impl Rng, sk: &SecretKey, msg: String) -> Tag {
         let k = self.k;
-        let msg_bits = blake3_hash_to_bits(msg.as_bytes(), self.msg_len);
+        let msg_bits = blake3_hash(&msg, self.msg_len);
 
         let mut x_m = Array2::from_elem((2 * k, k), Fr::zero());
         for (i, b) in msg_bits.iter().enumerate() {
@@ -85,7 +85,7 @@ impl AffineMAC {
     pub fn verify(&self, sk: &SecretKey, msg: String, tag: &Tag) -> bool {
         let k = self.k;
         assert_eq!(tag.u_g2.len(), 2 * k);
-        let msg_bits = blake3_hash_to_bits(msg.as_bytes(), self.msg_len);
+        let msg_bits = blake3_hash(&msg, self.msg_len);
 
         let mut x_m = Array2::from_elem((2 * k, k), Fr::zero());
         for (i, b) in msg_bits.iter().enumerate() {

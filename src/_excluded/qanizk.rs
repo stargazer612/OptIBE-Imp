@@ -123,6 +123,14 @@ impl QANIZK {
         result
     }
 
+    fn blake3_hash_bytes(&self, input: &[u8], num_bits: usize) -> BitVec {
+        assert!(num_bits <= 256);
+        let hash_bytes = Blake3::default().hash(input);
+        let mut bits = BitVec::from_bytes(&hash_bytes);
+        bits.truncate(num_bits);
+        bits
+    }
+
     pub fn prove(
         &self,
         mut rng: impl Rng,
@@ -135,7 +143,7 @@ impl QANIZK {
         let t1_g1 = group_matrix_vector_mul_msm(&crs.b_g1, &s);
 
         let hash_input = self.hash_tag_c0_t1(tag, c0_g1, &t1_g1);
-        let tau = blake3_hash_to_bits(&hash_input, self.lambda);
+        let tau = self.blake3_hash_bytes(&hash_input, self.lambda);
 
         let r_mk = group_matrix_transpose_vector_mul_msm(&crs.mk_g1, &r);
         let s_b_k_tau = self.compute_s_times_b_k_tau(&s, &crs.b_kjb_g1, &tau);
@@ -167,7 +175,7 @@ impl QANIZK {
         let u1_g1 = &pi.u1_g1;
 
         let hash_input = self.hash_tag_c0_t1(tag, c0_g1, t1_g1);
-        let tau = blake3_hash_to_bits(&hash_input, self.lambda);
+        let tau = self.blake3_hash_bytes(&hash_input, self.lambda);
 
         assert_eq!(u1_g1.len(), self.k + 1);
         assert_eq!(t1_g1.len(), self.k);

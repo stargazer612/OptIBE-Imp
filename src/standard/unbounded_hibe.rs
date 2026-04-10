@@ -1,7 +1,5 @@
-use bit_vec::BitVec;
-
 use crate::HIBEScheme;
-use crate::blake3::blake3_hash_to_bits;
+use crate::blake3::blake3_hash_multi;
 use crate::standard::unbounded_affine_mac::{UnboundedAffineMAC, UnboundedAffineMACSecretKey};
 
 use crate::curve::*;
@@ -149,14 +147,6 @@ impl UnboundedHIBE {
             gamma,
             mac: UnboundedAffineMAC::new(k, gamma),
         }
-    }
-
-    fn hash(&self, msgs: &[String]) -> BitVec {
-        let mut bytes = Vec::new();
-        for m in msgs {
-            bytes.extend_from_slice(m.as_bytes());
-        }
-        blake3_hash_to_bits(&bytes, self.gamma)
     }
 }
 
@@ -308,7 +298,7 @@ impl HIBEScheme for UnboundedHIBE {
         let mut v_tilde = msk.y_prime.clone();
 
         for i in 0..p {
-            let hm_i = self.hash(&identity[0..i + 1]);
+            let hm_i = blake3_hash_multi(&identity[0..i + 1], self.gamma);
             let v = &mut v.slice_mut(s![i, ..]);
             for (j, b) in hm_i.iter().enumerate() {
                 let y_j_b = &msk.y_matrices.slice(s![j, b as usize, .., ..]);
@@ -401,7 +391,7 @@ impl HIBEScheme for UnboundedHIBE {
 
             mul_assign_mat_g1_vec_msm(&mut c2_g1.slice_mut(s![i, ..]), &a, &r_i);
 
-            let hm_i = self.hash(&identity[0..i + 1]);
+            let hm_i = blake3_hash_multi(&identity[0..i + 1], self.gamma);
 
             let rows = 3 * self.k;
             let cols = self.k;
@@ -519,7 +509,7 @@ impl UnboundedHIBE {
             let t_tilde_prime_i = &mut usk.t_tilde_g2.slice_mut(s![i, ..]);
             add_assign_vec_g2(t_tilde_prime_i, &b_tilde_s);
 
-            let hid_i = self.hash(&identity[0..i + 1]);
+            let hid_i = blake3_hash_multi(&identity[0..i + 1], self.gamma);
 
             let u_i_prime = &mut usk.u_g2.slice_mut(s![i, ..]);
             for (j, b) in hid_i.iter().enumerate() {
