@@ -46,11 +46,10 @@ pub trait HIBEScheme {
 
 pub mod _excluded;
 
+pub mod curve;
 pub mod nd_math;
 
 pub mod blake3;
-pub mod curve;
-pub mod field_utils;
 
 pub mod idealized;
 pub mod standard;

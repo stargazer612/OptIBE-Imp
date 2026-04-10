@@ -1,5 +1,5 @@
+use super::field_utils::*;
 use crate::blake3::blake3_hash_to_bits;
-use crate::field_utils::*;
 
 use crate::curve::*;
 

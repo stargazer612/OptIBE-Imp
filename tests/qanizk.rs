@@ -1,6 +1,6 @@
+use ibe_schemes::_excluded::field_utils::*;
 use ibe_schemes::_excluded::qanizk::*;
 use ibe_schemes::curve::*;
-use ibe_schemes::field_utils::*;
 use rand::thread_rng;
 
 fn generate_random_message_128() -> Vec<u8> {

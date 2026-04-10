@@ -1,9 +1,9 @@
 use bit_vec::BitVec;
 
+use super::field_utils::*;
 use super::qanizk::{CRS, QANIZK, QANIZKProof as Proof};
 use crate::blake3::*;
 use crate::curve::*;
-use crate::field_utils::*;
 
 use crate::_excluded::affine_mac::{AffineMAC, SecretKey as MACSecretKey};
 

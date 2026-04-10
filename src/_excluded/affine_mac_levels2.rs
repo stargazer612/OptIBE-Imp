@@ -1,7 +1,7 @@
 use bit_vec::BitVec;
 
+use super::field_utils::*;
 use crate::curve::*;
-use crate::field_utils::*;
 
 pub struct AffineMacLevels2SecretKey {
     pub b: Matrix<Fr>,

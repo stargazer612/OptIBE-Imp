@@ -1,6 +1,6 @@
+use super::field_utils::*;
 use crate::blake3::*;
 use crate::curve::*;
-use crate::field_utils::*;
 
 use bit_vec::BitVec;
 

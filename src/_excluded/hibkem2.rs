@@ -1,8 +1,8 @@
 use bit_vec::BitVec;
 
 use super::affine_mac_levels2::{AffineMacLevels2, AffineMacLevels2SecretKey, AffineMacLevels2Tag};
+use super::field_utils::*;
 use crate::curve::*;
-use crate::field_utils::*;
 
 pub struct HIBKEM2PublicKey {
     pub a_g1: Matrix<G1>,
