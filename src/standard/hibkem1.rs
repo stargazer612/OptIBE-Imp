@@ -407,7 +407,7 @@ impl HIBEScheme for HIBKEM1 {
                 let h = self.mac.lin_idx(i, j);
                 let z_i_sum = &mut z_i_sum.slice_mut(s![.., ..]);
                 let z_i_j = &pk.z_g1.slice(s![h, b as usize, .., ..]);
-                add_assign_g1(z_i_sum, z_i_j);
+                add_assign_mat_view(z_i_sum, z_i_j);
             }
         }
 

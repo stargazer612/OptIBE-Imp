@@ -138,7 +138,7 @@ pub fn mul_mat_g2_vec_msm(m: &MatrixView<G2>, v: &Vec<Fr>) -> Vec<G2> {
     res
 }
 
-pub fn add_assign_fr(lhs: &mut MutMatrixView<Fr>, rhs: &MatrixView<Fr>) {
+pub fn add_assign_mat_view<T: AddAssign + Copy>(lhs: &mut MutMatrixView<T>, rhs: &MatrixView<T>) {
     let lhs_rows = lhs.shape()[0];
     let lhs_cols = lhs.shape()[1];
     let rhs_rows = rhs.shape()[0];
@@ -208,20 +208,6 @@ pub fn mul_assign_mat_fr(trgt: &mut MutMatrixView<Fr>, lhs: &MatrixView<Fr>, rhs
             for k in 0..lhs_cols {
                 trgt[[r, c]] += lhs[[r, k]] * rhs[[k, c]];
             }
-        }
-    }
-}
-
-pub fn add_assign_g1(lhs: &mut MutMatrixView<G1>, rhs: &MatrixView<G1>) {
-    let lhs_rows = lhs.shape()[0];
-    let lhs_cols = lhs.shape()[1];
-    let rhs_rows = rhs.shape()[0];
-    let rhs_cols = rhs.shape()[1];
-    assert_eq!(lhs_rows, rhs_rows);
-    assert_eq!(lhs_cols, rhs_cols);
-    for r in 0..lhs_rows {
-        for c in 0..lhs_cols {
-            lhs[[r, c]] += rhs[[r, c]];
         }
     }
 }

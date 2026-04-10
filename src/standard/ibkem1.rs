@@ -169,7 +169,7 @@ impl IBEScheme for IBKEM1 {
         for (i, b) in id_bits.iter().enumerate() {
             let z_i = &pk.z_matrices.slice(s![i, b as usize, .., ..]);
             let z_i_sum = &mut z_i_sum.slice_mut(s![.., ..]);
-            add_assign_g1(z_i_sum, z_i);
+            add_assign_mat_view(z_i_sum, z_i);
         }
         let z_i_sum = &z_i_sum.slice(s![.., ..]);
         let c1_g1 = mul_mat_g1_vec_msm(z_i_sum, &r);

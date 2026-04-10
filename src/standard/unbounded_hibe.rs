@@ -400,7 +400,7 @@ impl HIBEScheme for UnboundedHIBE {
 
             for (j, b) in hm_i.iter().enumerate() {
                 let z_j_b = &pk.z_g1.slice(s![j, b as usize, .., ..]);
-                add_assign_g1(z_i_sum_tmp, &z_j_b);
+                add_assign_mat_view(z_i_sum_tmp, &z_j_b);
             }
 
             let tmp = &mut c1_g1.slice_mut(s![i, ..]);
