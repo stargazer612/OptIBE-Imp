@@ -303,7 +303,7 @@ impl HIBEScheme for HIBKEM1 {
         for j in 1..=num_j {
             let b = id_bits[j - 1];
             let h = self.mac.lin_idx(1, j);
-            add_assign_vec_g2_from_view(&mut u_prime_g2, &udk.d_g2.slice(s![h, b as usize, ..]));
+            add_assign_vec_view_from_view(&mut u_prime_g2, &udk.d_g2.slice(s![h, b as usize, ..]));
         }
 
         for i in 1..=(p + 1) {
@@ -323,7 +323,7 @@ impl HIBEScheme for HIBKEM1 {
         for j in 1..=num_j_p1 {
             let b = id_bits[j - 1];
             let h = self.mac.lin_idx(1, j);
-            add_assign_vec_g2_from_view(&mut v_prime_g2, &udk.e_g2.slice(s![h, b as usize, ..]));
+            add_assign_vec_view_from_view(&mut v_prime_g2, &udk.e_g2.slice(s![h, b as usize, ..]));
         }
 
         for i in 1..=(p + 1) {
@@ -356,14 +356,14 @@ impl HIBEScheme for HIBKEM1 {
 
                     let d_cap_g2 = &dk.d_g2.slice(s![h, b, .., ..]);
                     let d_cap_s_prime_g2 = mul_mat_g2_vec_msm(d_cap_g2, &s_prime);
-                    add_assign_vec_g2(d_prime, &d_cap_s_prime_g2);
+                    add_assign_vec_view(d_prime, &d_cap_s_prime_g2);
 
                     let e_prime = &mut e_prime.slice_mut(s![h_prime, b, ..]);
                     add_assign_views_g2(e_prime, &udk.e_g2.slice(s![h_shifted, b, ..]));
 
                     let e_cap_g2 = &dk.e_g2.slice(s![h, b as usize, .., ..]);
                     let e_cap_s_prime = mul_mat_g2_vec_msm(e_cap_g2, &s_prime);
-                    add_assign_vec_g2(e_prime, &e_cap_s_prime);
+                    add_assign_vec_view(e_prime, &e_cap_s_prime);
                 }
                 h_shifted += 1;
             }
@@ -498,7 +498,7 @@ impl HIBKEM1 {
         for j in 1..=num_j {
             let b = id_bits[j - 1];
             let h = self.mac.lin_idx(1, j);
-            add_assign_vec_g2_from_view(&mut u_prime_g2, &udk.d_g2.slice(s![h, b as usize, ..]));
+            add_assign_vec_view_from_view(&mut u_prime_g2, &udk.d_g2.slice(s![h, b as usize, ..]));
         }
 
         let mut v_prime_g2 = usk.v_g2.clone();
@@ -506,7 +506,7 @@ impl HIBKEM1 {
         for j in 1..=num_j_p1 {
             let b = id_bits[j - 1];
             let h = self.mac.lin_idx(1, j);
-            add_assign_vec_g2_from_view(&mut v_prime_g2, &udk.e_g2.slice(s![h, b as usize, ..]));
+            add_assign_vec_view_from_view(&mut v_prime_g2, &udk.e_g2.slice(s![h, b as usize, ..]));
         }
 
         //udk

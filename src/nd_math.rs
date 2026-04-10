@@ -1,3 +1,5 @@
+use std::ops::AddAssign;
+
 pub use ndarray::*;
 
 use crate::curve::*;
@@ -154,7 +156,7 @@ pub fn add_assign_fr(lhs: &mut MutMatrixView<Fr>, rhs: &MatrixView<Fr>) {
     }
 }
 
-pub fn add_assign_vec_fr(lhs: &mut MutVectorView<Fr>, rhs: &Vec<Fr>) {
+pub fn add_assign_vec_view<T: AddAssign + Copy>(lhs: &mut MutVectorView<T>, rhs: &Vec<T>) {
     let lhs_len = lhs.shape()[0];
     let rhs_len = rhs.len();
     assert_eq!(lhs_len, rhs_len);
@@ -163,30 +165,12 @@ pub fn add_assign_vec_fr(lhs: &mut MutVectorView<Fr>, rhs: &Vec<Fr>) {
     }
 }
 
-pub fn add_assign_vec_g1(lhs: &mut MutVectorView<G1>, rhs: &Vec<G1>) {
-    let lhs_len = lhs.shape()[0];
-    let rhs_len = rhs.len();
-    assert_eq!(lhs_len, rhs_len);
-    for i in 0..lhs_len {
-        lhs[[i]] += rhs[i];
-    }
-}
-
-pub fn add_assign_vec_g2_from_view(lhs: &mut Vec<G2>, rhs: &VectorView<G2>) {
+pub fn add_assign_vec_view_from_view(lhs: &mut Vec<G2>, rhs: &VectorView<G2>) {
     let lhs_len = lhs.len();
     let rhs_len = rhs.shape()[0];
     assert_eq!(lhs_len, rhs_len);
     for i in 0..lhs_len {
         lhs[i] += rhs[[i]];
-    }
-}
-
-pub fn add_assign_vec_g2(lhs: &mut MutVectorView<G2>, rhs: &Vec<G2>) {
-    let lhs_len = lhs.shape()[0];
-    let rhs_len = rhs.len();
-    assert_eq!(lhs_len, rhs_len);
-    for i in 0..lhs_len {
-        lhs[[i]] += rhs[i];
     }
 }
 

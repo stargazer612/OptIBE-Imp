@@ -121,12 +121,12 @@ impl UnboundedAffineMAC {
             for (j, b) in h_i.iter().enumerate() {
                 let x_j_b = &sk.x_matrices.slice(s![j, b as usize, .., ..]);
                 let x_t = mul_vec_view(x_j_b, &t_i);
-                add_assign_vec_fr(u_i, &x_t);
+                add_assign_vec_view(u_i, &x_t);
             }
 
             let sk_x_tilde_0 = &sk.x_tilde.slice(s![0, .., ..]);
             let x_tilde = mul_vec_view(&sk_x_tilde_0, &t_tilde_i);
-            add_assign_vec_fr(u_i, &x_tilde);
+            add_assign_vec_view(u_i, &x_tilde);
         }
 
         let (raw_t_fields, offset) = t_fields.clone().into_raw_vec_and_offset();

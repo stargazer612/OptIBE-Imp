@@ -304,13 +304,13 @@ impl HIBEScheme for UnboundedHIBE {
                 let y_j_b = &msk.y_matrices.slice(s![j, b as usize, .., ..]);
                 let t_fields_i = &t_fields.slice(s![i, ..]);
                 let yt = mul_vec_view(y_j_b, t_fields_i);
-                add_assign_vec_fr(v, &yt);
+                add_assign_vec_view(v, &yt);
             }
 
             let t_tilde_fields_i = &t_tilde_fields.slice(s![i, ..]);
             let y_tilde_0 = &msk.y_tilde.slice(s![0, .., ..]);
             let y_tilde1_t = mul_vec_view(&y_tilde_0, t_tilde_fields_i);
-            add_assign_vec_fr(v, &y_tilde1_t);
+            add_assign_vec_view(v, &y_tilde1_t);
 
             let y_tilde_1 = &msk.y_tilde.slice(s![1, .., ..]);
             let y_tilde2_t = mul_vec_view(&y_tilde_1, &t_tilde_fields_i);
@@ -412,7 +412,7 @@ impl HIBEScheme for UnboundedHIBE {
             mul_assign_mat_g1_vec_msm(tmp, z_tilde_g1_0, &r_i);
             let z_tilde_g1_1 = &pk.z_tilde_g1.slice(s![1, .., ..]);
             let z_tilde2_r = mul_mat_g1_vec_msm(z_tilde_g1_1, &r);
-            add_assign_vec_g1(tmp, &z_tilde2_r);
+            add_assign_vec_view(tmp, &z_tilde2_r);
         }
 
         let k_t = pairing(k_g1, G2::generator());
@@ -503,31 +503,31 @@ impl UnboundedHIBE {
 
             let b_s = mul_mat_g2_vec_msm(&dk.b_g2.slice(s![.., ..]), &s_prime_i);
             let t_prime_i = &mut usk.t_g2.slice_mut(s![i, ..]);
-            add_assign_vec_g2(t_prime_i, &b_s);
+            add_assign_vec_view(t_prime_i, &b_s);
 
             let b_tilde_s = mul_mat_g2_vec_msm(&dk.b_tilde_g2.slice(s![.., ..]), &s_tilde_prime_i);
             let t_tilde_prime_i = &mut usk.t_tilde_g2.slice_mut(s![i, ..]);
-            add_assign_vec_g2(t_tilde_prime_i, &b_tilde_s);
+            add_assign_vec_view(t_tilde_prime_i, &b_tilde_s);
 
             let hid_i = blake3_hash_multi(&identity[0..i + 1], self.gamma);
 
             let u_i_prime = &mut usk.u_g2.slice_mut(s![i, ..]);
             for (j, b) in hid_i.iter().enumerate() {
                 let d_s = mul_mat_g2_vec_msm(&dk.d_g2.slice(s![j, b as usize, .., ..]), &s_prime_i);
-                add_assign_vec_g2(u_i_prime, &d_s);
+                add_assign_vec_view(u_i_prime, &d_s);
             }
             let d_tilde1_s =
                 mul_mat_g2_vec_msm(&dk.d_tilde_g2.slice(s![0, .., ..]), &s_tilde_prime_i);
-            add_assign_vec_g2(u_i_prime, &d_tilde1_s);
+            add_assign_vec_view(u_i_prime, &d_tilde1_s);
 
             let v_i_prime = &mut usk.v_g2.slice_mut(s![i, ..]);
             for (j, b) in hid_i.iter().enumerate() {
                 let e_s = mul_mat_g2_vec_msm(&dk.e_g2.slice(s![j, b as usize, .., ..]), &s_prime_i);
-                add_assign_vec_g2(v_i_prime, &e_s);
+                add_assign_vec_view(v_i_prime, &e_s);
             }
             let e_tilde1_s =
                 mul_mat_g2_vec_msm(&dk.e_tilde_g2.slice(s![0, .., ..]), &s_tilde_prime_i);
-            add_assign_vec_g2(v_i_prime, &e_tilde1_s);
+            add_assign_vec_view(v_i_prime, &e_tilde1_s);
 
             let d_tilde2_s =
                 mul_mat_g2_vec_msm(&dk.d_tilde_g2.slice(s![1, .., ..]), &s_tilde_prime_i);
